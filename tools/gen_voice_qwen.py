@@ -17,6 +17,8 @@ VOICEVOX용 tools/gen_voice.py와 따로 둔다. 앱 파일(KanaTrip/Resources/V
     .venv-tts/bin/python -I tools/gen_voice_qwen.py final           # 최종 적용 3: 앱 글자 58자
     .venv-tts/bin/python -I tools/gen_voice_qwen.py words           # 최종 적용 4: 앱 단어 60개(Whisper 확인, 5번까지 다시)
     .venv-tts/bin/python -I tools/gen_voice_qwen.py words-extra     # 최종 적용 5: words에서 남은 단어(たこ)를 Serena로 더 시도
+    HF_HUB_OFFLINE=1 .venv-tts/bin/python -I tools/gen_voice_qwen.py extra-kana   # 최종 적용 6: 빠진 탁음·반탁음·요음·외래어 조합 글자
+    HF_HUB_OFFLINE=1 .venv-tts/bin/python -I tools/gen_voice_qwen.py kata-words   # 최종 적용 6: 가타카나 단어 73개
 
 모델 mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16 은 첫 실행 때 ~/.cache/huggingface/hub/에 받아진다(4.5GB).
 측정은 numpy로 한다. 정의는 gen_voice.py의 measure4와 맞췄다(소리 구간 -45 dBFS, 10ms 창, F0는 정규화 자기상관).
@@ -1248,10 +1250,343 @@ def cmd_words_extra(select_only: bool = False) -> None:
                      ensure_ascii=False))
 
 
+# ---------------------------------------------------------------- 최종 적용 6: 빠진 파생 글자와 가타카나 단어 73개
+# 사용자 결정(2026-11-30): 글자·단어와 같은 모델·화자·설정(Serena, en1, temperature 0.5)으로만 만든다. 새 모델을 받지 않는다.
+# 글자: final과 같은 입력(「X。」 + FINAL["instruct"], 상한 40토큰)·뒤처리(final_post)·이상치(measure)·음높이(58자 중앙값
+#   ±350센트)·は행 마찰 확인. 처음 8번(final의 min_takes), 맞는 후보가 없으면 4번씩 3번까지 더 만든다.
+#   외래어 조합(ちぇ てぃ …)은 가타카나 글자라 입력을 가타카나(「ティ。」)로 넣는다. 나머지는 히라가나.
+#   ぢ·づ는 じ·ず와 같은 소리라 만들지 않고 그 파일을 같이 쓴다.
+# 단어: words와 같은 지시문(en1)·상한 60토큰·뒤처리·확인(길이·늘어짐·쉼·무음·클리핑). 입력은 가타카나 표기 그대로 「X。」.
+#   처음 1번, 받아쓰기나 확인에 걸리면 시드를 바꿔 3번까지 다시 만든다.
+# 받아쓰기: Whisper large-v3-turbo(verify_voice). 글자는 P·R3 중 하나라도 맞음, 단어는 장음까지 같아야 맞음.
+# 통과한 후보가 없으면 넣지 않는다(글자는 missingKana에 올려 내장 음성, 단어는 소리 버튼을 두지 않는다).
+
+EXTRA = {
+    "letter_first": 8,
+    "letter_more": 4,
+    "letter_retries": 3,
+    "word_retries": 3,
+    "rms_tol_db": 1.0,       # 뒤처리 뒤 소리 구간 RMS가 -20 dBFS에서 이만큼 넘게 벗어나면(피크 제한에 걸림) 이상치
+    "word_file_max_s": 1.95,  # 앱 테스트의 단어 파일 길이 상한(2초) 안쪽
+    "same_sound": {"ぢ": "じ", "づ": "ず"},
+    "name_override": {"うぉ": "kana_uwo"},  # romaji wo가 を(kana_wo)와 겹친다
+    "kata_input_rules": ["smallVowel"],
+    "h_kana": ["ひゃ", "ひゅ", "ひょ", "ふぇ"],
+    "takes_dir": "build/voice_extra/takes",
+    "measurements": "docs/design/voice/final/measurements-qwen-extra.json",
+    "preview_kana": "docs/design/voice/final/preview-kana-extra.wav",
+    "preview_words": "docs/design/voice/final/preview-words-kata.wav",
+}
+
+
+def ascii_name(text: str) -> str:
+    """gen_voice.py의 ascii_name과 같은 규칙(장음 기호의 마크론은 지우고, 띄어쓰기·하이픈은 _, 아포스트로피는 뺀다)."""
+    table = str.maketrans({"ā": "a", "ī": "i", "ū": "u", "ē": "e", "ō": "o", " ": "_", "-": "_", "'": ""})
+    name = text.lower().translate(table)
+    if not name or any(not (c.isascii() and (c.isalnum() or c == "_")) for c in name):
+        raise SystemExit(f"ASCII 이름으로 바꿀 수 없다: {text!r} → {name!r}")
+    return name
+
+
+def kata_to_hira(s: str) -> str:
+    return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in s)
+
+
+def extra_ctx() -> dict:
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import verify_voice as vv
+    model = load()[0]
+    check_speaker(model, FINAL["speaker"])
+    synth(model, "あ。", None, 0, 40, FINAL["speaker"])
+    return {"vv": vv, "rec": vv.Recognizer(), "model": model, "tdir": ROOT / EXTRA["takes_dir"]}
+
+
+def synth_cached(ctx: dict, key: str, text: str, instruct: str, seed: int, max_tokens: int) -> tuple[np.ndarray, float | None]:
+    """원본을 build/에 남기고, 이미 있으면 다시 합성하지 않는다(같은 시드면 결과가 같다)."""
+    raw_path = ctx["tdir"] / f"{key}_raw.wav"
+    if raw_path.exists():
+        return sf.read(raw_path, dtype="float64")[0], None
+    raw, gen_s = synth(ctx["model"], text, instruct, seed, max_tokens, FINAL["speaker"])
+    write(raw_path, raw)
+    return raw, gen_s
+
+
+def to_m4a(wav: Path, dst: Path, tdir: Path) -> np.ndarray:
+    import subprocess
+    subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", str(FINAL["aac_bitrate"]), "-c", "1",
+                    str(wav), str(dst)], check=True)
+    back = tdir / "_decoded.wav"
+    subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16", str(dst), str(back)], check=True)
+    yb, _ = sf.read(back, dtype="float64")
+    back.unlink()
+    return yb
+
+
+def extra_letters() -> list[dict]:
+    """derived_kana.json에서 소리 파일이 없는 글자(っ·ー 빼고). 히라가나 꼴로 모은다."""
+    app_dir = ROOT / FINAL["app_dir"]
+    index = json.loads((app_dir / "voice_index.json").read_text(encoding="utf-8"))
+    derived = json.loads((ROOT / "KanaTrip/Resources/derived_kana.json").read_text(encoding="utf-8"))
+    out, seen = [], set()
+    for script in ("hiragana", "katakana"):
+        for char, v in derived[script].items():
+            hira = kata_to_hira(char)
+            if hira in seen or hira in index["kana"] or v["rule"] in ("sokuon", "chouon"):
+                continue
+            seen.add(hira)
+            same = EXTRA["same_sound"].get(hira)
+            text = char if v["rule"] in EXTRA["kata_input_rules"] else hira
+            out.append({"kana": hira, "char": char, "rule": v["rule"], "romaji": v["romaji"], "text": text,
+                        "same_as": same,
+                        "file": index["kana"][same] if same else
+                        EXTRA["name_override"].get(hira, f"kana_{ascii_name(v['romaji'])}")})
+    return out
+
+
+def letter_take(ctx: dict, L: dict, t: int, center: float) -> dict:
+    vv = ctx["vv"]
+    seed = 1000 * t + sum(ord(c) for c in L["kana"])
+    key = f"{L['file']}_{t}"
+    raw, gen_s = synth_cached(ctx, key, f"{L['text']}。", FINAL["instruct"], seed, FINAL["max_tokens"])
+    y = final_post(raw)
+    write(ctx["tdir"] / f"{key}.wav", y)
+    m = measure(y)
+    m["score"] = score(m)
+    fe = letter_features(y)
+    vs, ve = voiced_bounds(raw, CFG["measure"]["silence_dbfs"])
+    raw_rms = db(float(np.sqrt(np.mean(raw[vs:ve] ** 2)))) if ve > vs else -120.0
+    checks = []
+    off = round(abs(1200 * math.log2(m["f0"] / center))) if m["f0"] else None
+    if off is None or off > FINAL["pitch_off_c"]:
+        checks.append("pitch_off")
+    if L["kana"] in EXTRA["h_kana"] and (fe["h_noise_s"] or 0) < FINAL["h_noise_min_s"]:
+        checks.append("no_h")
+    if abs(m["rms_dbfs"] - CFG["post"]["rms_dbfs"]) > EXTRA["rms_tol_db"]:
+        checks.append("rms")
+    row = {"take": t, "seed": seed, "key": key, "text": f"{L['text']}。", "gen_s": round(gen_s, 2) if gen_s else None,
+           "raw_s": round(len(raw) / SR, 3), "raw_peak": round(float(np.max(np.abs(raw))), 3), "raw_rms_dbfs": raw_rms,
+           **{k: m[k] for k in ("duration", "voiced", "rms_dbfs", "peak_dbfs", "decay_s", "segs", "f0", "f0_sd_c",
+                                "f0_jump_c", "flags", "score")},
+           "pitch_off_c": off, "h_noise_s": fe["h_noise_s"], "onset_s": fe["onset_s"], "checks": checks}
+    if not m["flags"] and not checks:  # 받아쓰기는 다른 확인을 통과한 후보만
+        v = vv.check_mora(ctx["rec"], y, L["kana"], vv.KANA_METHODS)
+        row["whisper"] = {k: v[k]["text"] for k in vv.KANA_METHODS}
+        row["whisper_ok"] = any(v[k]["ok"] for k in vv.KANA_METHODS)
+        if not row["whisper_ok"]:
+            checks.append("whisper")
+    row["good"] = not m["flags"] and not checks
+    return row
+
+
+def cmd_extra_kana() -> None:
+    ctx = extra_ctx()
+    vv = ctx["vv"]
+    app_dir, wav_dir = ROOT / FINAL["app_dir"], ROOT / FINAL["wav_dir"]
+    center = json.loads((ROOT / FINAL["measurements"]).read_text(encoding="utf-8"))["f0_center"]
+    t_start = time.perf_counter()
+    rows, failed, done = [], [], []
+    for L in extra_letters():
+        if L["same_as"]:
+            rows.append({**L, "result": "same_sound"})
+            print(f"{L['kana']}: {L['same_as']}와 같은 소리 → {L['file']}", flush=True)
+            continue
+        takes, t, rounds = [], 0, 0
+        while True:
+            n = EXTRA["letter_first"] if rounds == 0 else EXTRA["letter_more"]
+            for _ in range(n):
+                t += 1
+                takes.append(letter_take(ctx, L, t, center))
+            if any(r["good"] for r in takes) or rounds >= EXTRA["letter_retries"]:
+                break
+            rounds += 1
+        good = [r for r in takes if r["good"]]
+        row = {**L, "rounds": rounds, "takes": takes, "whisper_calls": sum(1 for r in takes if "whisper" in r)}
+        if not good:
+            row["result"] = "failed"
+            failed.append(L["kana"])
+            print(f"{L['kana']}: 실패 {len(takes)}번 "
+                  f"{[(r['take'], r['flags'], r['checks'], r.get('whisper')) for r in takes]}", flush=True)
+            rows.append(row)
+            continue
+        pick = min(good, key=lambda r: (r["pitch_off_c"] or 1200) / 300 + r["score"])
+        y, _ = sf.read(ctx["tdir"] / f"{pick['key']}.wav", dtype="float64")
+        wav = wav_dir / f"{L['file']}.wav"
+        write(wav, y)
+        dst = app_dir / f"{L['file']}.m4a"
+        yb = to_m4a(wav, dst, ctx["tdir"])
+        mb = measure(yb)
+        vb = vv.check_mora(ctx["rec"], yb, L["kana"], vv.KANA_METHODS)
+        row.update(result="ok", pick=pick["take"], m4a_bytes=dst.stat().st_size, m4a_duration=mb["duration"],
+                   m4a_voiced=mb["voiced"], m4a_rms_dbfs=mb["rms_dbfs"], m4a_peak_dbfs=mb["peak_dbfs"],
+                   m4a_whisper={k: vb[k]["text"] for k in vv.KANA_METHODS},
+                   m4a_whisper_ok=any(vb[k]["ok"] for k in vv.KANA_METHODS))
+        rows.append(row)
+        done.append(L)
+        print(f"{L['kana']} ({L['text']}): t{pick['take']}/{len(takes)} voiced {pick['voiced']} f0 {pick['f0']} "
+              f"off {pick['pitch_off_c']} whisper {pick['whisper']} m4a {row['m4a_whisper']}", flush=True)
+    write(ROOT / EXTRA["preview_kana"], concat([wav_dir / f"{L['file']}.wav" for L in done], FINAL["preview_gap_s"]))
+    ok = [r for r in rows if r["result"] == "ok"]
+    summary = {"model": CFG["model"], "speaker": FINAL["speaker"], "instruct": FINAL["instruct"],
+               "temperature": CFG["temperature"], "max_tokens": FINAL["max_tokens"], "f0_center": center,
+               "whisper": vv.MODEL, "settings": {k: v for k, v in EXTRA.items() if not k.startswith("preview")},
+               "generated": time.strftime("%Y-%m-%d"), "wall_s": round(time.perf_counter() - t_start),
+               "ok": len(ok), "same_sound": [r["kana"] for r in rows if r["result"] == "same_sound"],
+               "failed": failed, "total_takes": sum(len(r.get("takes", [])) for r in rows),
+               "whisper_calls": ctx["rec"].calls, "kana": rows}
+    mpath = ROOT / EXTRA["measurements"]
+    old = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else {}
+    old["kana"] = summary
+    mpath.write_text(json.dumps(old, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    # 색인: 만든 글자와 같은 소리 글자를 더하고, 실패한 글자는 missingKana에 올린다
+    index_path = app_dir / "voice_index.json"
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    for r in rows:
+        if r["result"] in ("ok", "same_sound"):
+            index["kana"][r["kana"]] = r["file"]
+    index["missingKana"] = sorted(set(index["missingKana"]) | set(failed))
+    write_extra_comment(index)
+    index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps({k: summary[k] for k in ("ok", "same_sound", "failed", "total_takes", "wall_s")},
+                     ensure_ascii=False))
+
+
+def write_extra_comment(index: dict) -> None:
+    index["generated"] = time.strftime("%Y-%m-%d")
+    index.pop("credit", None)
+    index["comment"] = ("글자 m4a는 tools/gen_voice_qwen.py final, 단어 m4a는 tools/gen_voice_qwen.py words"
+                        "(둘 다 Qwen3-TTS Serena)가 만든다. たこ는 words 뒤에 words-extra로 다시 만든다."
+                        " 탁음·반탁음·요음·외래어 조합 글자는 extra-kana, 가타카나 단어는 kata-words가 더한다"
+                        "(ぢ·づ는 じ·ず 파일을 같이 쓴다). 가타카나 글자는 같은 소리의 히라가나 키로 찾는다."
+                        " 값은 번들 안 m4a 파일 이름(확장자 제외).")
+
+
+def kata_word_take(ctx: dict, w: dict, t: int) -> dict:
+    vv = ctx["vv"]
+    seed = 3000 * t + len(w["text"])
+    key = f"{w['file']}_{t}"
+    raw, gen_s = synth_cached(ctx, key, f"{w['text']}。", TONE["instructs"]["en1"], seed, CFG["word_max_tokens"])
+    y = final_post(raw)
+    write(ctx["tdir"] / f"{key}.wav", y)
+    m = measure(y)
+    hira = kata_to_hira(w["text"])
+    moras = sum(1 for c in hira if c not in set("ゃゅょぁぃぅぇぉ"))
+    pauses = len(segments(y, CFG["split"]["seg_dbfs"], 0.15, 0.03)) - 1
+    clip_n = int(np.sum(np.abs(raw) >= WORDS["clip"]))
+    fails = []
+    if m["voiced"] > 0.25 * moras + 0.35:
+        fails.append("long")
+    if m["voiced"] < 0.08 * moras:
+        fails.append("short")
+    if moras >= 2 and m["voiced"] / moras > WORDS["slow_s_per_mora"]:
+        fails.append("slow")
+    if pauses > 0 and "っ" not in hira:
+        fails.append("pause")
+    if "silent" in m["flags"] or m["voiced"] == 0:
+        fails.append("silent")
+    if clip_n:
+        fails.append("clip")
+    if m["duration"] > EXTRA["word_file_max_s"]:
+        fails.append("file_long")
+    if abs(m["rms_dbfs"] - CFG["post"]["rms_dbfs"]) > EXTRA["rms_tol_db"]:
+        fails.append("rms")
+    v = vv.check_kata_word(ctx["rec"], y, w["text"])
+    if not v["ok"]:
+        fails.append("whisper")
+    return {"take": t, "seed": seed, "key": key, "text": f"{w['text']}。", "gen_s": round(gen_s, 2) if gen_s else None,
+            "raw_s": round(len(raw) / SR, 3), "raw_peak": round(float(np.max(np.abs(raw))), 3), "clip_samples": clip_n,
+            "voiced": m["voiced"], "duration": m["duration"], "rms_dbfs": m["rms_dbfs"], "peak_dbfs": m["peak_dbfs"],
+            "pauses": pauses, "f0": m["f0"], "moras": moras, "per_mora": round(m["voiced"] / moras, 3),
+            "whisper": v["text"], "whisper_norm": v["norm"], "whisper_how": v["how"], "no_speech": v["no_speech"],
+            "avg_logprob": v["avg_logprob"], "fails": fails}
+
+
+def kata_words() -> list[dict]:
+    scenes = json.loads((ROOT / "KanaTrip/Resources/katakana_scenes.json").read_text(encoding="utf-8"))
+    index = json.loads((ROOT / FINAL["app_dir"] / "voice_index.json").read_text(encoding="utf-8"))
+    taken = set(index["kana"].values()) | {v for k, v in index["word"].items()}
+    out = []
+    for scene in scenes["scenes"]:
+        for step in scene["steps"]:
+            for w in step["words"]:
+                name = index["word"].get(w["text"]) or f"word_{ascii_name(w['reading'])}"
+                if w["text"] not in index["word"]:
+                    if name in taken:
+                        raise SystemExit(f"파일 이름이 겹친다: {name} ({w['text']})")
+                    taken.add(name)
+                out.append({"text": w["text"], "reading": w["reading"], "file": name, "scene": scene["id"]})
+    return out
+
+
+def cmd_kata_words() -> None:
+    ctx = extra_ctx()
+    vv = ctx["vv"]
+    app_dir, wav_dir = ROOT / FINAL["app_dir"], ROOT / WORDS["wav_dir"]
+    t_start = time.perf_counter()
+    rows, failed = [], []
+    for w in kata_words():
+        tries = [kata_word_take(ctx, w, 1)]
+        while tries[-1]["fails"] and len(tries) <= EXTRA["word_retries"]:
+            tries.append(kata_word_take(ctx, w, len(tries) + 1))
+        ok = [t for t in tries if not t["fails"]]
+        row = {**w, "retries": len(tries) - 1, "tries": tries}
+        if not ok:
+            row["result"] = "failed"
+            failed.append(w["text"])
+            (wav_dir / f"{w['file']}.wav").unlink(missing_ok=True)
+            (app_dir / f"{w['file']}.m4a").unlink(missing_ok=True)
+        else:
+            pick = ok[0]
+            y, _ = sf.read(ctx["tdir"] / f"{pick['key']}.wav", dtype="float64")
+            wav = wav_dir / f"{w['file']}.wav"
+            write(wav, y)
+            dst = app_dir / f"{w['file']}.m4a"
+            yb = to_m4a(wav, dst, ctx["tdir"])
+            mb = measure(yb)
+            vb = vv.check_kata_word(ctx["rec"], yb, w["text"])
+            notes = []
+            if "?" in pick["whisper"] or "？" in pick["whisper"]:
+                notes.append("whisper_question")
+            if pick["per_mora"] > 0.28:
+                notes.append("slowish")
+            row.update(result="ok", pick=pick["take"], notes=notes, m4a_bytes=dst.stat().st_size,
+                       m4a_duration=mb["duration"], m4a_voiced=mb["voiced"], m4a_rms_dbfs=mb["rms_dbfs"],
+                       m4a_peak_dbfs=mb["peak_dbfs"], m4a_whisper=vb["text"], m4a_whisper_ok=vb["ok"])
+        rows.append(row)
+        print(f"{w['text']}: {row['result']} retries {row['retries']} "
+              f"{[(t['take'], t['whisper'], t['voiced'], t['fails']) for t in tries]}", flush=True)
+    okrows = [r for r in rows if r["result"] == "ok"]
+    write(ROOT / EXTRA["preview_words"], concat([wav_dir / f"{r['file']}.wav" for r in okrows], CFG["preview_gap_s"]))
+    summary = {"model": CFG["model"], "speaker": FINAL["speaker"], "instruct": TONE["instructs"]["en1"],
+               "temperature": CFG["temperature"], "max_tokens": CFG["word_max_tokens"], "whisper": vv.MODEL,
+               "generated": time.strftime("%Y-%m-%d"), "wall_s": round(time.perf_counter() - t_start),
+               "ok": len(okrows), "first_pass": sum(1 for r in okrows if r["retries"] == 0), "failed": failed,
+               "m4a_whisper_ok": sum(1 for r in okrows if r.get("m4a_whisper_ok")),
+               "whisper_calls": ctx["rec"].calls, "words": rows}
+    mpath = ROOT / EXTRA["measurements"]
+    old = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else {}
+    old["kata_words"] = summary
+    mpath.write_text(json.dumps(old, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    index_path = app_dir / "voice_index.json"
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    for r in rows:
+        if r["result"] == "ok":
+            index["word"][r["text"]] = r["file"]
+        else:
+            index["word"].pop(r["text"], None)
+    index["missingWords"] = sorted(set(index["missingWords"]) | set(failed))
+    write_extra_comment(index)
+    index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps({k: summary[k] for k in ("ok", "first_pass", "failed", "m4a_whisper_ok", "wall_s")},
+                     ensure_ascii=False))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("speakers")
+    sub.add_parser("extra-kana")
+    sub.add_parser("kata-words")
     wf = sub.add_parser("words")
     wf.add_argument("--select-only", action="store_true", help="만든 원본(build/voice_words)에서 다시 확인·고르기만")
     wx = sub.add_parser("words-extra")
@@ -1274,6 +1609,10 @@ def main() -> None:
         CFG["temperature"] = a.temperature
     if a.cmd == "speakers":
         cmd_speakers()
+    elif a.cmd == "extra-kana":
+        cmd_extra_kana()
+    elif a.cmd == "kata-words":
+        cmd_kata_words()
     elif a.cmd == "final":
         cmd_final(a.select_only)
     elif a.cmd == "words8":

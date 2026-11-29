@@ -152,6 +152,92 @@ def kana_ok(norm: str, kana: str, repeated: bool) -> bool:
     return any(norm == k * n for k in ok for n in (1, 2, 3, 4))
 
 
+# ---------------------------------------------------------------- 최종 적용 6: 파생 글자(요음·외래어 조합)와 가타카나 단어
+
+# 한 모라 요음·탁음을 Whisper가 한자로 적을 수 있는 것. 한 글자용 표(KANA_KANJI)에 더해 쓴다.
+MORA_KANJI = {
+    **KANA_KANJI,
+    "茶": "ちゃ", "社": "しゃ", "車": "しゃ", "者": "しゃ", "主": "しゅ", "書": "しょ", "所": "しょ",
+    "今日": "きょう", "京": "きょう", "強": "きょう", "急": "きゅう", "球": "きゅう", "蛇": "じゃ", "女": "じょ",
+    "中": "ちゅう", "蝶": "ちょう", "竜": "りゅう", "龍": "りゅう", "量": "りょう", "旅": "りょ", "牛": "ぎゅう",
+    "業": "ぎょう", "乳": "にゅう", "秒": "びょう", "病": "びょう", "表": "ひょう", "票": "ひょう",
+    "我": "が", "蛾": "が", "下": "げ", "部": "ぶ",
+}
+SMALL_V = {"ぁ": "a", "ぃ": "i", "ぅ": "u", "ぇ": "e", "ぉ": "o", "ゃ": "a", "ゅ": "u", "ょ": "o"}
+FULL_V = {"あ": "a", "い": "i", "う": "u", "え": "e", "お": "o"}
+
+
+def squash_mora(s: str) -> str:
+    """squash_long의 여러 글자판. 작은 글자(ゃ, ぇ, ぃ)를 큰 글자로 바꾸지 않고 앞 모라에 붙여 둔다.
+    앞 모라와 같은 모음으로 늘여 적은 것(きゃあ, きょう, ちぇー, はぁ)과 촉음만 지운다."""
+    s = s.replace("っ", "")
+    out, last = "", None
+    for c in s:
+        if c == "ー" and out:
+            continue
+        v = SMALL_V.get(c)
+        if v is not None and out:
+            if v == last and c in "ぁぃぅぇぉ":
+                continue
+            out, last = out + c, v
+            continue
+        if c in FULL_V and out and c in LENGTHEN.get(last or "", ""):
+            continue
+        out, last = out + c, VOWEL_OF.get(c) or FULL_V.get(c)
+    return out
+
+
+def mora_ok(norm: str, target: str, repeated: bool) -> bool:
+    n = squash_mora(norm)
+    return n == target if not repeated else any(n == target * k for k in (1, 2, 3, 4))
+
+
+def check_mora(rec: Recognizer, y: np.ndarray, target: str, methods: list[str]) -> dict:
+    """파생 글자(が, きゃ, てぃ …) 받아쓰기. target은 히라가나(작은 글자 그대로)."""
+    out = {}
+    for m in methods:
+        make, prompt, rep = METHODS[m]
+        r = rec(make(y), prompt)
+        norm, how = normalize(r["text"], MORA_KANJI)
+        out[m] = {**r, "norm": norm, "how": how, "ok": mora_ok(norm, target, rep)}
+    return out
+
+
+KATA_WORD_KANJI = {"薬": "くすり"}  # クスリ를 한자로 적는 경우. 다른 한자가 남으면 판정 불가(틀림)
+
+
+def long_canon(s: str) -> str:
+    """장음 비교용: ー를 앞 모라의 모음으로 바꾸고, えい·おう 표기를 ええ·おお로 맞춘다(カレー = かれえ = かれい)."""
+    out = ""
+    for c in s:
+        v = (SMALL_V.get(out[-1]) or VOWEL_OF.get(out[-1]) or FULL_V.get(out[-1])) if out else None
+        if c == "ー" and v:
+            c = {"a": "あ", "i": "い", "u": "う", "e": "え", "o": "お"}[v]
+        elif (c, v) in (("い", "e"), ("う", "o")):
+            c = "え" if c == "い" else "お"
+        out += c
+    return out
+
+
+def check_kata_word(rec: Recognizer, y: np.ndarray, text: str) -> dict:
+    """가타카나 단어 받아쓰기. 끝의 ー를 지우지 않고 비교한다(カレー를 カレ로 읽으면 틀림).
+    끝의 촉음(ゆっ 같은 것)만 지운다."""
+    r = rec(pad(y))
+    t = PUNCT.sub("", unicodedata.normalize("NFKC", r["text"]))
+    how = "kana"
+    if CJK.search(t):
+        for k in sorted(KATA_WORD_KANJI, key=len, reverse=True):
+            if k in t:
+                t, how = t.replace(k, KATA_WORD_KANJI[k]), "kanji"
+        if CJK.search(t):
+            how = "unknown"
+    norm = kata_to_hira(t).removesuffix("っ")
+    if re.search(r"[A-Za-z0-9]", norm):
+        how = "latin"
+    ok = long_canon(norm) == long_canon(kata_to_hira(text))
+    return {**r, "norm": norm, "how": how, "ok": ok}
+
+
 METHODS = {
     # 이름: (소리 만들기, initial_prompt, 되풀이 판정)
     "P": (lambda y: pad(y), None, False),

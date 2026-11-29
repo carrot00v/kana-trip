@@ -310,11 +310,34 @@ struct KatakanaVoiceTests {
         #expect(!index.isSilent("ツ", as: .kana))
         #expect(VoiceIndex.hiraganaForm(of: "シャ") == "しゃ")
         #expect(VoiceIndex.hiraganaForm(of: "ー") == nil)
-        // 단어 소리 파일이 아직 없어 소리 버튼을 숨긴다. 히라가나 단어는 모두 있다.
-        for word in library.steps(.katakana).flatMap(\.words) {
-            #expect(!index.hasWordSound(word.text), "\(word.text)")
+        // 가타카나 단어도 소리 파일이 있다(2026-11-30, 최종 적용 6). 넣지 못한 단어는 missingWords에 있고 소리 버튼을 숨긴다.
+        let katakanaWords = library.steps(.katakana).flatMap(\.words)
+        #expect(katakanaWords.count == 73)
+        for word in katakanaWords {
+            if index.missingWords.contains(word.text) {
+                #expect(!index.hasWordSound(word.text), "\(word.text)")
+                continue
+            }
+            let name = try #require(index.fileName(for: word.text, as: .word), "\(word.text)")
+            #expect(VoiceIndex.url(of: name, in: Bundle(for: ProgressStore.self)) != nil, "\(word.text): \(name).m4a 없음")
         }
         #expect(library.steps(.hiragana).flatMap(\.words).allSatisfy { index.hasWordSound($0.text) })
+    }
+
+    /// 요음·외래어 조합 칸(シャ, チェ, ティ)도 같은 소리의 히라가나 키(しゃ, ちぇ, てぃ)로 파일을 찾는다.
+    /// ヂ·ヅ는 ジ·ズ와 같은 파일이고, 따로 만들지 않은 글자는 missingKana에 있다.
+    @Test func derivedKanaUseHiraganaKeys() throws {
+        let index = try #require(VoiceIndex.load(from: Bundle(for: ProgressStore.self)))
+        for char in library.derivedKana.keys.sorted() {
+            if index.isSilent(char, as: .kana) { continue }
+            let hira = VoiceIndex.hiraganaForm(of: char) ?? char
+            if index.missingKana.contains(hira) { continue }
+            let name = try #require(index.fileName(for: char, as: .kana), "\(char): 목록에 없음")
+            #expect(VoiceIndex.url(of: name, in: Bundle(for: ProgressStore.self)) != nil, "\(char): \(name).m4a 없음")
+        }
+        #expect(index.fileName(for: "ヂ", as: .kana) == index.kana["じ"])
+        #expect(index.fileName(for: "づ", as: .kana) == index.kana["ず"])
+        #expect(index.fileName(for: "ウォ", as: .kana) != index.kana["を"])
     }
 }
 

@@ -411,7 +411,7 @@ struct RuleExampleCard: View {
     }
 
     private func wordRow(_ word: TripWord, library: ContentLibrary) -> some View {
-        // 단어 소리 파일이 없으면(가타카나 단어) 소리 버튼을 두지 않는다.
+        // 단어 소리 파일이 없으면(missingWords) 소리 버튼을 두지 않는다.
         let soundOn = soundOn && VoiceIndex.wordSoundAvailable(word.text)
         let glyphs = WordGlyphs(word: word, size: 28) { kana in
             if library.derivedKana[kana]?.rule == card.rule { .current }
