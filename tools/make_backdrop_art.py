@@ -11,7 +11,9 @@
   prompt id              7.3대로 조립한 생성 프롬프트를 출력한다(대상 문장은 SUBJECTS).
   generate id            그 프롬프트로 후보를 만든다(gen_image.py, 1280×640, source/candidates/backdrop-{id}_{시드}.png).
                           --seed --count, 밑그림은 --init-image 경로 --denoise 0.0~1.0(img2img, 기본 1.0 = 밑그림 없음과 같음).
-                          후보 .json 메타에 init_image와 denoise가 남는다.
+                          후보 .json 메타에 init_image와 denoise가 남는다. id 자리에 SUBJECT_VARIANTS의 시험 이름도 된다
+                          (예: tonkatsu-r6a → backdrop-tonkatsu_{시드}.png). --name으로 파일 이름 앞부분을 바꾼다.
+                          check --sheet에 --header 그림…을 주면 시트 맨 위에 작게 놓는다(6차 밑그림).
   --markdown             (verify와 함께) 결과를 마크다운 표로.
 
 합성 식 (sRGB 부호화 값 0~1, 채널마다. B 바탕, A 그림, a 그림 알파, o 불투명도):
@@ -135,8 +137,46 @@ SUBJECTS = {
 }
 
 
+# 시험용 대상 문장 (고르기 전). `prompt`·`generate`에 SUBJECTS의 id 대신 이 이름을 줄 수 있다.
+# 돈카츠집 6차(2026-11-30, 시드 321~324): 밑그림 방식. 밑그림은 tools/make_tonkatsu_init.py.
+# 7.9의 선 대책(가는 선, 점·결 금지, 진한 면 금지)과 STYLE·PALETTE·LAYOUT은 그대로, 내용만 밑그림에 맞췄다.
+_LINE_GUARD = ("Very few lines: no dots, no crumbs, no texture, no stripes, no posts, no shelves, no wood grain. "
+               "No black, dark brown or dark gray filled areas; the only dark color is the thin outline. "
+               "The outline stays equally thin around big shapes. All lines are thin.")
+_SLICES = ("one breaded pork cutlet is cut straight across into six thick slices with square corners; the slices stand "
+           "in a neat row leaning on each other, and each slice shows a large bright pale pink cut face inside a thin "
+           "warm golden yellow crust. The cutlet is flat and straight-edged, never round.")
+SUBJECT_VARIANTS = {
+    # 변형 A "접시만" (321, 322): 사진의 접시만 오른쪽 끝에, 왼쪽에 320의 노렌, 카운터.
+    "tonkatsu-r6a": "A Japanese tonkatsu restaurant counter, shown as one big plate of sliced pork cutlet on a wooden "
+                    "counter beside the restaurant's noren curtain. A long plain warm wood brown counter runs across the "
+                    "whole width of the image; its flat top surface and flat front fill a little less than the lower half "
+                    "of the image and are the ground strip. On the left, a short plain warm wood brown beam comes in from "
+                    "the left edge, and from it hangs a plain medium indigo blue noren curtain of three panels with two "
+                    "slits; there is no building, no wall and no roof. On the right end, resting on the top surface of the "
+                    "counter, sits one big flat oval plain white plate with no pattern, about one third as wide as the "
+                    "image. At the back of the plate stands a soft rounded mound of shredded cabbage in pale cream and "
+                    "pale yellow, drawn as one smooth shape with only three short curved lines, with one small pale "
+                    "yellow lemon wedge. In front of the mound, " + _SLICES + " In the middle there is only the empty "
+                    "counter. " + _LINE_GUARD,
+    # 변형 B "한 상" (323, 324): 사진 그대로 정식 한 상. 7.1의 밥·국 금지에 걸린다(비교용, 사용자가 고른 사진).
+    "tonkatsu-r6b": "A Japanese tonkatsu set meal on a plain wooden table, seen from slightly above. On the left, the "
+                    "main dish: one big flat oval plain white plate with no pattern; at the back of the plate a soft "
+                    "rounded mound of shredded cabbage in pale cream and pale yellow, drawn as one smooth shape with only "
+                    "three short curved lines, with one small pale yellow lemon wedge; in front of the mound, " + _SLICES +
+                    " On the right, one plain white rice bowl with a soft rounded heap of white rice. At the back, one "
+                    "plain soft red brown soup bowl of miso soup, one small plain white dish with two pale olive cucumber "
+                    "pickle slices, and one plain off-white tea cup. The table is one flat plain warm wood brown surface. "
+                    + _LINE_GUARD,
+}
+
+
+def subject_for(bid: str) -> str:
+    return SUBJECTS[bid] if bid in SUBJECTS else SUBJECT_VARIANTS[bid]
+
+
 def prompt_for(bid: str) -> str:
-    return f"{BACKDROP_STYLE} {PALETTE} Subject: {SUBJECTS[bid]} {BACKDROP_LAYOUT}"
+    return f"{BACKDROP_STYLE} {PALETTE} Subject: {subject_for(bid)} {BACKDROP_LAYOUT}"
 
 
 # MARK: - 색 계산
@@ -430,22 +470,29 @@ def composite_image(strip: Image.Image, mode: str, bg: tuple, o: float) -> Image
     return img
 
 
-def candidate_sheet(results: list[tuple[Path, dict]], scene: str, verdicts: dict, out: Path, skins):
-    """후보 2열 × 2행: 위에 지운 결과(체크무늬 위), 아래에 기본 라이트 합성 402pt 크기. 아래에 수치·눈 판정."""
+def candidate_sheet(results: list[tuple[Path, dict]], scene: str, verdicts: dict, out: Path, skins,
+                    header: list[Path] | None = None):
+    """후보 2열 × 2행: 위에 지운 결과(체크무늬 위), 아래에 기본 라이트 합성 402pt 크기. 아래에 수치·눈 판정.
+    header(밑그림 등)를 주면 맨 위에 작게(각 400×200) 한 줄로 놓는다."""
     cw, ch = 640, 320
     pad, text_h = 16, 116
     cols = 2
     rows = math.ceil(len(results) / cols)
     W = pad + cols * (cw + pad)
     cell_h = ch + 8 + 201 + text_h
-    H = 56 + rows * (cell_h + pad)
+    head_h = (200 + 30 + pad) if header else 0
+    H = 56 + head_h + rows * (cell_h + pad)
     sheet = Image.new("RGB", (W, H), (255, 253, 247))
     d = ImageDraw.Draw(sheet)
     d.text((pad, 14), f"홈 바탕 후보: {scene}", font=font(26), fill=(74, 34, 25))
+    for k, hp in enumerate(header or []):
+        hx = pad + k * (400 + pad)
+        d.text((hx, 56), f"밑그림: {hp.stem}", font=font(18), fill=(122, 90, 76))
+        sheet.paste(Image.open(hp).convert("RGB").resize((400, 200), Image.Resampling.LANCZOS), (hx, 56 + 26))
     _, light, _ = skins[0]
     for i, (path, m) in enumerate(results):
         x = pad + (i % cols) * (cw + pad)
-        y = 56 + (i // cols) * (cell_h + pad)
+        y = 56 + head_h + (i // cols) * (cell_h + pad)
         cut = m["_cut"].resize((cw, ch), Image.Resampling.LANCZOS)
         bgimg = checker((cw, ch))
         bgimg.paste(cut, (0, 0), cut)
@@ -456,16 +503,25 @@ def candidate_sheet(results: list[tuple[Path, dict]], scene: str, verdicts: dict
         v = verdicts.get(seed, {})
         eye = v.get("eye", "눈 검사 전")
         picked = v.get("picked", False)
-        fails = m["fails"] + v.get("fails", [])
+        fails = list(m["fails"])
+        for f in v.get("fails", []):
+            if f == "B11" and v.get("T"):
+                f = "B11:" + ",".join(v["T"])
+            if f not in fails:
+                fails.append(f)
         status = "고름" if picked else ("탈락" if fails else "통과")
         color = (46, 125, 74) if status != "탈락" else (184, 35, 63)
         ty = y + ch + 8 + 201 + 6
         d.text((x + 410, y + ch + 14), f"시드 {seed}", font=font(22), fill=(74, 34, 25))
         d.text((x + 410, y + ch + 44), status, font=font(28), fill=color)
         if fails:
-            d.text((x + 410, y + ch + 82), ",".join(fails), font=font(18), fill=color)
-        d.text((x + 410, y + ch + 110), f"라이트 o {m['light']:.2f}", font=font(16), fill=(122, 90, 76))
-        d.text((x + 410, y + ch + 132), f"다크 o {m['dark']:.2f}", font=font(16), fill=(122, 90, 76))
+            ftext = ",".join(fails)
+            for k in range(0, min(len(ftext), 66), 22):
+                d.text((x + 410, y + ch + 82 + k), ftext[k:k + 22], font=font(18), fill=color)
+        d.text((x + 410, y + ch + 152), f"라이트 o {m['light']:.2f}  다크 o {m['dark']:.2f}", font=font(16),
+               fill=(122, 90, 76))
+        if v.get("ruleException"):
+            d.text((x + 410, y + ch + 174), f"규칙 예외 필요: {v['ruleException']}", font=font(15), fill=(160, 100, 20))
         num = (f"N1 {m['N1']*100:.0f}%  N2 {m['N2']*100:.1f}%  N3 {m['N3']:.2f}  N4 {m['N4']*100:.1f}%  "
                f"N5 {m['N5g']*100:.1f}/{m['N5p']*100:.2f}%  N6 {m['N6']}  N8 {m['N8std']:.3f}/{m['N8dark']:.3f}")
         d.text((x, ty), num, font=font(15), fill=(122, 90, 76))
@@ -655,6 +711,7 @@ def main() -> int:
     p.add_argument("--scene")
     p.add_argument("--verdict", type=Path, help="눈 검사 판정 JSON {시드: {eye, fails, picked}}")
     p.add_argument("--json", type=Path, help="check 수치를 JSON으로 저장")
+    p.add_argument("--header", type=Path, nargs="*", help="check --sheet: 맨 위에 작게 놓을 그림(밑그림 등)")
     p.add_argument("--seed", type=int, help="generate: 첫 시드 (없으면 무작위, 이후 +1씩)")
     p.add_argument("--count", type=int, default=1, help="generate: 몇 장")
     p.add_argument("--init-image", type=Path, help="generate: 밑그림(사진·스케치) 경로. 주면 img2img")
@@ -662,6 +719,7 @@ def main() -> int:
     p.add_argument("--size", type=int, nargs=2, default=list(GEN_SIZE), metavar=("W", "H"),
                    help="generate: 생성 크기 (기본 1280 640)")
     p.add_argument("--out", type=Path, default=SOURCE / "candidates", help="generate: 출력 폴더")
+    p.add_argument("--name", help="generate: 파일 이름 앞부분 (기본 backdrop-{id}, 시험 변형 id는 '-' 앞까지)")
     a = p.parse_args()
     if a.command == "prompt":
         # 인자는 풍경 id 하나 (예: prompt tonkatsu). gen_image.py에 그대로 넘긴다.
@@ -670,7 +728,7 @@ def main() -> int:
     if a.command == "generate":
         from gen_image import run as gen_run  # tools/ 는 위에서 sys.path에 넣었다
         bid = str(a.files[0])
-        gen_run(prompt_for(bid), name=f"backdrop-{bid}", count=a.count, seed=a.seed,
+        gen_run(prompt_for(bid), name=a.name or f"backdrop-{bid.split('-')[0]}", count=a.count, seed=a.seed,
                 width=a.size[0], height=a.size[1], out=a.out,
                 init_image=a.init_image, denoise=a.denoise)
         return 0
@@ -692,7 +750,7 @@ def main() -> int:
         verdicts = json.loads(a.verdict.read_text()) if a.verdict and a.verdict.exists() else {}
         # docs/design/backdrop-art/verdicts.json은 {장면: {시드: 판정}} 꼴이다.
         verdicts = verdicts.get(a.scene, verdicts) if a.scene else verdicts
-        candidate_sheet(results, a.scene or "", verdicts, a.sheet, skins)
+        candidate_sheet(results, a.scene or "", verdicts, a.sheet, skins, header=a.header)
         print(f"시트: {a.sheet}")
     return 0
 
