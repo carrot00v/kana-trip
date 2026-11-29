@@ -9,6 +9,8 @@
   "remonsawa": {"candidate": "word-remonsawa_20261130", "dots": true, "rim": true, "clear": [[[709, 423], [767, 423], [771, 450], [771, 525], [769, 560], [763, 600], [753, 632], [723, 664], [691, 665], [694, 600], [700, 540], [704, 470]]], "note": "가타카나 3 술집 (스티커 겸용). 손잡이 구멍의 회색 바탕을 clear로 지움"},
   "masuku": {"candidate": "word-masuku_20261130", "dots": true, "rim": true, "clear": [[[143, 458], [127, 470], [116, 485], [110, 500], [105, 520], [104, 548], [107, 565], [112, 580], [119, 592], [130, 604], [142, 614], [157, 614], [157, 458]], [[857, 460], [878, 462], [896, 474], [906, 490], [914, 510], [917, 536], [915, 560], [908, 578], [896, 594], [878, 606], [857, 610]]], "note": "가타카나 5 드럭스토어 (스티커 겸용). 귀걸이 고리 안의 회색 바탕을 clear로 지움"},
   "shanpu": {"candidate": "word-shanpu_20261130", "dots": true, "rim": true, "note": "가타카나 5 드럭스토어 (스티커 겸용)"},
+  "taoru": {"candidate": "word-taoru_20261130", "dots": true, "rim": true, "note": "가타카나 6 호텔 (스티커 겸용)"},
+  "beddo": {"candidate": "word-beddo_20261130", "dots": true, "rim": true, "note": "가타카나 6 호텔 (스티커 겸용)"},
   "manjuu": {"candidate": "word-manjuu_20261130", "dots": true, "rim": true, "note": "2026-11-30 요음 카드 예 단어. 20261131은 뒤 만주가 가려 두 개처럼 보여 뺌"},
   "eki": {"candidate": "word-eki_2070755637", "dots": true, "rim": true},
   "futon": {"candidate": "word-futon_2070755637", "dots": true, "rim": true},

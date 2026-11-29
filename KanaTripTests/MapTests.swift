@@ -133,6 +133,7 @@ struct MapTests {
     static let katakanaStickers: [String: [String]] = [
         "cafe": ["kokoa", "tomato"], "restaurant": ["raisu", "ramen"],
         "drinks": ["wain", "remonsawa"], "drugstore": ["masuku", "shanpu"],
+        "hotel": ["taoru", "beddo"],
     ]
 
     @Test func stickersSitAtBandRightEnd() throws {

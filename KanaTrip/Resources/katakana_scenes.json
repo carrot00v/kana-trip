@@ -1354,7 +1354,8 @@
               ],
               "reading": "taoru",
               "meaning": "수건",
-              "giri": "수건이에요. 객실 비품 목록에 있어요"
+              "giri": "수건이에요. 객실 비품 목록에 있어요",
+              "art": "taoru"
             },
             {
               "text": "ケトル",
@@ -1414,7 +1415,8 @@
               ],
               "reading": "beddo",
               "meaning": "침대",
-              "giri": "침대예요. ッ에서 한 박 쉬고 beddo로 읽어요"
+              "giri": "침대예요. ッ에서 한 박 쉬고 beddo로 읽어요",
+              "art": "beddo"
             },
             {
               "text": "ユニットバス",

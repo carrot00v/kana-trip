@@ -32,6 +32,7 @@ struct KatakanaDataTests {
     static let wordArt: [String: String] = [
         "ココア": "kokoa", "トマト": "tomato", "ライス": "raisu", "ラーメン": "ramen",
         "ワイン": "wain", "レモンサワー": "remonsawa", "マスク": "masuku", "シャンプー": "shanpu",
+        "タオル": "taoru", "ベッド": "beddo",
     ]
 
     /// PLAN.md 4번 표, katakana-allocation.md 2.1·4.1.
