@@ -19,6 +19,7 @@ VOICEVOX용 tools/gen_voice.py와 따로 둔다. 앱 파일(KanaTrip/Resources/V
     .venv-tts/bin/python -I tools/gen_voice_qwen.py words-extra     # 최종 적용 5: words에서 남은 단어(たこ)를 Serena로 더 시도
     HF_HUB_OFFLINE=1 .venv-tts/bin/python -I tools/gen_voice_qwen.py extra-kana   # 최종 적용 6: 빠진 탁음·반탁음·요음·외래어 조합 글자
     HF_HUB_OFFLINE=1 .venv-tts/bin/python -I tools/gen_voice_qwen.py kata-words   # 최종 적용 6: 가타카나 단어 73개
+    HF_HUB_OFFLINE=1 .venv-tts/bin/python -I tools/gen_voice_qwen.py hira-words   # 색인에 없는 히라가나 단어(まんじゅう, kata-words와 같은 방식)
 
 모델 mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16 은 첫 실행 때 ~/.cache/huggingface/hub/에 받아진다(4.5GB).
 측정은 numpy로 한다. 정의는 gen_voice.py의 measure4와 맞췄다(소리 구간 -45 dBFS, 10ms 창, F0는 정규화 자기상관).
@@ -1276,6 +1277,7 @@ EXTRA = {
     "measurements": "docs/design/voice/final/measurements-qwen-extra.json",
     "preview_kana": "docs/design/voice/final/preview-kana-extra.wav",
     "preview_words": "docs/design/voice/final/preview-words-kata.wav",
+    "preview_words_hira": "docs/design/voice/final/preview-words-hira-extra.wav",
 }
 
 
@@ -1501,14 +1503,19 @@ def kata_word_take(ctx: dict, w: dict, t: int) -> dict:
             "avg_logprob": v["avg_logprob"], "fails": fails}
 
 
-def kata_words() -> list[dict]:
-    scenes = json.loads((ROOT / "KanaTrip/Resources/katakana_scenes.json").read_text(encoding="utf-8"))
+def kata_words(script: str = "katakana", missing_only: bool = False) -> list[dict]:
+    """script 장면 데이터의 단어. missing_only면 색인에 아직 없는 단어만(히라가나 まんじゅう처럼 나중에 더한 단어)."""
+    scenes = json.loads((ROOT / f"KanaTrip/Resources/{script}_scenes.json").read_text(encoding="utf-8"))
     index = json.loads((ROOT / FINAL["app_dir"] / "voice_index.json").read_text(encoding="utf-8"))
     taken = set(index["kana"].values()) | {v for k, v in index["word"].items()}
     out = []
     for scene in scenes["scenes"]:
         for step in scene["steps"]:
             for w in step["words"]:
+                if missing_only and w["text"] in index["word"]:
+                    continue
+                if any(u.get("kanji") for u in w["units"]):
+                    continue
                 name = index["word"].get(w["text"]) or f"word_{ascii_name(w['reading'])}"
                 if w["text"] not in index["word"]:
                     if name in taken:
@@ -1518,13 +1525,20 @@ def kata_words() -> list[dict]:
     return out
 
 
-def cmd_kata_words() -> None:
+def cmd_kata_words(script: str = "katakana") -> None:
+    """가타카나 단어 73개(kata-words). script="hiragana"면 색인에 없는 히라가나 단어만(hira-words, 2026-11-30 まんじゅう).
+    입력·지시문·확인·뒤처리는 같다. 결과는 measurements-qwen-extra.json의 kata_words / hira_words."""
     ctx = extra_ctx()
     vv = ctx["vv"]
     app_dir, wav_dir = ROOT / FINAL["app_dir"], ROOT / WORDS["wav_dir"]
     t_start = time.perf_counter()
     rows, failed = [], []
-    for w in kata_words():
+    hira = script == "hiragana"
+    targets = kata_words(script, missing_only=hira)
+    if not targets:
+        print("새로 만들 단어가 없다")
+        return
+    for w in targets:
         tries = [kata_word_take(ctx, w, 1)]
         while tries[-1]["fails"] and len(tries) <= EXTRA["word_retries"]:
             tries.append(kata_word_take(ctx, w, len(tries) + 1))
@@ -1556,7 +1570,9 @@ def cmd_kata_words() -> None:
         print(f"{w['text']}: {row['result']} retries {row['retries']} "
               f"{[(t['take'], t['whisper'], t['voiced'], t['fails']) for t in tries]}", flush=True)
     okrows = [r for r in rows if r["result"] == "ok"]
-    write(ROOT / EXTRA["preview_words"], concat([wav_dir / f"{r['file']}.wav" for r in okrows], CFG["preview_gap_s"]))
+    preview = EXTRA["preview_words_hira" if hira else "preview_words"]
+    if okrows:
+        write(ROOT / preview, concat([wav_dir / f"{r['file']}.wav" for r in okrows], CFG["preview_gap_s"]))
     summary = {"model": CFG["model"], "speaker": FINAL["speaker"], "instruct": TONE["instructs"]["en1"],
                "temperature": CFG["temperature"], "max_tokens": CFG["word_max_tokens"], "whisper": vv.MODEL,
                "generated": time.strftime("%Y-%m-%d"), "wall_s": round(time.perf_counter() - t_start),
@@ -1565,7 +1581,7 @@ def cmd_kata_words() -> None:
                "whisper_calls": ctx["rec"].calls, "words": rows}
     mpath = ROOT / EXTRA["measurements"]
     old = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else {}
-    old["kata_words"] = summary
+    old["hira_words" if hira else "kata_words"] = summary
     mpath.write_text(json.dumps(old, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     index_path = app_dir / "voice_index.json"
     index = json.loads(index_path.read_text(encoding="utf-8"))
@@ -1797,6 +1813,7 @@ def main() -> None:
     r7x.add_argument("--tag", default="retry7", help="measurements-qwen-extra.json에 남길 키")
     sub.add_parser("extra-kana")
     sub.add_parser("kata-words")
+    sub.add_parser("hira-words")
     wf = sub.add_parser("words")
     wf.add_argument("--select-only", action="store_true", help="만든 원본(build/voice_words)에서 다시 확인·고르기만")
     wx = sub.add_parser("words-extra")
@@ -1825,6 +1842,8 @@ def main() -> None:
         cmd_extra_kana()
     elif a.cmd == "kata-words":
         cmd_kata_words()
+    elif a.cmd == "hira-words":
+        cmd_kata_words("hiragana")
     elif a.cmd == "final":
         cmd_final(a.select_only)
     elif a.cmd == "words8":

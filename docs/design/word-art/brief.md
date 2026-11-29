@@ -195,3 +195,14 @@ python3 .claude/skills/image-progress/progress.py --dir docs/design/word-art/sou
 - 비교 시트: `source/contact-sheet-3.png` (`tools/word_art_sheet.py --placed --only ...`, 앱에 들어간 600px 그림, 합성 글자 포함).
 - 시간 제한에 걸린 그림은 없었다. 다시 그리기 중 생성 도구를 멈춘 사이 큐에 남은 sasami 1116102는 `/history`에서 꺼냈다(json의 `harvestedFrom`).
 - 받아들인 약점: atari·hazure는 무늬 없는 카드, okawari·enmusubi·omairi는 그림만으로 뜻이 약하고, nankotsu는 가늘어 176pt에서 작다. 다시 그릴 때 omairi(둥근 스즈 + 긴 줄)부터 본다.
+
+### 5.4 まんじゅう 추가 (2026-11-30, developer)
+
+히라가나 요음 카드(8b)의 예 단어로 まんじゅう를 더했다(hiragana-allocation.md 11.5). 리워드 아이템 `manjuu`(머리, 돔 하나)의 원본은 다시 쓰지 않고 따로 그렸다: word-images.md 4.1 규칙 2·PLAN.md 3번 "아이템 그림은 단어 그림과 따로 그린다".
+
+| 파일 | 후보(시드) | 판정 | 이유와 손질 |
+|---|---|---|---|
+| word-manjuu | 20261130 | 통과 | 나무 쟁반 위 만주 셋과 반으로 가른 하나(팥소). 글자·도장·얼굴 없음. dots·rim(흰 테 25px 지움). 빵 윗면에 옅은 그러데이션이 남음 |
+| word-manjuu | 20261131 | 탈락 | 뒤 만주가 가려 두 개처럼 보인다 |
+
+- Subject는 `tools/word_art.json`의 manjuu. 한 장에 811초, 1150초(공유 큐).

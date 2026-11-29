@@ -523,6 +523,15 @@
       "scene": 8,
       "subject": "A welcome tea set on a small round dark lacquer tray seen from the front and slightly above: one pale cream yunomi teacup without a handle filled with pale golden tea, and beside it a small plate with one round soft wagashi sweet in very pale pink and white.",
       "method": "C"
+    },
+    {
+      "name": "manjuu",
+      "kana": "まんじゅう",
+      "ko": "만주",
+      "priority": 3,
+      "scene": 8,
+      "subject": "Three small round Japanese onsen manju buns sitting close together on a small square plain light wood tray, seen from the front and slightly above: each bun a smooth soft dome in one flat warm light brown color with a completely plain top, no stamp, no marks; one bun in front is broken in half showing smooth dark reddish brown sweet bean paste inside.",
+      "note": "2026-11-30 히라가나 요음 카드(8b) 예 단어로 더함(hiragana-allocation.md 11.5). 아이템 manjuu(머리, 한 개 돔)와 따로 그린다(PLAN.md 3번)"
     }
   ]
 }

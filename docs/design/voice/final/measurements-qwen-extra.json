@@ -40391,5 +40391,65 @@
     "duration": 0.575
    }
   }
+ },
+ "hira_words": {
+  "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16",
+  "speaker": "Serena",
+  "instruct": "A bright, cute, cheerful little girl's voice. Clear and crisp with no breathiness and no whispering. Higher pitch, lively and articulate, every sound distinct, short clean endings without trailing off.",
+  "temperature": 0.5,
+  "max_tokens": 60,
+  "whisper": "mlx-community/whisper-large-v3-turbo",
+  "generated": "2026-11-30",
+  "wall_s": 2,
+  "ok": 1,
+  "first_pass": 1,
+  "failed": [],
+  "m4a_whisper_ok": 1,
+  "whisper_calls": 2,
+  "words": [
+   {
+    "text": "まんじゅう",
+    "reading": "manjū",
+    "file": "word_manju",
+    "scene": "ryokan",
+    "retries": 0,
+    "tries": [
+     {
+      "take": 1,
+      "seed": 3005,
+      "key": "word_manju_1",
+      "text": "まんじゅう。",
+      "gen_s": 0.6,
+      "raw_s": 1.2,
+      "raw_peak": 0.11,
+      "clip_samples": 0,
+      "voiced": 1.07,
+      "duration": 1.205,
+      "rms_dbfs": -20.0,
+      "peak_dbfs": -7.9,
+      "pauses": 0,
+      "f0": 327,
+      "moras": 4,
+      "per_mora": 0.268,
+      "whisper": "まんじゅう…",
+      "whisper_norm": "まんじゅう",
+      "whisper_how": "kana",
+      "no_speech": 0.0,
+      "avg_logprob": -0.48,
+      "fails": []
+     }
+    ],
+    "result": "ok",
+    "pick": 1,
+    "notes": [],
+    "m4a_bytes": 13614,
+    "m4a_duration": 1.205,
+    "m4a_voiced": 1.07,
+    "m4a_rms_dbfs": -20.0,
+    "m4a_peak_dbfs": -8.0,
+    "m4a_whisper": "まんじゅう…",
+    "m4a_whisper_ok": true
+   }
+  ]
  }
 }

@@ -1631,6 +1631,33 @@
               "note": "보통 布団으로 써요",
               "giri": "이불이에요. 한자로는 布団이라고 써요",
               "art": "futon"
+            },
+            {
+              "text": "まんじゅう",
+              "units": [
+                {
+                  "kana": "ま",
+                  "romaji": "ma"
+                },
+                {
+                  "kana": "ん",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "じゅ",
+                  "romaji": "ju"
+                },
+                {
+                  "kana": "う",
+                  "romaji": "u",
+                  "long": true
+                }
+              ],
+              "reading": "manjū",
+              "meaning": "만주",
+              "note": "じゅ는 한 소리예요. じゅう는 길게 읽어요",
+              "giri": "팥소를 넣은 둥근 화과자예요. 온천 거리 가게에 많아요",
+              "art": "manjuu"
             }
           ]
         }

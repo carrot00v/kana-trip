@@ -148,7 +148,12 @@ struct PracticeReviewTests {
         var rng = SeededGenerator(seed: 9)
         let quiz = builder(s).makeReview(using: &rng)
         #expect(quiz.parts.map(\.kind) == [.readingChoice, .wordReading, .recallWrite])
-        #expect(quiz.parts.map(\.items.count) == [10, 4, 6])
+        // 3부는 6자가 상한이다. 1부 10자 가운데 쓸 수 있는 글자(기본 글자 + 파생 글자 1자)가 6자보다 적으면 그만큼만 낸다.
+        // 2026-11-30 히라가나 요음 카드(8b)로 요음 칸 33개가 배운 글자가 되어, 이 시드에서는 1부에 쓰기 없는 칸이 늘어 5자다.
+        let writableBasic = quiz.kana.count { library.isWritable($0) && library.derivedKana[$0] == nil }
+        let writableDerived = quiz.kana.contains { library.isWritable($0) && library.derivedKana[$0] != nil }
+        #expect(quiz.parts.map(\.items.count) == [10, 4, min(6, writableBasic + (writableDerived ? 1 : 0))])
+        #expect(quiz.parts[2].items.count == 5)
         #expect(Set(quiz.review) == ["ぬ", "ど", "け"])
         let first = quiz.parts[0].items
         #expect(Set(first.filter(\.isReview).compactMap(\.kana)) == ["ぬ", "ど", "け"])

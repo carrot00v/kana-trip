@@ -111,8 +111,8 @@ struct KatakanaRuleTests {
         #expect(cards.map(\.rule) == [.chouon, .dakuten, .sokuon, .handakuten, .yoon, .smallVowel])
         // 한 단계에 카드 둘이면 ッ → ゜ (quiz-rules.md 12.2).
         #expect(library.ruleCards(in: library.step(id: "konbini-b")!).map(\.mark) == ["ッ", "゜"])
-        // 히라가나 카드는 그대로 3장.
-        #expect(library.ruleCards(.hiragana).count == 3)
+        // 히라가나 카드는 4장(요음 카드 8b 포함).
+        #expect(library.ruleCards(.hiragana).count == 4)
         for card in cards {
             let step = library.step(id: card.stepID)!
             for word in card.examples.compactMap(\.word) {

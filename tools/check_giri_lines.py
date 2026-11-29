@@ -2,7 +2,7 @@
 """앱 데이터에 옮긴 기리 대사를 검사한다 (giri-lines.md 9.4·12.7·13, katakana-tips.md 7.3, 맨 위 "글자 수 상한" 표).
 
 1. 빠짐없이
-   - 히라가나: 단어 설명 60개, 장면 소개 8개, 쓰기 포인트 46개(hiragana_tips.json), 쌍 짚기 19개
+   - 히라가나: 단어 설명 61개(60 + まんじゅう), 장면 소개 8개, 쓰기 포인트 46개(hiragana_tips.json), 쌍 짚기 19개
    - 가타카나: 단어 설명 73개, 장면 소개 8개, 쓰기 포인트 46개(katakana_tips.json), 쌍 짚기 24개,
      다른 글자 피드백 8개(confusable_pairs.json `writeHint`), 대사용 이름(`giriName`)
    - 규칙 카드: 카드 대사(`giri`)·첫 단어 안내(`giriWord`) 카드마다
@@ -105,7 +105,7 @@ def main() -> int:
     doc = parse(DOC.read_text(encoding="utf-8"))
     kata_tips, write_hints = parse_katakana_tips(KATA_DOC.read_text(encoding="utf-8"))
 
-    check_scenes("히라가나", SCENES, doc["words"], doc["intros"], 60)
+    check_scenes("히라가나", SCENES, doc["words"], doc["intros"], 61)  # 60 + まんじゅう(hiragana-allocation.md 11.5)
     check_scenes("가타카나", KATA_SCENES, doc["kata_words"], doc["kata_intros"], 73)
     check_tips("히라가나", TIPS, doc["tips"], KANA)
     check_tips("가타카나", KATA_TIPS, kata_tips, KATA)

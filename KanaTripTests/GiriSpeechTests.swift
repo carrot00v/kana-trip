@@ -37,10 +37,10 @@ private func wordItem(_ word: TripWord, index: Int, replacement: String) -> (Qui
 
 @Suite("기리 대사 데이터")
 struct GiriDataTests {
-    /// 단어 설명 60개, 장면 소개 8개, 쓰기 포인트 46개, 쌍 짚기 19개가 빠짐없이 들어 있다 (giri-lines.md 9.4).
+    /// 단어 설명 61개(60 + まんじゅう), 장면 소개 8개, 쓰기 포인트 46개, 쌍 짚기 19개가 빠짐없이 들어 있다 (giri-lines.md 9.4).
     @Test func everyLineIsInData() {
         let words = library.steps(.hiragana).flatMap(\.words)
-        #expect(words.count == 60)
+        #expect(words.count == 61)
         #expect(words.allSatisfy { !($0.giri ?? "").isEmpty })
         #expect(library.scenes(.hiragana).count == 8)
         #expect(library.scenes(.hiragana).allSatisfy { !($0.giriIntro ?? "").isEmpty })

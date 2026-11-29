@@ -203,7 +203,8 @@ def check_mora(rec: Recognizer, y: np.ndarray, target: str, methods: list[str]) 
     return out
 
 
-KATA_WORD_KANJI = {"薬": "くすり"}  # クスリ를 한자로 적는 경우. 다른 한자가 남으면 판정 불가(틀림)
+# クスリ, まんじゅう를 한자로 적는 경우. 다른 한자가 남으면 판정 불가(틀림)
+KATA_WORD_KANJI = {"薬": "くすり", "饅頭": "まんじゅう"}
 
 
 def long_canon(s: str) -> str:

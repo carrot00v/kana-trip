@@ -63,7 +63,7 @@ struct SceneContentTests {
     /// 단어 그림 이름: 60개 단어 모두에 있다(2026-11-15 그림 없는 단어도 채우기로). ひのき는 word-ofuro를 같이 쓴다 (word-images.md, word-art.md 9.2).
     @Test func wordArtNames() {
         let words = library.steps(.hiragana).flatMap(\.words)
-        #expect(words.count { $0.art != nil } == 60)
+        #expect(words.count { $0.art != nil } == 61)
         let art = Dictionary(uniqueKeysWithValues: words.map { ($0.text, $0.art) })
         #expect(art["とんかつ"] == "tonkatsu")
         #expect(art["きつね"] == "kitsune")
@@ -72,6 +72,8 @@ struct SceneContentTests {
         #expect(art["おかわり"] == "okawari")
         #expect(art["ぬる湯"] == "nuruyu")
         #expect(art["ようこそ"] == "youkoso")
+        // 2026-11-30 요음 카드 예 단어로 더함. 아이템 manjuu와 따로 그린 단어 그림 (PLAN.md 3번).
+        #expect(art["まんじゅう"] == "manjuu")
     }
 }
 
