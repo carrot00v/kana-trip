@@ -203,9 +203,10 @@ struct QuizListenTests {
             #expect(!item.wrongs.contains { silent.contains($0.romaji) })
         }
         #expect(!q.parts[1].items.contains { $0.kind == .listenWord })
-        // 번들에 없는 글자(げ 등)는 소리가 없다.
-        #expect(!soundOn.kanaHasSound("げ") && soundOn.kanaHasSound("ど") && soundOn.kanaHasSound("ド"))
-        #expect(!soundOn.kanaHasSound("っ") && !soundOn.kanaHasSound("シャ"))
+        // 번들에 없는 글자(ゔ 등)와 소리 없는 글자(っ)는 소리가 없다. げ·シャ는 2026-11-30부터 파일이 있다.
+        #expect(!soundOn.kanaHasSound("ゔ") && soundOn.kanaHasSound("ど") && soundOn.kanaHasSound("ド"))
+        #expect(soundOn.kanaHasSound("げ") && soundOn.kanaHasSound("シャ"))
+        #expect(!soundOn.kanaHasSound("っ") && !soundOn.kanaHasSound("ッ"))
     }
 
     /// 발음 소리가 꺼져 있으면 듣기 문항을 만들지 않는다.
@@ -235,13 +236,27 @@ struct QuizListenTests {
         #expect(on.progress.quiz?.totalCount == 15)
     }
 
-    /// 가타카나는 단어 소리가 없어 글자 듣기만 나온다.
-    @Test func katakanaHasKanaListeningOnly() {
+    /// 가타카나도 단어 소리가 생겨(2026-11-30, 최종 적용 6) 히라가나와 같이 2부 (1)의 마지막 이 장면 단어가 듣기로 나온다.
+    /// 소리를 넣지 못한 단어(missingWords)가 그 자리에 오면 듣기를 내지 않는다.
+    @Test func katakanaHasWordListening() throws {
+        var listened = 0
         for s in library.scenes(.katakana) {
             let (_, q) = quiz(s.id)
             #expect(q.parts[0].items.filter { $0.kind == .listenKana }.count == 2, "\(s.id)")
-            #expect(!q.parts[1].items.contains { $0.kind == .listenWord }, "\(s.id)")
+            let words = q.parts[1].items
+            let thisScene = QuizBuilder.thisSceneWords(s, library: library)
+            let listenWord = words.filter { $0.kind == .listenWord }
+            let last = try #require(thisScene.last)
+            if VoiceIndex.wordSoundAvailable(last.text) {
+                #expect(listenWord.map(\.word) == [last.text], "\(s.id)")
+                #expect(words.firstIndex { $0.kind == .listenWord } == thisScene.count - 1, "\(s.id)")
+                #expect(listenWord.allSatisfy { $0.wrongs.count == 3 }, "\(s.id)")
+                listened += listenWord.count
+            } else {
+                #expect(listenWord.isEmpty, "\(s.id)")
+            }
         }
+        #expect(listened >= 1)
     }
 
     /// "지금 들을 수 없어요": 지금 문항과 남은 듣기 문항을 (가)/(라)로 바꾼다. 진행은 그대로, 틀린 것으로 세지 않는다.

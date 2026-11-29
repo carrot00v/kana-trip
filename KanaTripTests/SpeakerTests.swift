@@ -109,9 +109,14 @@ struct BundledVoiceTests {
     }
 
     /// 목록의 파일 이름은 ASCII이고 겹치지 않는다. 글자는 kana_, 단어는 word_로 시작한다.
+    /// 예외는 같은 소리 글자뿐이다: ぢ·づ는 じ·ず 파일을 같이 쓴다(2026-11-30).
     @Test func fileNamesAreUniqueAscii() throws {
         let index = try index()
-        let names = Array(index.kana.values) + Array(index.word.values)
+        let sameSound = ["ぢ": "じ", "づ": "ず"]
+        for (alias, original) in sameSound where index.kana[alias] != nil {
+            #expect(index.kana[alias] == index.kana[original], "\(alias)")
+        }
+        let names = index.kana.filter { sameSound[$0.key] == nil }.map(\.value) + Array(index.word.values)
         #expect(Set(names).count == names.count)
         for name in names {
             #expect(name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }, "\(name)")
@@ -193,11 +198,19 @@ struct BundledVoiceTests {
 
     // MARK: 글자 수
 
-    /// 앱이 읽는 글자 58개(기본 46자 + 단어 칸의 탁음·반탁음 12자)가 모두 번들 파일로 있다. 빠진 글자는 없다.
-    @Test func allFiftyEightKanaAreBundled() throws {
+    /// 처음 58자(기본 46자 + 히라가나 단어 칸의 탁음·반탁음 12자)는 모두 번들 파일로 있다.
+    /// 2026-11-30(최종 적용 6)에 파생 글자 35자와 같은 소리 글자 ぢ·づ를 더해 95개다.
+    /// 넣지 못한 것은 파생 글자(missingKana)와 가타카나 단어(missingWords)뿐이고, 히라가나 단어 칸 글자·단어는 빠지지 않는다.
+    @Test func bundledKanaAndMissingLists() throws {
         let index = try index()
-        #expect(index.kana.count == 58)
-        #expect(index.missingKana.isEmpty)
-        #expect(index.missingWords.isEmpty)
+        #expect(index.kana.count == 95)
+        let wordUnits = Set(library.scenes(.hiragana).flatMap(\.words).flatMap(\.kanaUnits).map(\.kana))
+        #expect(wordUnits.isDisjoint(with: index.missingKana))
+        #expect(index.missingKana.allSatisfy { library.derivedKana[$0] != nil || library.derivedKana[$0.applyingTransform(.hiraganaToKatakana, reverse: false) ?? ""] != nil })
+        #expect(Set(index.missingKana).isDisjoint(with: index.kana.keys))
+        let katakanaWords = Set(library.scenes(.katakana).flatMap(\.words).map(\.text))
+        #expect(Set(index.missingWords).isSubset(of: katakanaWords))
+        #expect(Set(index.missingWords).isDisjoint(with: index.word.keys))
+        #expect(index.word.count == 60 + katakanaWords.count - index.missingWords.count)
     }
 }

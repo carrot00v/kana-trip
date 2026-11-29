@@ -13,6 +13,8 @@ enum SpeechKind {
 /// 앱에 넣은 발음 소리 목록 (`Resources/Voice/voice_index.json`). 미리 합성한 m4a 파일의 이름을 글자·단어 표기로 찾는다.
 /// 글자(`tools/gen_voice_qwen.py final`)와 단어(`tools/gen_voice_qwen.py words`)는 Qwen3-TTS Serena로 만들었다.
 /// たこ만 `words-extra`로 다시 만들었다. 2026-11-21부터 번들에 VOICEVOX로 만든 소리는 없다.
+/// 탁음·반탁음·요음·외래어 조합 글자(`extra-kana`)와 가타카나 단어(`kata-words`)는 2026-11-30에 같은 화자·설정으로 더했다.
+/// 요음·외래어 조합(キャ, ティ)도 히라가나 키(きゃ, てぃ)로 찾는다.
 /// 목록에 없는 글자·단어는 기기 내장 음성으로 읽는다.
 /// 예전에는 VOICEVOX 크레딧(`credit`)도 들어 있었으나 2026-11-21 사용자 결정으로 표기를 지우며 뺐다(정보 화면 문구는 `L`에 있다).
 struct VoiceIndex: Decodable {
@@ -52,7 +54,8 @@ struct VoiceIndex: Decodable {
         return text == Self.longMark || silentKana.contains(text) || Self.hiraganaForm(of: text).map(silentKana.contains) == true
     }
 
-    /// 단어 소리 파일이 있는지. 가타카나 단어는 아직 파일이 없어 소리 버튼을 숨긴다(내장 음성으로 읽지 않는다).
+    /// 단어 소리 파일이 있는지. 파일이 없는 단어(missingWords)는 소리 버튼을 숨긴다(내장 음성으로 읽지 않는다).
+    /// 가타카나 단어 73개는 2026-11-30부터 파일이 있다(`gen_voice_qwen.py kata-words`).
     func hasWordSound(_ text: String) -> Bool {
         word[text] != nil
     }
