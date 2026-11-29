@@ -164,14 +164,14 @@ struct QuizRulesTests {
         var rng = SeededGenerator(seed: 3)
         let b = builder("soba", review: review)
         let quiz = b.make(using: &rng)
-        // 1부 = N 6 + D 2(ど び) + R 3, 3부 = N 6 + R 3 (ど는 획 데이터가 없어 W로 내지 않는다).
+        // 1부 = N 6 + D 2(ど び) + R 3, 3부 = N 6 + W 1(ど) + R 3 (R이 모두 기본 글자라 W를 낸다, 12.3).
         #expect(b.ruleKana == ["ど", "び"])
-        #expect(b.ruleWrite == nil)
-        #expect(quiz.parts.map(\.items.count) == [11, 3, 9])
-        #expect(quiz.totalCount == 23)
-        // 1부: n + d = 8 기준으로 2, 4, 6개 뒤. 3부: 새 글자 1, 3, 4개 뒤 (첫·마지막 문항이 아님).
+        #expect(b.ruleWrite == "ど")
+        #expect(quiz.parts.map(\.items.count) == [11, 3, 10])
+        #expect(quiz.totalCount == 24)
+        // 1부: n + d = 8 기준으로 2, 4, 6개 뒤. 3부: n + w = 7 기준으로 1, 3, 5개 뒤 (첫·마지막 문항이 아님).
         #expect(quiz.parts[0].items.enumerated().filter(\.element.isReview).map(\.offset) == [2, 5, 8])
-        #expect(quiz.parts[2].items.enumerated().filter(\.element.isReview).map(\.offset) == [1, 4, 6])
+        #expect(quiz.parts[2].items.enumerated().filter(\.element.isReview).map(\.offset) == [1, 4, 7])
         for part in [quiz.parts[0], quiz.parts[2]] {
             #expect(Set(part.items.filter(\.isReview).compactMap(\.kana)) == Set(review))
         }
@@ -219,9 +219,9 @@ struct QuizRulesTests {
             default: return nil
             }
         }
-        // 1부 11(N 6 + D 2 + R 3), 2부 3, 3부 9 + 다시 낸 문항 3.
-        #expect(order.count == 26)
-        #expect(order.enumerated().filter(\.element.retry).map(\.offset) == [11, 15, 25])
+        // 1부 11(N 6 + D 2 + R 3), 2부 3, 3부 10(N 6 + W 1 + R 3) + 다시 낸 문항 3.
+        #expect(order.count == 27)
+        #expect(order.enumerated().filter(\.element.retry).map(\.offset) == [11, 15, 26])
         #expect(Set(recorded) == ["ね", "つ", "お"])
 
         var waiting = ["し": 2, "お": 2, "ひ": 2, "れ": 2]

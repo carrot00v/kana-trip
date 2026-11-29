@@ -39,7 +39,13 @@ struct QuizRuleKanaTests {
         }
     }
 
-    /// 1부 = N + D(+ R). 첫 문항은 N의 글자. 3부는 탁음 획 데이터가 없어 W를 내지 않는다.
+    /// 12.3의 장면별 W 표. 가타카나 장면 6은 D의 첫 글자 チェ가 쓰기 없는 칸이라 ベ.
+    static let writeTable: [String: String] = [
+        "soba": "ど", "station": "ご", "shrine": "じ", "izakaya": "ぎ", "onsen": "だ", "ryokan": "ぷ",
+        "drinks": "ビ", "konbini": "プ", "drugstore": "グ", "hotel": "ベ", "rentacar": "ガ", "airport": "バ",
+    ]
+
+    /// 1부 = N + D(+ R). 첫 문항은 N의 글자. 3부 = N + W (탁음·반탁음 획 데이터로 쓴다, 12.3).
     @Test func ruleKanaJoinFirstPartOnly() {
         for s in library.scenes {
             for seed in [1, 2, 3] as [UInt64] {
@@ -48,15 +54,25 @@ struct QuizRuleKanaTests {
                 #expect(first.count == s.kana.count + b.ruleKana.count, "\(s.id)")
                 #expect(Set(first.compactMap(\.kana)) == Set(s.kana + b.ruleKana), "\(s.id)")
                 #expect(s.kana.contains(first[0].kana ?? ""), "\(s.id) 첫 문항")
-                #expect(b.ruleWrite == nil, "\(s.id)")
-                #expect(q.parts[2].items.compactMap(\.kana).sorted() == s.kana.sorted(), "\(s.id)")
+                #expect(b.ruleWrite == Self.writeTable[s.id], "\(s.id)")
+                #expect(q.parts[2].items.compactMap(\.kana).sorted() == (s.kana + [Self.writeTable[s.id]].compactMap { $0 }).sorted(), "\(s.id)")
+                // 쓰기의 파생 글자는 1개 이하, 첫 문항은 N의 글자.
+                #expect(q.parts[2].items.filter { library.derivedKana[$0.kana ?? ""] != nil }.count <= 1, "\(s.id)")
+                #expect(s.kana.contains(q.parts[2].items[0].kana ?? ""), "\(s.id) 쓰기 첫 문항")
             }
         }
     }
 
-    /// 탁음 획 데이터가 없어 쓰기에 낼 수 있는 파생 글자가 없다. 획 데이터가 생기면 이 테스트를 W 표(12.3)로 바꾼다.
-    @Test func noDerivedStrokeDataYet() {
-        for char in ["ど", "ご", "じ", "ぎ", "だ", "ぷ", "ビ", "プ", "グ", "ベ", "ガ", "バ"] {
+    /// 탁음·반탁음은 획 데이터가 있어 쓸 수 있다. 요음 칸·외래어 조합 칸·っ ッ ー는 쓰지 않는다 (12.3).
+    @Test func derivedStrokeDataMakesWritable() throws {
+        for char in Self.writeTable.values {
+            #expect(library.isWritable(char), "\(char)")
+            let kana = try #require(library.strokeKana(char), "\(char)")
+            #expect(kana.romaji == library.romaji(of: char), "\(char)")
+            // 기본 글자 목록에는 들지 않는다(2부 바꿔 넣기는 기본 글자만).
+            #expect(library.kana(char) == nil, "\(char)")
+        }
+        for char in ["シャ", "チェ", "じゅ", "っ", "ッ", "ー"] {
             #expect(!library.isWritable(char), "\(char)")
         }
     }
@@ -78,14 +94,19 @@ struct QuizRuleKanaTests {
         }
     }
 
-    /// 12.5: R과 D가 겹치면 R로 세고 D는 다음 후보로. 파생 글자 R은 획 데이터가 없으면 1부에만.
+    /// 12.5: R과 D가 겹치면 R로 세고 D는 다음 후보로. 파생 글자 R은 W 자리를 쓴다(W는 내지 않는다).
     @Test func reviewOverlapsRuleKana() {
         let (b, q) = quiz("station", review: ["ご"], listen: .off)
         #expect(b.ruleKana == ["ぴ"])
+        #expect(b.ruleWrite == nil)
         #expect(q.parts[0].items.count == 5 + 1 + 1)
         #expect(q.parts[0].items.filter(\.isReview).compactMap(\.kana) == ["ご"])
-        #expect(!q.parts[2].items.contains { $0.kana == "ご" })
-        #expect(q.parts[2].items.count == 5)
+        #expect(q.parts[2].items.filter(\.isReview).compactMap(\.kana) == ["ご"])
+        #expect(q.parts[2].items.count == 5 + 1)
+        // 파생 글자 R이 둘이면 쓰기에는 앞의 하나만.
+        let (_, two) = quiz("onsen", review: ["ど", "ご"], listen: .off)
+        #expect(two.parts[2].items.filter(\.isReview).compactMap(\.kana) == ["ど"])
+        #expect(two.parts[0].items.filter(\.isReview).compactMap(\.kana).sorted() == ["ご", "ど"])
     }
 
     /// 틀린 규칙 글자의 복습: 대기 목록에 들어가고, 배우는 순서는 읽히게 된 단계(ど는 3a)의 맨 뒤. っ ッ ー는 넣지 않는다.
@@ -150,7 +171,7 @@ struct QuizListenTests {
     /// 히라가나 장면 3의 실제 구성 (12.7: うどん이 듣기 단어).
     @Test func scene3Composition() throws {
         let (_, q) = quiz("soba")
-        #expect(q.parts.map(\.items.count) == [8, 3, 6])
+        #expect(q.parts.map(\.items.count) == [8, 3, 7])
         #expect(q.parts[1].items.map(\.word) == ["きつね", "うどん", "とんかつ"])
         #expect(q.parts[1].items.map(\.kind) == [.wordReading, .listenWord, .wordReading])
         let udon = try #require(q.parts[1].items.first { $0.kind == .listenWord })

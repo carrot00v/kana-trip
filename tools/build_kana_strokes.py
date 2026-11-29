@@ -51,9 +51,27 @@ KATAKANA_EXTRAS = [
     ("ッ", "xtsu"),  # 작은 ツ (촉음)
 ]
 
+# 탁음·반탁음 25자. 기본 46자 목록과 섞지 않고 JSON의 "voiced"에 따로 둔다(앱 로더도 따로 읽는다).
+# ぢ づ ヂ ヅ는 퀴즈에 내지 않지만(quiz-rules.md 12.3) 획 데이터는 함께 둔다.
+HIRAGANA_VOICED = [
+    ("が", "ga"), ("ぎ", "gi"), ("ぐ", "gu"), ("げ", "ge"), ("ご", "go"),
+    ("ざ", "za"), ("じ", "ji"), ("ず", "zu"), ("ぜ", "ze"), ("ぞ", "zo"),
+    ("だ", "da"), ("ぢ", "ji"), ("づ", "zu"), ("で", "de"), ("ど", "do"),
+    ("ば", "ba"), ("び", "bi"), ("ぶ", "bu"), ("べ", "be"), ("ぼ", "bo"),
+    ("ぱ", "pa"), ("ぴ", "pi"), ("ぷ", "pu"), ("ぺ", "pe"), ("ぽ", "po"),
+]
+
+KATAKANA_VOICED = [
+    ("ガ", "ga"), ("ギ", "gi"), ("グ", "gu"), ("ゲ", "ge"), ("ゴ", "go"),
+    ("ザ", "za"), ("ジ", "ji"), ("ズ", "zu"), ("ゼ", "ze"), ("ゾ", "zo"),
+    ("ダ", "da"), ("ヂ", "ji"), ("ヅ", "zu"), ("デ", "de"), ("ド", "do"),
+    ("バ", "ba"), ("ビ", "bi"), ("ブ", "bu"), ("ベ", "be"), ("ボ", "bo"),
+    ("パ", "pa"), ("ピ", "pi"), ("プ", "pu"), ("ペ", "pe"), ("ポ", "po"),
+]
+
 SETS = {
-    "hiragana": (HIRAGANA, []),
-    "katakana": (KATAKANA, KATAKANA_EXTRAS),
+    "hiragana": (HIRAGANA, [], HIRAGANA_VOICED),
+    "katakana": (KATAKANA, KATAKANA_EXTRAS, KATAKANA_VOICED),
 }
 
 SAMPLES_PER_CURVE = 12
@@ -145,7 +163,7 @@ def main():
     set_name = sys.argv[3] if len(sys.argv) == 4 else "hiragana"
     if set_name not in SETS:
         sys.exit("글자 묶음은 hiragana 또는 katakana: " + set_name)
-    table, extra_table = SETS[set_name]
+    table, extra_table, voiced_table = SETS[set_name]
     kana = entries(svg_dir, table)
     out = {
         "source": "KanjiVG (https://kanjivg.tagaini.net), CC BY-SA 3.0",
@@ -155,11 +173,14 @@ def main():
     if extra_table:
         out["extrasNote"] = "기본 글자 밖의 표기 기호(장음 기호, 작은 글자). 쓰기 판정에 쓸지는 미정."
         out["extras"] = entries(svg_dir, extra_table)
+    out["voicedNote"] = "탁음·반탁음 25자. 기본 글자 목록과 섞지 않는다. 탁점·반탁점은 마지막 획(゛는 2획, ゜는 1획)."
+    out["voiced"] = entries(svg_dir, voiced_table)
     out_path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     extras = out.get("extras", [])
-    print("%d자, 획 %d개, 기호 %d개 -> %s" % (
-        len(kana), sum(len(k["strokes"]) for k in kana), len(extras), out_path))
-    for k in kana + extras:
+    voiced = out["voiced"]
+    print("%d자, 획 %d개, 기호 %d개, 탁음·반탁음 %d자 -> %s" % (
+        len(kana), sum(len(k["strokes"]) for k in kana), len(extras), len(voiced), out_path))
+    for k in kana + extras + voiced:
         print("  %s %d" % (k["char"], len(k["strokes"])))
 
 

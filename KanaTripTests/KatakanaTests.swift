@@ -273,7 +273,8 @@ struct KatakanaQuizTests {
                 #expect(KanaScript.of(word.text) == .katakana)
             }
             let writing = try #require(quiz.parts.first { $0.kind == .recallWrite })
-            #expect(writing.items.compactMap(\.kana).sorted() == scene.kana.sorted())
+            let write = QuizRuleKanaTests.writeTable[scene.id].map { [$0] } ?? []
+            #expect(writing.items.compactMap(\.kana).sorted() == (scene.kana + write).sorted())
         }
     }
 

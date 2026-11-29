@@ -43,7 +43,7 @@ struct QuizSessionView: View {
         let notice = soundlessNotice ? L.soundlessQuiz : nil
         switch item.kind {
         case .readingChoice:
-            // 규칙 글자(ど 등)는 획 데이터가 없어 글꼴로 그린다.
+            // 획 데이터가 없는 규칙 글자(요음 칸 シャ 등)는 글꼴로 그린다.
             if let char = item.kana, library.kana(char) != nil || library.derivedKana[char] != nil {
                 ChoiceQuestionView(
                     header: header, giriQuestion: giriQuestion, item: item, progress: progress,
@@ -51,7 +51,7 @@ struct QuizSessionView: View {
                     wrongLine: { picked in GiriSpeech.wrongAnswer(item: item, picked: picked, word: nil, lookup: library) },
                     onAnswered: { picked in answer(item, picked: picked) }, onNext: loadNext, idleNotice: notice
                 ) { answered in
-                    GlyphProblem(char: char, kana: library.kana(char), answered: answered)
+                    GlyphProblem(char: char, kana: library.strokeKana(char), answered: answered)
                 }
             }
         case .wordReading:
@@ -86,7 +86,7 @@ struct QuizSessionView: View {
                 }
             )
         case .recallWrite:
-            if let char = item.kana, let kana = library.kana(char) {
+            if let char = item.kana, let kana = library.strokeKana(char) {
                 RecallWriteView(
                     kana: kana, header: header, giriQuestion: giriQuestion, progress: progress, nextTitle: nextTitle, onClose: onClose,
                     onGuideUsed: { run.markGuideUsed(kana.char) },
@@ -183,7 +183,7 @@ struct QuizPartHeaderView: View {
     }
 }
 
-/// QA의 문제: 획 데이터로 그린 글자 160pt. 획 데이터가 없는 규칙 글자(ど, シャ)는 같은 크기의 칸에 글꼴로 그린다.
+/// QA의 문제: 획 데이터로 그린 글자 160pt. 획 데이터가 없는 규칙 글자(シャ 등)는 같은 크기의 칸에 글꼴로 그린다.
 private struct GlyphProblem: View {
     let char: String
     let kana: Kana?

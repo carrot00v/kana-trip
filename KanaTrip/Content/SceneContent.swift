@@ -188,6 +188,11 @@ final class ContentLibrary {
     private let titles: [KanaScript: String]
     /// 기본 글자(히라가나 46 + 가타카나 46)와 획. ー·ッ 같은 기호는 넣지 않는다(퀴즈의 바꿔 넣기 대상이 아니다).
     private let kanaByChar: [String: Kana]
+    /// 탁음·반탁음(히라가나 25 + 가타카나 25)의 획. 기본 글자와 따로 둔다: `kana(_:)`는 기본 글자만 돌려주고,
+    /// 퀴즈의 바꿔 넣기·2부 칸 고르기는 그 값을 "기본 글자인지"로 쓴다.
+    private let voicedByChar: [String: Kana]
+    /// 표기 기호(ー ッ)의 획. 규칙 카드 패널에서 그리기만 한다.
+    private let markByChar: [String: Kana]
     /// 글자 → 그 글자를 새로 배우는 단계.
     private let stepByKana: [String: TripStep]
     /// 헷갈리는 글자 쌍 (quiz-rules.md 4.1, katakana-allocation.md 7.1). 글자 → 짝 글자들. 양방향.
@@ -214,6 +219,9 @@ final class ContentLibrary {
     private init() {
         let all = KanaStrokeStore.loadHiragana() + KanaStrokeStore.loadKatakana()
         kanaByChar = Dictionary(all.map { ($0.char, $0) }, uniquingKeysWith: { first, _ in first })
+        let voiced = KanaStrokeStore.loadHiraganaVoiced() + KanaStrokeStore.loadKatakanaVoiced()
+        voicedByChar = Dictionary(voiced.map { ($0.char, $0) }, uniquingKeysWith: { first, _ in first })
+        markByChar = Dictionary(KanaStrokeStore.loadKatakanaExtras().map { ($0.char, $0) }, uniquingKeysWith: { first, _ in first })
 
         var scenes: [TripScene] = []
         var titles: [KanaScript: String] = [:]
@@ -390,8 +398,19 @@ final class ContentLibrary {
 
     // MARK: - 글자
 
+    /// 기본 글자(46자씩)와 획. 탁음·반탁음은 nil이다(`strokeKana(_:)`).
     func kana(_ char: String) -> Kana? {
         kanaByChar[char]
+    }
+
+    /// 획 데이터가 있는 글자: 기본 글자 + 탁음·반탁음. 쓰기와 획으로 그리는 글자에 쓴다.
+    func strokeKana(_ char: String) -> Kana? {
+        kanaByChar[char] ?? voicedByChar[char]
+    }
+
+    /// 획으로 그릴 수 있는 글자: `strokeKana` + 표기 기호(ー ッ). 그리기 전용이다.
+    func glyphKana(_ char: String) -> Kana? {
+        strokeKana(char) ?? markByChar[char]
     }
 
     /// 단계의 새 글자를 획 데이터와 함께 돌려준다.

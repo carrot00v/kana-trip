@@ -530,7 +530,7 @@ extension ContentLibrary {
     /// 3부에 쓸 수 있는 파생 글자: 탁음·반탁음이고 `write: false`가 아니며 획 데이터가 있다 (12.3).
     func isWritable(_ char: String) -> Bool {
         guard let entry = derivedKana[char] else { return kana(char) != nil }
-        return [.dakuten, .handakuten].contains(entry.rule) && entry.write != false && kana(char) != nil
+        return [.dakuten, .handakuten].contains(entry.rule) && entry.write != false && strokeKana(char) != nil
     }
 
     /// 같은 소리로 읽는 글자를 가리는 열쇠. お/を, オ/ヲ는 같다 (ぢ/づ는 로마자가 같다).
