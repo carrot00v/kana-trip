@@ -10,6 +10,8 @@ struct QuizSessionView: View {
     /// 지금 화면에 낸 문항과 그 문항이 속한 부. 답한 결과는 바로 저장하지만 화면은 "다음"을 누를 때까지 그대로 둔다.
     @State private var shown: (item: QuizItem, partIndex: Int, header: QuizPartHeader)?
     @State private var itemSerial = 0
+    /// "지금 들을 수 없어요"를 누른 뒤 판정 줄에 한 번 보이는 안내 (rule-cards.md 3.5). 다음 답에서 지운다.
+    @State private var soundlessNotice = false
 
     private var quiz: QuizProgress? { run.progress.quiz }
 
@@ -38,16 +40,18 @@ struct QuizSessionView: View {
         let library = ContentLibrary.shared
         // 질문은 기리가 한다 (giri-companion.md 3.8, 3.11).
         let giriQuestion = GiriSpeech.question(kind: item.kind, isPartStart: header.isPartStart, isRetry: header.isRetry)
+        let notice = soundlessNotice ? L.soundlessQuiz : nil
         switch item.kind {
         case .readingChoice:
-            if let char = item.kana, let kana = library.kana(char) {
+            // 규칙 글자(ど 등)는 획 데이터가 없어 글꼴로 그린다.
+            if let char = item.kana, library.kana(char) != nil || library.derivedKana[char] != nil {
                 ChoiceQuestionView(
                     header: header, giriQuestion: giriQuestion, item: item, progress: progress,
                     nextTitle: nextTitle, singleColumn: false, onClose: onClose,
                     wrongLine: { picked in GiriSpeech.wrongAnswer(item: item, picked: picked, word: nil, lookup: library) },
-                    onAnswered: { picked in answer(item, picked: picked) }, onNext: loadNext
+                    onAnswered: { picked in answer(item, picked: picked) }, onNext: loadNext, idleNotice: notice
                 ) { answered in
-                    GlyphProblem(kana: kana, answered: answered)
+                    GlyphProblem(char: char, kana: library.kana(char), answered: answered)
                 }
             }
         case .wordReading:
@@ -58,11 +62,29 @@ struct QuizSessionView: View {
                     header: header, giriQuestion: giriQuestion, item: item, progress: progress,
                     nextTitle: nextTitle, singleColumn: long, onClose: onClose,
                     wrongLine: { picked in GiriSpeech.wrongAnswer(item: item, picked: picked, word: word, lookup: library) },
-                    onAnswered: { picked in answer(item, picked: picked) }, onNext: loadNext
+                    onAnswered: { picked in answer(item, picked: picked) }, onNext: loadNext, idleNotice: notice
                 ) { answered in
                     WordProblem(word: word, learned: QuizBuilder.readable(through: run.scene, library: library), answered: answered)
                 }
             }
+        case .listenKana, .listenWord:
+            let word = item.word.flatMap(library.word(text:))
+            let isWord = item.kind == .listenWord
+            ListenQuestionView(
+                header: header, giriQuestion: giriQuestion, item: item, progress: progress, nextTitle: nextTitle,
+                sound: (isWord ? item.word : item.kana) ?? "", soundKind: isWord ? .word : .kana,
+                answerReading: isWord ? (word?.spelledReading ?? "") : (item.kana.flatMap(library.romaji(of:)) ?? ""),
+                onClose: onClose,
+                wrongLine: { picked in GiriSpeech.wrongAnswer(item: item, picked: picked, word: word, lookup: library) },
+                onAnswered: { picked in answer(item, picked: picked) }, onNext: loadNext,
+                onCannotListen: {
+                    // 이 문항과 남은 듣기 문항을 (가)/(라)로 바꾸고, 지금 문항을 바뀐 꼴로 다시 그린다.
+                    run.dropListening()
+                    soundlessNotice = true
+                    AccessibilityNotification.Announcement(L.soundlessQuiz).post()
+                    loadNext()
+                }
+            )
         case .recallWrite:
             if let char = item.kana, let kana = library.kana(char) {
                 RecallWriteView(
@@ -77,6 +99,7 @@ struct QuizSessionView: View {
     }
 
     private func answer(_ item: QuizItem, picked: String) {
+        soundlessNotice = false
         let correct = picked == item.answer
         run.answerCurrent(correct: correct, wrongKana: correct ? nil : item.wrongKana(picked: picked))
     }
@@ -160,22 +183,30 @@ struct QuizPartHeaderView: View {
     }
 }
 
-/// QA의 문제: 획 데이터로 그린 글자 160pt.
+/// QA의 문제: 획 데이터로 그린 글자 160pt. 획 데이터가 없는 규칙 글자(ど, シャ)는 같은 크기의 칸에 글꼴로 그린다.
 private struct GlyphProblem: View {
-    let kana: Kana
+    let char: String
+    let kana: Kana?
     let answered: Bool
 
     @Environment(ProgressStore.self) private var store
 
     var body: some View {
         VStack(spacing: 8) {
-            KanaGlyphView(kana: kana, side: 160)
+            if let kana {
+                KanaGlyphView(kana: kana, side: 160)
+            } else {
+                KanaText(text: char, size: char.count > 1 ? 80 : 112)
+                    .foregroundStyle(Color.ink)
+                    .frame(width: 160, height: 160)
+                    .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 20))
+            }
             // 답하기 전에는 소리가 답을 알려 주므로 아이콘도 재생도 없다.
             SpeakerBadge().opacity(answered && store.soundOn ? 1 : 0)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(answered ? Text(KanaText.japanese(kana.char)) : Text(L.questionGlyph))
-        .speaks(kana: kana.char, enabled: answered && store.soundOn)
+        .accessibilityLabel(answered ? Text(KanaText.japanese(char)) : Text(L.questionGlyph))
+        .speaks(kana: char, enabled: answered && store.soundOn)
     }
 }
 
@@ -217,6 +248,8 @@ struct ChoiceQuestionView<Problem: View>: View {
     let wrongLine: (String) -> String?
     let onAnswered: (String) -> Void
     let onNext: () -> Void
+    /// 답하기 전 판정 줄 자리에 보이는 안내 ("이번 퀴즈는 소리 없이 풀어요").
+    var idleNotice: String? = nil
     @ViewBuilder let problem: (_ answered: Bool) -> Problem
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -284,6 +317,8 @@ struct ChoiceQuestionView<Problem: View>: View {
             } else {
                 VerdictLine(kind: .bad, text: L.choiceAnswer(item.answer))
             }
+        } else if let idleNotice {
+            VerdictLine(kind: .soundOff, text: idleNotice)
         } else {
             Color.clear.frame(height: VerdictLine.height)
         }

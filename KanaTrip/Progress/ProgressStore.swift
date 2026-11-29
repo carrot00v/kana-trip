@@ -250,7 +250,7 @@ final class ProgressStore {
         commit(next)
     }
 
-    /// 종합 퀴즈에 섞을 복습 글자(R): 복습 대기 목록에서 앞 장면에서 들어온 글자를 오래 기다린 순서로 최대 3자 (quiz-rules.md 5.4).
+    /// 종합 퀴즈에 섞을 복습 글자(R): 복습 대기 목록에서 앞 장면에서 들어온 글자를 오래 기다린 순서로 최대 2자 (quiz-rules.md 5.4, 13.5).
     /// 대기 목록은 하나의 사전이지만 문자별로 따로 본다(quiz-rules.md 5.4): 이 장면 문자의 글자만 고른다.
     func reviewKana(for scene: TripScene) -> [String] {
         let sameScript = state.reviewQueue.filter { KanaScript.of($0.key) == scene.script }
@@ -490,8 +490,18 @@ final class SessionRun {
     func prepareQuiz() {
         guard step == nil, progress.quiz == nil else { return }
         let review = isReplay ? [] : store.reviewKana(for: scene)
-        let quiz = library.makeQuiz(for: scene, review: review)
+        // 발음 소리가 꺼져 있으면 듣기 문항을 만들지 않는다 (quiz-rules.md 13.6).
+        let quiz = library.makeQuiz(for: scene, review: review, soundOn: store.soundOn)
         mutate { $0.quiz = quiz }
+    }
+
+    /// "지금 들을 수 없어요": 지금 문항과 남은 듣기 문항을 모두 소리 없는 꼴로 바꿔 저장한다.
+    /// 틀린 것으로 기록하지 않고, 지금 문항은 바뀐 꼴로 그대로 이어서 푼다 (quiz-rules.md 13.6).
+    func dropListening() {
+        mutate { p in
+            p.quiz?.dropListening()
+            p.quiz?.touched = true
+        }
     }
 
     /// 지금 문항의 결과. 틀렸으면 기록할 글자(quiz-rules.md 5.3)를 틀린 글자에 넣고 그 부의 줄 끝으로 보낸다.

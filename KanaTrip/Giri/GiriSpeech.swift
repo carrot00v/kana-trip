@@ -10,6 +10,12 @@ protocol GiriLookup {
     func pairLine(_ a: String, _ b: String) -> String?
     /// 46자 가운데 이 로마자로 읽는 글자.
     func kana(forRomaji romaji: String) -> String?
+    /// 글자(파생 글자 포함)의 로마자. 듣기 문항의 짚는 말에 쓴다.
+    func romaji(of char: String) -> String?
+}
+
+extension GiriLookup {
+    func romaji(of char: String) -> String? { nil }
 }
 
 extension ContentLibrary: GiriLookup {
@@ -76,11 +82,17 @@ enum GiriSpeech {
 
     /// 문항이 나올 때의 말. 다시 내는 문항 → 부의 첫 문항(2부, 3부) → 질문 순서로 고른다.
     static func question(kind: QuizKind, isPartStart: Bool, isRetry: Bool) -> String {
-        if isRetry { return kind == .recallWrite ? L.giriRetryWrite : L.giriRetryRead }
+        if isRetry {
+            if kind.isListening { return L.giriRetryListen }
+            return kind == .recallWrite ? L.giriRetryWrite : L.giriRetryRead
+        }
         switch kind {
         case .readingChoice: return L.giriAskKana
         case .wordReading: return isPartStart ? L.giriPartWord : L.giriAskWord
         case .recallWrite: return isPartStart ? L.giriPartWrite : L.giriAskWrite
+        // 듣기 문항은 1부·2부 안에 들어가므로 부의 첫 문항 말 대신 늘 질문 말 (rule-cards.md 3.6).
+        case .listenKana: return L.giriAskListenKana
+        case .listenWord: return L.giriAskListenWord
         }
     }
 
@@ -99,7 +111,13 @@ enum GiriSpeech {
                 return L.giriWrongKana(picked: picked, pickedKana: k, correct: c, correctRomaji: item.answer)
             }
             return nil
-        case .wordReading:
+        case .listenKana:
+            // 들은 글자 c 대신 k를 골랐다: 쌍이면 쌍의 말, 아니면 "{k의 로마자}는 k예요. c는 {c의 로마자}로 읽어요".
+            guard let c = item.kana, let k = wrong?.replacement else { return nil }
+            if let line = lookup.pairLine(c, k) { return line }
+            guard let pickedRomaji = wrong?.reading, let correctRomaji = lookup.romaji(of: c) else { return nil }
+            return L.giriWrongKana(picked: pickedRomaji, pickedKana: k, correct: c, correctRomaji: correctRomaji)
+        case .wordReading, .listenWord:
             guard let wrong, let k = wrong.original else { return nil }
             if let s = wrong.replacement, let line = lookup.pairLine(k, s) { return line }
             let romaji = wrong.changedIndex.flatMap { i in word?.units.indices.contains(i) == true ? word?.units[i].romaji : nil }

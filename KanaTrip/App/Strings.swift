@@ -174,8 +174,23 @@ enum L {
         case .readingChoice: "발음 고르기"
         case .wordReading: "읽기 고르기"
         case .recallWrite: "기억으로 쓰기"
+        case .listenKana: "듣고 글자 고르기"
+        case .listenWord: "듣고 단어 고르기"
         }
     }
+
+    // MARK: 듣기 문항 (rule-cards.md 3번)
+    static func choiceNumber(_ n: Int) -> String { "선택지 \(n)" }
+    static let listenPlay = "소리 듣기"
+    static let listenReplay = "다시 듣기"
+    static let cannotListen = "지금 들을 수 없어요"
+    static let cannotListenLabel = "지금 들을 수 없어요, 남은 듣기 문제를 소리 없이 풀어요"
+    static let volumeZero = "음량이 0이에요. 음량을 올려 주세요"
+    static let soundlessQuiz = "이번 퀴즈는 소리 없이 풀어요"
+    static let quizHasListening = "소리를 듣는 문제가 있어요"
+    static let giriAskListenKana = "잘 듣고 골라 봐요"
+    static let giriAskListenWord = "어떤 단어인지 들어 봐요"
+    static let giriRetryListen = "한 번 더 들어 봐요"
     static func partStart(name: String, count: Int) -> String { "여기부터 \(name) \(count)문항" }
     static func partStartLabel(name: String, count: Int) -> String { "여기부터 \(name), \(count)문항" }
     static func retryRemaining(_ n: Int) -> String { "다시 풀기 · \(n)개 남음" }

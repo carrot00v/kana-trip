@@ -249,7 +249,8 @@ struct KatakanaQuizTests {
             var rng = SeededGenerator(seed: 11)
             let quiz = QuizBuilder(library: library, scene: scene, review: []).make(using: &rng)
             let reading = try #require(quiz.parts.first { $0.kind == .readingChoice })
-            #expect(reading.items.compactMap(\.kana).sorted() == scene.kana.sorted(), "\(scene.id)")
+            // 1부는 새 글자 + 규칙 글자 D (quiz-rules.md 12.3).
+            #expect(reading.items.compactMap(\.kana).sorted() == (scene.kana + QuizBuilder.ruleKana(for: scene, library: library)).sorted(), "\(scene.id)")
             for item in reading.items {
                 #expect(Set(item.wrongs.map(\.romaji)).count == 3, "\(scene.id) \(item.kana ?? "")")
                 #expect(!item.wrongs.contains { $0.romaji == item.answer })
