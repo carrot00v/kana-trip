@@ -31,6 +31,7 @@ struct KatakanaDataTests {
     /// 장면 단위로 넣으며 늘린다. 장면 띠 스티커는 MapTests.katakanaStickers.
     static let wordArt: [String: String] = [
         "ココア": "kokoa", "トマト": "tomato", "ライス": "raisu", "ラーメン": "ramen",
+        "ワイン": "wain", "レモンサワー": "remonsawa",
     ]
 
     /// PLAN.md 4번 표, katakana-allocation.md 2.1·4.1.

@@ -232,7 +232,10 @@
             {"from": "drinks-b", "to": "drinks-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "drinks-quiz", "to": "drinks", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "wain", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "remonsawa", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "konbini", "kind": "scene", "scene": "konbini", "height": 514, "tile": null,

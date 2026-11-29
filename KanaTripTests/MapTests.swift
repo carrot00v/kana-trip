@@ -132,6 +132,7 @@ struct MapTests {
     /// 후보 둘이 모두 단계 b인 드럭스토어·호텔은 map_layout.json의 stickerOverride로 붙인다. 장면 단위로 넣으며 늘린다.
     static let katakanaStickers: [String: [String]] = [
         "cafe": ["kokoa", "tomato"], "restaurant": ["raisu", "ramen"],
+        "drinks": ["wain", "remonsawa"],
     ]
 
     @Test func stickersSitAtBandRightEnd() throws {
