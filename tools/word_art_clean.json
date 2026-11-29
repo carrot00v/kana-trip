@@ -1,6 +1,8 @@
 {
   "_comment": "tools/clean_word_art.py가 읽는다. 고른 후보(candidates/cut/)를 다듬어 source/word-{이름}.png로 확정하는 설정. 좌표는 1024px 그림 기준 [x, y, 반지름]. docs/design/word-art/brief.md 5.2",
   "ebi": {"candidate": "word-ebi_977337586", "dots": true},
+  "kokoa": {"candidate": "word-kokoa_20261130", "dots": true, "rim": true, "clear": [[[809, 456], [784, 476], [773, 498], [771, 518], [768, 538], [764, 558], [761, 578], [756, 604], [764, 604], [799, 582], [822, 562], [839, 542], [856, 520], [855, 498], [853, 478], [836, 456]]], "note": "가타카나 1 카페 (스티커 겸용). 손잡이 구멍에 남은 회색 바탕을 clear로 지움"},
+  "tomato": {"candidate": "word-tomato_20261130", "dots": true, "rim": true, "note": "가타카나 1 카페 (스티커 겸용)"},
   "manjuu": {"candidate": "word-manjuu_20261130", "dots": true, "rim": true, "note": "2026-11-30 요음 카드 예 단어. 20261131은 뒤 만주가 가려 두 개처럼 보여 뺌"},
   "eki": {"candidate": "word-eki_2070755637", "dots": true, "rim": true},
   "futon": {"candidate": "word-futon_2070755637", "dots": true, "rim": true},

@@ -206,3 +206,14 @@ python3 .claude/skills/image-progress/progress.py --dir docs/design/word-art/sou
 | word-manjuu | 20261131 | 탈락 | 뒤 만주가 가려 두 개처럼 보인다 |
 
 - Subject는 `tools/word_art.json`의 manjuu. 한 장에 811초, 1150초(공유 큐).
+
+### 5.5 가타카나 단어 그림(스티커 겸용) (2026-11-30, developer)
+
+home-map.md 12.6 C의 장면별 스티커 후보 16개를 히라가나 단어 그림과 같은 방법(같은 STYLE·PALETTE·OBJECT_RULES, `gen_word_art.py --only`)으로 그렸다. 단어 목록과 Subject는 `tools/word_art_katakana.json`, 고른 그림 손질은 `tools/word_art_clean.json`. 시드는 단어당 20261130부터 2개까지. 글자·로고·얼굴이 나오면 탈락.
+
+넣는 순서: `clean_word_art.py {이름} --apply` → `set_katakana_art.py`(katakana_scenes.json에 `art`) → `place_word_art.py {이름}`(WordArt-) → `build_map.py`(스티커 고르기) → `build_map_art.py`(map_sticker_) → `katakana_word_art_sheet.py`(확인 시트 docs/review/katakana-word-art.png). 정지 그림만 넣었다(Lottie 움직임 없음).
+
+| 장면 | 파일 | 후보(시드) | 판정 | 이유와 손질 |
+|---|---|---|---|---|
+| 1 카페 | word-kokoa | 20261130 | 통과(손질) | 무늬 없는 흰 머그에 옅은 갈색 코코아. 손잡이 구멍에 갇힌 회색 바탕을 clear로 지움, 흰 테 지움. 커피와 색으로만 구분되는 약점 |
+| 1 카페 | word-tomato | 20261130 | 통과 | 주황빨강 토마토와 작은 꼭지(초록 작은 면 허용). 흰 테 지움 |

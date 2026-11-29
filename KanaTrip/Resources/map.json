@@ -194,7 +194,10 @@
             {"from": "cafe-b", "to": "cafe-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "cafe-quiz", "to": "cafe", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "kokoa", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "tomato", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "restaurant", "kind": "scene", "scene": "restaurant", "height": 514, "tile": null,

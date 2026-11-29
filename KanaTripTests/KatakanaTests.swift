@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+import UIKit
 @testable import KanaTrip
 
 private let library = ContentLibrary.shared
@@ -25,6 +26,12 @@ private func store(completing n: Int) -> ProgressStore {
 struct KatakanaDataTests {
     private let scenes = library.scenes(.katakana)
     private let steps = library.steps(.katakana)
+
+    /// 그림이 들어간 가타카나 단어 → 그림 이름 (tools/word_art_katakana.json, home-map.md 12.6 C의 스티커 후보).
+    /// 장면 단위로 넣으며 늘린다. 장면 띠 스티커는 MapTests.katakanaStickers.
+    static let wordArt: [String: String] = [
+        "ココア": "kokoa", "トマト": "tomato",
+    ]
 
     /// PLAN.md 4번 표, katakana-allocation.md 2.1·4.1.
     @Test func scenesAndStepsFollowAllocation() {
@@ -61,8 +68,13 @@ struct KatakanaDataTests {
                 #expect(library.kana(unit.kana) != nil || library.derivedKana(.katakana)[unit.kana] != nil, "\(word.text) \(unit.kana)")
                 #expect(unit.isLong == (unit.kana == "ー"))
             }
-            // 그림·소리는 아직 없다. 기리 설명은 giri-lines.md 12.4에서 옮겼다.
-            #expect(word.art == nil && !(word.giri ?? "").isEmpty)
+            // 단어 그림은 스티커 겸용으로 그린 단어에만 있다(home-map.md 12.6 C). 기리 설명은 giri-lines.md 12.4에서 옮겼다.
+            #expect(word.art == Self.wordArt[word.text], "\(word.text) 그림")
+            #expect(!(word.giri ?? "").isEmpty)
+        }
+        // 그림 이름마다 앱 에셋이 있다(WordArtView가 찾는 이름).
+        for art in Self.wordArt.values {
+            #expect(UIImage(named: "WordArt-\(art)") != nil, "WordArt-\(art)")
         }
         let toast = try? #require(words.first { $0.text == "トースト" })
         #expect(toast?.units.map(\.romaji) == ["to", "ō", "su", "to"])

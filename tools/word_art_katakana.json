@@ -1,0 +1,133 @@
+{
+  "source": "가타카나 단어 그림(스티커 겸용). docs/design/home-map.md 12.6 C의 장면별 후보 16개(장면당 2개). 화풍·조립은 히라가나 단어 그림(tools/word_art.json, docs/design/word-art/brief.md)과 같다. 우선순위가 없어 --only로 돌린다. 나머지 57개는 기획 담당의 그림 목록이 정해진 뒤 더한다",
+  "words": [
+    {
+      "name": "kokoa",
+      "kana": "ココア",
+      "ko": "코코아",
+      "scene": "cafe",
+      "step": "cafe-a",
+      "subject": "One wide plain white mug with a round handle, filled to near the top with smooth warm brown hot cocoa, seen from the front and slightly above, the mug completely plain with no pattern, no saucer, no steam."
+    },
+    {
+      "name": "tomato",
+      "kana": "トマト",
+      "ko": "토마토",
+      "scene": "cafe",
+      "step": "cafe-b",
+      "subject": "One whole ripe round tomato in soft orange red, with a small star-shaped leafy calyx and a short stem on top in muted moss olive, seen from the front and slightly above, nothing else."
+    },
+    {
+      "name": "raisu",
+      "kana": "ライス",
+      "ko": "밥 (접시에 담은)",
+      "scene": "restaurant",
+      "step": "restaurant-a",
+      "subject": "A flat round plain white plate with a neat smooth dome of white rice in the middle, the way rice is served on a plate with western-style meals in Japan, seen from the front and slightly above, no bowl, no chopsticks, no spoon."
+    },
+    {
+      "name": "ramen",
+      "kana": "ラーメン",
+      "ko": "라멘",
+      "scene": "restaurant",
+      "step": "restaurant-b",
+      "subject": "A deep round ramen bowl in plain dark indigo with no pattern, seen from the front and slightly above: wavy pale yellow noodles in clear light brown soup, topped with two round slices of pale brown chashu pork, one half of a boiled egg with an orange yolk, one dark nori sheet standing at the back edge, and a few tiny rings of green onion. No steam, no chopsticks, no spoon."
+    },
+    {
+      "name": "wain",
+      "kana": "ワイン",
+      "ko": "와인",
+      "scene": "drinks",
+      "step": "drinks-a",
+      "subject": "One clear stemmed wine glass seen from the front, the round bowl half filled with deep dark red wine, a thin stem and a round flat foot, nothing else, no bottle."
+    },
+    {
+      "name": "remonsawa",
+      "kana": "レモンサワー",
+      "ko": "레몬 사워",
+      "scene": "drinks",
+      "step": "drinks-b",
+      "subject": "A tall clear glass mug with a handle, filled with pale cloudy yellow lemon sour, a few clear ice cubes at the top and one round slice of yellow lemon pressed against the inside of the glass, seen from the front, the glass plain with no print."
+    },
+    {
+      "name": "chikin",
+      "kana": "チキン",
+      "ko": "치킨",
+      "scene": "konbini",
+      "step": "konbini-a",
+      "subject": "One flat piece of Japanese convenience store fried chicken with a crispy golden brown bumpy coating, its lower half tucked into a small completely plain white paper sleeve with no print, standing upright, seen from the front."
+    },
+    {
+      "name": "sandoicchi",
+      "kana": "サンドイッチ",
+      "ko": "샌드위치",
+      "scene": "konbini",
+      "step": "konbini-b",
+      "subject": "Two triangle sandwiches of soft white bread with the crusts cut off, standing side by side with their cut faces toward the viewer: one filled with a thick layer of pale yellow egg salad, the other with a layer of pale pink ham and a thin layer of light green lettuce, seen from the front, no package, no plate."
+    },
+    {
+      "name": "masuku",
+      "kana": "マスク",
+      "ko": "마스크",
+      "scene": "drugstore",
+      "step": "drugstore-b",
+      "subject": "One white pleated disposable face mask lying flat, seen straight from the front: a rectangle with three soft horizontal pleats and a thin white ear loop on each side, nothing else, no face, no person."
+    },
+    {
+      "name": "shanpu",
+      "kana": "シャンプー",
+      "ko": "샴푸",
+      "scene": "drugstore",
+      "step": "drugstore-b",
+      "subject": "One shampoo pump bottle seen from the front: a tall rounded bottle in pale sky blue with a white pump head and nozzle on top, the bottle completely plain with no label and no writing."
+    },
+    {
+      "name": "taoru",
+      "kana": "タオル",
+      "ko": "수건",
+      "scene": "hotel",
+      "step": "hotel-b",
+      "subject": "A neat stack of two folded fluffy bath towels seen from the front and slightly above, the lower towel white and the upper towel pale sky blue, with one small white hand towel rolled up on top, plain towels with no pattern and no tag."
+    },
+    {
+      "name": "beddo",
+      "kana": "ベッド",
+      "ko": "침대",
+      "scene": "hotel",
+      "step": "hotel-b",
+      "subject": "A neatly made single hotel bed seen from the front at a slight angle: a thick white mattress on a low warm wood bed frame with short legs, a smooth white duvet, two plain white pillows and a simple flat warm wood headboard, a western bed, not a futon."
+    },
+    {
+      "name": "taiya",
+      "kana": "タイヤ",
+      "ko": "타이어",
+      "scene": "rentacar",
+      "step": "rentacar-a",
+      "subject": "One car tire standing upright seen from the front at a slight angle: a thick dark charcoal gray rubber tire with simple tread grooves and a plain light silver gray wheel with five spokes in the middle, no writing on the tire."
+    },
+    {
+      "name": "gasorin",
+      "kana": "ガソリン",
+      "ko": "휘발유",
+      "scene": "rentacar",
+      "step": "rentacar-b",
+      "subject": "One gas station fuel nozzle seen from the side: a chunky warm yellow nozzle handle with a dark gray trigger and a short curved dark gray metal spout, attached to a thick dark charcoal rubber hose that curves down and away, nothing else, no pump, no car."
+    },
+    {
+      "name": "basu",
+      "kana": "バス",
+      "ko": "버스",
+      "scene": "airport",
+      "step": "airport-a",
+      "subject": "A small rounded city bus seen from the front at a slight angle: a warm off-white body with one dark indigo stripe along the side, a large front windshield in pale sky blue, round warm yellow headlights and black tires, the destination sign above the windshield completely blank, no number, no logo, no markings."
+    },
+    {
+      "name": "pasupoto",
+      "kana": "パスポート",
+      "ko": "여권",
+      "scene": "airport",
+      "step": "airport-b",
+      "subject": "One closed passport booklet seen from the front, slightly tilted: a small rectangular booklet with a dark indigo cover and slightly rounded corners, one plain small round warm yellow circle printed in the middle of the cover, nothing else on the cover, no letters, no flower emblem."
+    }
+  ]
+}

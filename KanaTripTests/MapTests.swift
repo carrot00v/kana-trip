@@ -128,14 +128,30 @@ struct MapTests {
         }
     }
 
+    /// 가타카나 장면 띠 스티커 (home-map.md 12.6 C 후보, A·B 순). 단계 a·b에서 한 장씩이 기본이고,
+    /// 후보 둘이 모두 단계 b인 드럭스토어·호텔은 map_layout.json의 stickerOverride로 붙인다. 장면 단위로 넣으며 늘린다.
+    static let katakanaStickers: [String: [String]] = [
+        "cafe": ["kokoa", "tomato"],
+    ]
+
     @Test func stickersSitAtBandRightEnd() throws {
         let region = try #require(definition().regions.first)
         let arts = region.sections.flatMap(\.stickers).map(\.art)
         // 스시집은 장면 그림이 단어 그림 すし가 되어 스티커를 붙이지 않는다(2026-11-21 사용자 지시, 이슈 #8).
         #expect(arts == ["tonkatsu", "hirekatsu", "udon", "kitsune", "eki", "norikae",
                          "omamori", "takoyaki", "yakitori", "sasami", "yu", "nuruyu", "youkoso", "ofuro"])
-        // 가타카나 장면은 단어 그림이 아직 없어 스티커 자리를 비운다 (home-map.md 12.5).
-        #expect(try #require(definition().regions.last).sections.allSatisfy(\.stickers.isEmpty))
+        // 가타카나 장면: 그림이 들어간 장면은 두 장(home-map.md 12.6 C), 아직 없는 장면은 자리를 비운다(12.5).
+        let katakana = try #require(definition().regions.last)
+        for section in katakana.sections where section.kind == .scene {
+            #expect(section.stickers.map(\.art) == Self.katakanaStickers[section.id] ?? [], "\(section.id)")
+            if !section.stickers.isEmpty {
+                #expect(section.stickers.map { [$0.x, $0.dx, $0.y] } == [[1, -96, 466], [1, -40, 466]], "\(section.id)")
+                #expect(section.stickers.map(\.rotate) == [-6, 6])
+            }
+        }
+        for art in Self.katakanaStickers.values.flatMap({ $0 }) {
+            #expect(UIImage(named: "map_sticker_\(art)") != nil, "map_sticker_\(art)")
+        }
         let sushi = try #require(region.sections.first { $0.id == "sushi" })
         #expect(sushi.stickers.isEmpty)
         for section in region.sections where section.kind == .scene && section.id != "sushi" {

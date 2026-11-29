@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "docs" / "design" / "word-art" / "source"
 WORD_ART = ROOT / "tools" / "word_art.json"
 MOTION = ROOT / "tools" / "word_motion.json"
-SCENES = ROOT / "KanaTrip" / "Resources" / "hiragana_scenes.json"
+SCENE_FILES = [ROOT / "KanaTrip" / "Resources" / f"{s}_scenes.json" for s in ("hiragana", "katakana")]
 NEUTRAL = ROOT / "build" / "word-art"
 ASSETS = ROOT / "KanaTrip" / "Assets.xcassets"
 
@@ -279,10 +279,10 @@ def compose_kana(name: str, img: Image.Image) -> Image.Image:
 
 
 def art_names() -> list[str]:
-    """단어 데이터의 `art` 값(중복 없이, 데이터 순서)."""
-    data = json.loads(SCENES.read_text())
+    """단어 데이터의 `art` 값(중복 없이, 데이터 순서). 히라가나 다음 가타카나."""
     names: list[str] = []
-    for scene in data["scenes"]:
+    scenes = [s for path in SCENE_FILES if path.exists() for s in json.loads(path.read_text())["scenes"]]
+    for scene in scenes:
         for step in scene["steps"]:
             for word in step["words"]:
                 if word.get("art") and word["art"] not in names:
