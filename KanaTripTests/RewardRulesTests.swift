@@ -287,7 +287,7 @@ struct RewardItemUnitTests {
 
 @Suite("리워드 데이터")
 struct RewardDataTests {
-    private let catalog = RewardCatalog.bundled(hiraganaScenes: ContentLibrary.shared.scenes.map { scene in
+    private let catalog = RewardCatalog.bundled(hiraganaScenes: ContentLibrary.shared.scenes(.hiragana).map { scene in
         (scene.id, ContentLibrary.shared.sessions(in: scene).map(\.id))
     })
 
@@ -316,7 +316,7 @@ struct RewardDataTests {
     /// 데이터에는 장면마다 아이템 2개, 장면 안에서 슬롯이 겹치지 않는다. 모든 아이템은 앱의 장면에 묶인다 (reward-system.md "개편안 B 반영").
     /// 색 아이템 4개를 팔지 않는 동안(app-skin.md 개정 2 Q1 임시 동작) 장면 1·4·5·7에서 열리는 아이템은 1개다.
     @Test func everySceneHasTwoItemsInDifferentSlots() {
-        let scenes = ContentLibrary.shared.scenes
+        let scenes = ContentLibrary.shared.scenes(.hiragana)
         #expect(Set(catalog.items.compactMap(\.sceneID)) == Set(scenes.map(\.id)))
         for scene in scenes {
             let items = catalog.items.filter { $0.sceneID == scene.id }

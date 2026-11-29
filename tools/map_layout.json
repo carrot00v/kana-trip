@@ -26,7 +26,6 @@
     "dockCustomize": 56,
     "dockGap": 8,
     "jumpButton": 44,
-    "topMarginBase": 378,
     "edgeMargin": 40
   },
   "motion": {
@@ -52,7 +51,10 @@
       "quiz": 312,
       "bandBottom": 418
     },
-    "gate": { "height": 176, "nodeY": 72 }
+    "gate": { "height": 176, "nodeY": 72 },
+    "_comment": "gate는 지역이 하나뿐일 때의 끝 구간. 가타카나 지역이 있으면 히라가나 끝은 경계 구간(boundary, 표지 '가타카나 여행'), 가타카나 끝은 end(표지 '여행 끝')다 (home-map.md 12.1). 연습 칸(곁길, y 168)은 13번 범위라 아직 넣지 않았다. topMarginBase는 도구가 맨 위 끝 구간 높이 + (장면 높이 − 퀴즈 칸 y)로 계산한다.",
+    "boundary": { "height": 240, "nodeY": 72 },
+    "end": { "height": 240, "nodeY": 72 }
   },
   "stickers": {
     "_comment": "장면 띠 오른쪽 끝의 두 칸 (R2.3). B는 오른쪽 변이 W−16, A는 B 왼쪽 stickerGap. x는 1(오른쪽 끝)에 dx(pt)를 더한다. 한 장뿐이면 B 자리. 고르기는 단계 a·b에서 한 장씩(2.3, 그대로).",

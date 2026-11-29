@@ -54,6 +54,109 @@
    "footnote": "きっぷ의 ぷ는 ふ에 동그라미예요. ふ는 료칸에서 배워요.",
    "check": { "prompt": "ぴ", "answer": "pi", "choices": ["pi", "hi", "bi", "ki"] },
    "giri": "동그라미는 오른쪽 위에 작게 써요"
+  },
+  {
+   "id": "kata-chouon",
+   "script": "katakana",
+   "rule": "chouon",
+   "stepID": "cafe-b",
+   "order": 1,
+   "mark": "ー",
+   "name": "장음",
+   "line": "긴 줄 ー는 앞 글자의 소리를 한 박 늘려요",
+   "pair": { "from": "ト", "to": "トー", "fromRomaji": "to", "toRomaji": "tō", "emphasis": [1, 1] },
+   "examples": [
+    { "from": "ト", "to": "トー", "romaji": "tō", "word": "トースト" }
+   ],
+   "check": { "prompt": "トースト", "answer": "tōsuto", "choices": ["tōsuto", "tosuto", "tossuto", "tōsutō"] },
+   "giri": "메뉴에서 정말 자주 보여요"
+  },
+  {
+   "id": "kata-dakuten",
+   "script": "katakana",
+   "rule": "dakuten",
+   "stepID": "drinks-a",
+   "order": 1,
+   "mark": "゛",
+   "name": "점 두 개",
+   "line": "점 두 개를 붙이면 소리가 흐려져요: k→g, s→z, t→d, h→b",
+   "lineLabel": "점 두 개를 붙이면 소리가 흐려져요. k에서 g, s에서 z, t에서 d, h에서 b",
+   "pair": { "from": "ヒ", "to": "ビ", "fromRomaji": "hi", "toRomaji": "bi", "emphasis": [0, 1] },
+   "examples": [
+    { "from": "ヒ", "to": "ビ", "romaji": "bi", "word": "ビール" },
+    { "from": "カ", "to": "ガ", "romaji": "ga" },
+    { "from": "ト", "to": "ド", "romaji": "do" }
+   ],
+   "footnote": "ジ는 ji로 읽어요. ヂ·ヅ는 ジ·ズ와 소리가 같고 거의 안 써요.",
+   "check": { "prompt": "ビ", "word": "ビール", "answer": "bi", "choices": ["bi", "hi", "ki", "ri"] },
+   "giri": "바탕 글자를 다 쓰고 점은 왼쪽부터 찍어요"
+  },
+  {
+   "id": "kata-sokuon",
+   "script": "katakana",
+   "rule": "sokuon",
+   "stepID": "konbini-b",
+   "order": 1,
+   "mark": "ッ",
+   "name": "작은",
+   "line": "작은 ッ는 소리 없이 다음 소리 앞에서 한 박 쉬어요",
+   "pair": { "from": "ツ", "to": "ッ", "fromRomaji": "tsu", "toLabel": "한 박 쉼" },
+   "examples": [
+    { "from": "ツ", "to": "ッ", "romaji": "", "word": "サンドイッチ" }
+   ],
+   "check": { "prompt": "カップ", "answer": "kappu", "choices": ["kappu", "katsupu", "kapu", "kaffu"] },
+   "giri": "カップ는 kappu예요. 쉬는 만큼 p가 겹쳐요"
+  },
+  {
+   "id": "kata-handakuten",
+   "script": "katakana",
+   "rule": "handakuten",
+   "stepID": "konbini-b",
+   "order": 2,
+   "mark": "゜",
+   "name": "동그라미",
+   "line": "동그라미를 붙이면 h가 p가 돼요",
+   "pair": { "from": "フ", "to": "プ", "fromRomaji": "fu", "toRomaji": "pu", "emphasis": [0, 1] },
+   "examples": [
+    { "from": "フ", "to": "プ", "romaji": "pu", "word": "カップヌードル" },
+    { "from": "ヒ", "to": "ピ", "romaji": "pi" }
+   ],
+   "check": { "prompt": "プ", "answer": "pu", "choices": ["pu", "fu", "bu", "ku"] },
+   "giri": "동그라미는 오른쪽 위에 작게 써요"
+  },
+  {
+   "id": "kata-yoon",
+   "script": "katakana",
+   "rule": "yoon",
+   "stepID": "drugstore-b",
+   "order": 1,
+   "mark": "ャュョ",
+   "name": "작은",
+   "line": "작은 ャュョ는 앞 글자와 붙여 한 소리로 읽어요",
+   "pair": { "from": "シ", "to": "シャ", "fromRomaji": "shi", "toRomaji": "sha", "emphasis": [2, 1] },
+   "examples": [
+    { "from": "シ", "to": "シャ", "romaji": "sha", "word": "シャンプー" },
+    { "from": "ヨ", "to": "ョ", "romaji": "", "word": "マツキヨ", "note": "マツキヨ의 ヨ는 큰 글자예요" }
+   ],
+   "check": { "prompt": "シャ", "word": "シャンプー", "answer": "sha", "choices": ["sha", "shiya", "shi", "sa"] },
+   "giri": "シャ는 shi-ya가 아니라 sha예요"
+  },
+  {
+   "id": "kata-small-vowel",
+   "script": "katakana",
+   "rule": "smallVowel",
+   "stepID": "hotel-a",
+   "order": 1,
+   "mark": "ァィゥェォ",
+   "name": "작은",
+   "line": "작은 ァィゥェォ는 앞 글자의 모음을 바꿔요",
+   "pair": { "from": "チ", "to": "チェ", "fromRomaji": "chi", "toRomaji": "che", "emphasis": [2, 1] },
+   "examples": [
+    { "from": "チ", "to": "チェ", "romaji": "che", "word": "チェックイン" },
+    { "from": "フ", "to": "フェ", "romaji": "fe" }
+   ],
+   "check": { "prompt": "チェ", "word": "チェックイン", "answer": "che", "choices": ["che", "chie", "chi", "se"] },
+   "giri": "チェ는 che, ティ는 ti예요"
   }
  ]
 }

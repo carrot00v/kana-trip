@@ -206,6 +206,11 @@ struct MapLayout: Equatable {
     private let giriFoot: CGFloat
 
     init(region: MapRegion, metrics: MapMetrics, width: CGFloat, viewportHeight: CGFloat) {
+        self.init(sections: region.sections, metrics: metrics, width: width, viewportHeight: viewportHeight)
+    }
+
+    /// `sections`: 아래(출발)에서 위 순서. 여러 지역이면 이어 붙인 것(`MapRoute.sections`).
+    init(sections: [MapSection], metrics: MapMetrics, width: CGFloat, viewportHeight: CGFloat) {
         self.width = width
         nodeWidth = metrics.nodeWidth(in: width)
         nodeHeight = metrics.nodeHeight
@@ -217,7 +222,7 @@ struct MapLayout: Equatable {
         // 첫 세션 칸이 지역 바닥에서 얼마나 위에 있는지.
         var firstFromBottom: CGFloat = 0
         var below: CGFloat = 0
-        search: for section in region.sections {
+        search: for section in sections {
             for node in section.nodes where node.kind == .step || node.kind == .quiz {
                 firstFromBottom = below + node.y
                 break search
@@ -230,7 +235,7 @@ struct MapLayout: Equatable {
         var heights: [String: CGFloat] = [:]
         var owner: [String: String] = [:]
         var all: [String: MapNode] = [:]
-        for section in region.sections.reversed() {
+        for section in sections.reversed() {
             tops[section.id] = top
             heights[section.id] = section.height
             top += section.height

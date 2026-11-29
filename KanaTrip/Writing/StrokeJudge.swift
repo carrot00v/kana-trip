@@ -13,6 +13,15 @@ struct JudgeTolerance {
     /// 그은 고리의 중심이 기준 고리의 중심에서 벗어나도 되는 거리.
     var loopDistance: CGFloat = 16
 
+    // 닮은 글자 가리기 (コ/ユ처럼 지금 허용 오차로는 서로 통과하는 글자, PLAN.md 8번).
+    // 두 번째 획부터, 사용자가 이미 쓴 획으로 글자의 위치·크기를 맞춘 뒤 획 끝 위치를 비교한다.
+    /// 위치·크기를 맞춘 뒤의 획 끝 오차가 이보다 크고,
+    var rivalEndpoint: CGFloat = 14
+    /// 닮은 글자의 같은 획 쪽이 이만큼 더 가까우면 그 글자를 쓴 것으로 본다.
+    var rivalMargin: CGFloat = 6
+    /// 쓴 획으로 잰 글자 크기 배율을 이 범위로 자른다(짧은 획 하나로 재면 배율이 튄다).
+    var frameScale: ClosedRange<CGFloat> = 0.7...1.4
+
     /// 배율이 1보다 크면 느슨해지고 작으면 엄격해진다.
     func scaled(by factor: CGFloat) -> JudgeTolerance {
         JudgeTolerance(
@@ -20,7 +29,10 @@ struct JudgeTolerance {
             shape: shape * factor,
             minLengthRatio: minLengthRatio / factor,
             maxLengthRatio: maxLengthRatio * factor,
-            loopDistance: loopDistance * factor
+            loopDistance: loopDistance * factor,
+            rivalEndpoint: rivalEndpoint * factor,
+            rivalMargin: rivalMargin * factor,
+            frameScale: frameScale
         )
     }
 }
@@ -53,11 +65,15 @@ enum StrokeJudge {
     ///   - drawn: 사용자가 그은 점들 (109x109 좌표계)
     ///   - strokes: 글자의 전체 기준 획
     ///   - index: 지금 써야 할 획의 번호
+    ///   - previous: 이 글자에서 사용자가 이미 맞게 쓴 획(0번부터). 닮은 글자 가리기에 쓴다.
+    ///   - rivals: 이 글자와 획 수가 같고 기준 획이 이 글자로 통과해 버리는 닮은 글자들의 기준 획(`rivals(of:among:tolerance:)`).
     static func judge(
         drawn: [CGPoint],
         strokes: [[CGPoint]],
         index: Int,
-        tolerance: JudgeTolerance
+        tolerance: JudgeTolerance,
+        previous: [[CGPoint]] = [],
+        rivals: [[[CGPoint]]] = []
     ) -> StrokeVerdict {
         guard strokes.indices.contains(index), !drawn.isEmpty else { return .offTarget }
         let target = strokes[index]
@@ -70,6 +86,11 @@ enum StrokeJudge {
             return .reversed
         }
         if forward.passes(tolerance) {
+            // 닮은 글자의 획에 더 가까우면(コ 자리에 ユ의 긴 가로획) 맞은 획으로 치지 않는다.
+            if rivals.contains(where: { looksLikeRival(drawn: drawn, index: index, previous: previous,
+                                                       target: strokes, rival: $0, tolerance: tolerance) }) {
+                return .offTarget
+            }
             return loopVerdict(drawn: drawn, target: target, tolerance: tolerance) ?? .correct
         }
 
@@ -93,6 +114,70 @@ enum StrokeJudge {
             return verdict
         }
         return forward.lengthRatio < tolerance.minLengthRatio ? .tooShort : .offTarget
+    }
+
+    // MARK: - 닮은 글자
+
+    /// `strokes` 글자의 닮은 글자: 획 수가 같고, 그 글자의 기준 획을 차례로 그으면 `strokes`로 모두 맞게 판정되는 글자.
+    /// 지금 허용 오차로는 이 글자들을 서로 가릴 수 없다(コ↔ユ, ソ↔リ 등). 후보는 같은 문자의 글자만 넘긴다.
+    static func rivals(of strokes: [[CGPoint]], among candidates: [[[CGPoint]]], tolerance: JudgeTolerance) -> [[[CGPoint]]] {
+        candidates.filter { other in
+            other.count == strokes.count && other != strokes
+                && other.indices.allSatisfy { judge(drawn: other[$0], strokes: strokes, index: $0, tolerance: tolerance) == .correct }
+        }
+    }
+
+    /// 사용자가 쓴 앞 획들과 기준 앞 획들 사이의 위치·크기 맞춤(평행 이동 + 같은 배율).
+    struct Frame {
+        let drawnCenter: CGPoint
+        let targetCenter: CGPoint
+        let scale: CGFloat
+
+        /// 사용자 좌표를 기준 글자 좌표로 옮긴다.
+        func map(_ p: CGPoint) -> CGPoint {
+            CGPoint(x: targetCenter.x + (p.x - drawnCenter.x) / scale, y: targetCenter.y + (p.y - drawnCenter.y) / scale)
+        }
+    }
+
+    static func frame(drawn: [[CGPoint]], target: [[CGPoint]], scaleRange: ClosedRange<CGFloat>) -> Frame? {
+        var a: [CGPoint] = [], b: [CGPoint] = []
+        for (d, t) in zip(drawn, target) {
+            a += resample(d, count: sampleCount)
+            b += resample(t, count: sampleCount)
+        }
+        guard !a.isEmpty else { return nil }
+        let n = CGFloat(a.count)
+        let ca = CGPoint(x: a.reduce(0) { $0 + $1.x } / n, y: a.reduce(0) { $0 + $1.y } / n)
+        let cb = CGPoint(x: b.reduce(0) { $0 + $1.x } / n, y: b.reduce(0) { $0 + $1.y } / n)
+        var dot: CGFloat = 0, norm: CGFloat = 0
+        for (p, q) in zip(a, b) {
+            dot += (p.x - ca.x) * (q.x - cb.x) + (p.y - ca.y) * (q.y - cb.y)
+            norm += (q.x - cb.x) * (q.x - cb.x) + (q.y - cb.y) * (q.y - cb.y)
+        }
+        let scale = norm > 1 ? min(max(dot / norm, scaleRange.lowerBound), scaleRange.upperBound) : 1
+        return Frame(drawnCenter: ca, targetCenter: cb, scale: scale)
+    }
+
+    /// 위치·크기를 맞춘 뒤 획의 시작점·끝점이 기준 획에서 벗어난 거리 중 큰 쪽.
+    static func framedEndpointError(drawn: [CGPoint], target: [CGPoint], frame: Frame) -> CGFloat {
+        let a = resample(drawn, count: sampleCount)
+        let b = resample(target, count: sampleCount)
+        return max(distance(frame.map(a[0]), b[0]), distance(frame.map(a[sampleCount - 1]), b[sampleCount - 1]))
+    }
+
+    /// 이 획이 지금 글자보다 닮은 글자의 같은 획에 뚜렷이 가까운지.
+    /// 글자 전체가 옮겨지거나 커지고 작아진 것은 앞 획으로 맞춰 빼므로, 정답 획은 걸리지 않는다.
+    /// 첫 획은 맞출 앞 획이 없어 보지 않는다.
+    static func looksLikeRival(drawn: [CGPoint], index: Int, previous: [[CGPoint]], target: [[CGPoint]],
+                               rival: [[CGPoint]], tolerance: JudgeTolerance) -> Bool {
+        guard index > 0, previous.count >= index, rival.indices.contains(index),
+              compare(drawn, rival[index]).passes(tolerance),
+              let toTarget = frame(drawn: Array(previous.prefix(index)), target: Array(target.prefix(index)), scaleRange: tolerance.frameScale),
+              let toRival = frame(drawn: Array(previous.prefix(index)), target: Array(rival.prefix(index)), scaleRange: tolerance.frameScale)
+        else { return false }
+        let targetError = framedEndpointError(drawn: drawn, target: target[index], frame: toTarget)
+        let rivalError = framedEndpointError(drawn: drawn, target: rival[index], frame: toRival)
+        return targetError > tolerance.rivalEndpoint && rivalError + tolerance.rivalMargin < targetError
     }
 
     // MARK: - 고리

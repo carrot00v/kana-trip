@@ -176,26 +176,47 @@ struct HomeView: View {
         GiriSpeech.homeLine(store.giriHomeTurn(in: library))
     }
 
-    /// 바 가운데 두 줄 (R2.3): 1줄 "{순서} {지금 장면}"(스크롤과 상관없이 늘 지금 장면), 2줄 "히라가나 {k}/8".
-    /// 모두 끝내면 1줄 "히라가나 여행 완료".
+    /// 바 가운데 두 줄 (R2.3, home-map.md 12.2): 1줄 "{순서} {지금 장면}"(스크롤과 상관없이 늘 지금 장면),
+    /// 2줄 지금 장면이 속한 지역의 "히라가나 {k}/8" 또는 "가타카나 {k}/8".
+    /// 모두 끝내면 1줄 "여행 완료", 2줄 "히라가나 8/8 · 가타카나 8/8"(지역이 하나뿐이면 예전처럼 "히라가나 여행 완료").
     private var barTitle: some View {
-        let done = library.scenes.count { store.isSceneCompleted($0) }
-        let total = library.scenes.count
-        let script = library.sectionTitle
+        let progress = { (script: KanaScript) in
+            (script: library.title(of: script),
+             done: library.scenes(script).count { store.isSceneCompleted($0) },
+             total: library.scenes(script).count)
+        }
         let scene = library.scenes.first { !store.isSceneCompleted($0) }
-        let title = scene.map { L.mapSceneTitle(order: $0.order, name: $0.name) } ?? L.regionDone(script)
+        let title: String
+        let line: String
+        let label: String
+        if let scene {
+            let p = progress(scene.script)
+            title = L.mapSceneTitle(order: scene.order, name: scene.name)
+            line = L.regionProgress(script: p.script, done: p.done, total: p.total)
+            label = L.regionProgressLabel(script: p.script, done: p.done, total: p.total)
+        } else if library.scripts.count > 1 {
+            let parts = library.scripts.map(progress)
+            title = L.journeyDone
+            line = L.allRegionsProgress(parts)
+            label = parts.map { L.regionProgressLabel(script: $0.script, done: $0.done, total: $0.total) }.joined(separator: ", ")
+        } else {
+            let p = progress(.hiragana)
+            title = L.regionDone(p.script)
+            line = L.regionProgress(script: p.script, done: p.done, total: p.total)
+            label = L.regionProgressLabel(script: p.script, done: p.done, total: p.total)
+        }
         return VStack(spacing: 0) {
             Text(title)
                 .font(.headline)
                 .foregroundStyle(Color.ink)
-            Text(L.regionProgress(script: script, done: done, total: total))
+            Text(line)
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(Color.inkSecondary)
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(L.regionProgressLabel(script: script, done: done, total: total))")
+        .accessibilityLabel("\(title), \(label)")
         .accessibilityAddTraits(.isHeader)
     }
 

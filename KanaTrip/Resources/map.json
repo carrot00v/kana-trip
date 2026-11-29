@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "units": {"x": "fraction of map width (0-1)", "y": "pt (=dp) from section bottom, upward"},
-  "metrics": {"columns": {"a": 0.4, "b": 0.52, "quiz": 0.46}, "stepGap": 132, "nodeWidth": 152, "nodeWidthRatio": 0.38, "nodeHeight": 52, "nodeRing": 1.5, "band": 96, "bandArt": 72, "bandInset": 16, "dot": 4, "dotSpacing": 12, "dotGap": 6, "giri": 72, "giriGap": 8, "giriFootBelowNode": 30, "hopLift": 24, "bubbleHeight": 40, "bubbleAboveGiri": 10, "sticker": 48, "stickerGap": 8, "restAnchor": 0.7, "dock": 72, "dockCustomize": 56, "dockGap": 8, "jumpButton": 44, "topMarginBase": 378, "edgeMargin": 40},
+  "metrics": {"columns": {"a": 0.4, "b": 0.52, "quiz": 0.46}, "stepGap": 132, "nodeWidth": 152, "nodeWidthRatio": 0.38, "nodeHeight": 52, "nodeRing": 1.5, "band": 96, "bandArt": 72, "bandInset": 16, "dot": 4, "dotSpacing": 12, "dotGap": 6, "giri": 72, "giriGap": 8, "giriFootBelowNode": 30, "hopLift": 24, "bubbleHeight": 40, "bubbleAboveGiri": 10, "sticker": 48, "stickerGap": 8, "restAnchor": 0.7, "dock": 72, "dockCustomize": 56, "dockGap": 8, "jumpButton": 44, "edgeMargin": 40, "topMarginBase": 442},
   "motion": {"markFade": 0.2, "bubbleOut": 0.15, "hop": 0.35, "hopScene": 0.3, "bandOpen": 0.3, "stickerIn": 0.2, "faceSwap": 0.12, "bubbleIn": 0.25, "labelFade": 0.2, "reduceMotionFade": 0.15, "maxChainSessions": 3, "jumpScroll": 0.35},
   "regions": [
     {
@@ -165,12 +165,155 @@
           ]
         },
         {
-          "id": "hiragana-end", "kind": "gate", "height": 176, "tile": null,
+          "id": "hiragana-end", "kind": "gate", "height": 240, "tile": null,
           "nodes": [
             {"id": "hiragana-end", "kind": "gate", "x": 0.5, "y": 72}
           ],
           "paths": [
             {"from": "ryokan", "to": "hiragana-end", "d": [[0.5, 6], [0.5, 55]]}
+          ],
+          "stickers": []
+        }
+      ]
+    },
+    {
+      "id": "katakana", "script": "katakana",
+      "sections": [
+        {
+          "id": "cafe", "kind": "scene", "scene": "cafe", "height": 514, "tile": null,
+          "nodes": [
+            {"id": "cafe-a", "kind": "step", "session": "cafe-a", "x": 0.4, "y": 48},
+            {"id": "cafe-b", "kind": "step", "session": "cafe-b", "x": 0.52, "y": 180},
+            {"id": "cafe-quiz", "kind": "quiz", "session": "cafe-quiz", "x": 0.46, "y": 312},
+            {"id": "cafe", "kind": "band", "scene": "cafe", "x": 0.5, "y": 466, "front": [0.5, 466]}
+          ],
+          "paths": [
+            {"from": "hiragana-end", "to": "cafe-a", "d": [[0.5, -151], [0.4, 16]]},
+            {"from": "cafe-a", "to": "cafe-b", "d": [[0.4, 80], [0.52, 148]]},
+            {"from": "cafe-b", "to": "cafe-quiz", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "cafe-quiz", "to": "cafe", "d": [[0.46, 344], [0.46, 412]]}
+          ],
+          "stickers": []
+        },
+        {
+          "id": "restaurant", "kind": "scene", "scene": "restaurant", "height": 514, "tile": null,
+          "nodes": [
+            {"id": "restaurant-a", "kind": "step", "session": "restaurant-a", "x": 0.4, "y": 48},
+            {"id": "restaurant-b", "kind": "step", "session": "restaurant-b", "x": 0.52, "y": 180},
+            {"id": "restaurant-quiz", "kind": "quiz", "session": "restaurant-quiz", "x": 0.46, "y": 312},
+            {"id": "restaurant", "kind": "band", "scene": "restaurant", "x": 0.5, "y": 466, "front": [0.5, 466]}
+          ],
+          "paths": [
+            {"from": "cafe", "to": "restaurant-a", "d": [[0.4, 6], [0.4, 16]]},
+            {"from": "restaurant-a", "to": "restaurant-b", "d": [[0.4, 80], [0.52, 148]]},
+            {"from": "restaurant-b", "to": "restaurant-quiz", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "restaurant-quiz", "to": "restaurant", "d": [[0.46, 344], [0.46, 412]]}
+          ],
+          "stickers": []
+        },
+        {
+          "id": "drinks", "kind": "scene", "scene": "drinks", "height": 514, "tile": null,
+          "nodes": [
+            {"id": "drinks-a", "kind": "step", "session": "drinks-a", "x": 0.4, "y": 48},
+            {"id": "drinks-b", "kind": "step", "session": "drinks-b", "x": 0.52, "y": 180},
+            {"id": "drinks-quiz", "kind": "quiz", "session": "drinks-quiz", "x": 0.46, "y": 312},
+            {"id": "drinks", "kind": "band", "scene": "drinks", "x": 0.5, "y": 466, "front": [0.5, 466]}
+          ],
+          "paths": [
+            {"from": "restaurant", "to": "drinks-a", "d": [[0.4, 6], [0.4, 16]]},
+            {"from": "drinks-a", "to": "drinks-b", "d": [[0.4, 80], [0.52, 148]]},
+            {"from": "drinks-b", "to": "drinks-quiz", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "drinks-quiz", "to": "drinks", "d": [[0.46, 344], [0.46, 412]]}
+          ],
+          "stickers": []
+        },
+        {
+          "id": "konbini", "kind": "scene", "scene": "konbini", "height": 514, "tile": null,
+          "nodes": [
+            {"id": "konbini-a", "kind": "step", "session": "konbini-a", "x": 0.4, "y": 48},
+            {"id": "konbini-b", "kind": "step", "session": "konbini-b", "x": 0.52, "y": 180},
+            {"id": "konbini-quiz", "kind": "quiz", "session": "konbini-quiz", "x": 0.46, "y": 312},
+            {"id": "konbini", "kind": "band", "scene": "konbini", "x": 0.5, "y": 466, "front": [0.5, 466]}
+          ],
+          "paths": [
+            {"from": "drinks", "to": "konbini-a", "d": [[0.4, 6], [0.4, 16]]},
+            {"from": "konbini-a", "to": "konbini-b", "d": [[0.4, 80], [0.52, 148]]},
+            {"from": "konbini-b", "to": "konbini-quiz", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "konbini-quiz", "to": "konbini", "d": [[0.46, 344], [0.46, 412]]}
+          ],
+          "stickers": []
+        },
+        {
+          "id": "drugstore", "kind": "scene", "scene": "drugstore", "height": 514, "tile": null,
+          "nodes": [
+            {"id": "drugstore-a", "kind": "step", "session": "drugstore-a", "x": 0.4, "y": 48},
+            {"id": "drugstore-b", "kind": "step", "session": "drugstore-b", "x": 0.52, "y": 180},
+            {"id": "drugstore-quiz", "kind": "quiz", "session": "drugstore-quiz", "x": 0.46, "y": 312},
+            {"id": "drugstore", "kind": "band", "scene": "drugstore", "x": 0.5, "y": 466, "front": [0.5, 466]}
+          ],
+          "paths": [
+            {"from": "konbini", "to": "drugstore-a", "d": [[0.4, 6], [0.4, 16]]},
+            {"from": "drugstore-a", "to": "drugstore-b", "d": [[0.4, 80], [0.52, 148]]},
+            {"from": "drugstore-b", "to": "drugstore-quiz", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "drugstore-quiz", "to": "drugstore", "d": [[0.46, 344], [0.46, 412]]}
+          ],
+          "stickers": []
+        },
+        {
+          "id": "hotel", "kind": "scene", "scene": "hotel", "height": 514, "tile": null,
+          "nodes": [
+            {"id": "hotel-a", "kind": "step", "session": "hotel-a", "x": 0.4, "y": 48},
+            {"id": "hotel-b", "kind": "step", "session": "hotel-b", "x": 0.52, "y": 180},
+            {"id": "hotel-quiz", "kind": "quiz", "session": "hotel-quiz", "x": 0.46, "y": 312},
+            {"id": "hotel", "kind": "band", "scene": "hotel", "x": 0.5, "y": 466, "front": [0.5, 466]}
+          ],
+          "paths": [
+            {"from": "drugstore", "to": "hotel-a", "d": [[0.4, 6], [0.4, 16]]},
+            {"from": "hotel-a", "to": "hotel-b", "d": [[0.4, 80], [0.52, 148]]},
+            {"from": "hotel-b", "to": "hotel-quiz", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "hotel-quiz", "to": "hotel", "d": [[0.46, 344], [0.46, 412]]}
+          ],
+          "stickers": []
+        },
+        {
+          "id": "rentacar", "kind": "scene", "scene": "rentacar", "height": 514, "tile": null,
+          "nodes": [
+            {"id": "rentacar-a", "kind": "step", "session": "rentacar-a", "x": 0.4, "y": 48},
+            {"id": "rentacar-b", "kind": "step", "session": "rentacar-b", "x": 0.52, "y": 180},
+            {"id": "rentacar-quiz", "kind": "quiz", "session": "rentacar-quiz", "x": 0.46, "y": 312},
+            {"id": "rentacar", "kind": "band", "scene": "rentacar", "x": 0.5, "y": 466, "front": [0.5, 466]}
+          ],
+          "paths": [
+            {"from": "hotel", "to": "rentacar-a", "d": [[0.4, 6], [0.4, 16]]},
+            {"from": "rentacar-a", "to": "rentacar-b", "d": [[0.4, 80], [0.52, 148]]},
+            {"from": "rentacar-b", "to": "rentacar-quiz", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "rentacar-quiz", "to": "rentacar", "d": [[0.46, 344], [0.46, 412]]}
+          ],
+          "stickers": []
+        },
+        {
+          "id": "airport", "kind": "scene", "scene": "airport", "height": 514, "tile": null,
+          "nodes": [
+            {"id": "airport-a", "kind": "step", "session": "airport-a", "x": 0.4, "y": 48},
+            {"id": "airport-b", "kind": "step", "session": "airport-b", "x": 0.52, "y": 180},
+            {"id": "airport-quiz", "kind": "quiz", "session": "airport-quiz", "x": 0.46, "y": 312},
+            {"id": "airport", "kind": "band", "scene": "airport", "x": 0.5, "y": 466, "front": [0.5, 466]}
+          ],
+          "paths": [
+            {"from": "rentacar", "to": "airport-a", "d": [[0.4, 6], [0.4, 16]]},
+            {"from": "airport-a", "to": "airport-b", "d": [[0.4, 80], [0.52, 148]]},
+            {"from": "airport-b", "to": "airport-quiz", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "airport-quiz", "to": "airport", "d": [[0.46, 344], [0.46, 412]]}
+          ],
+          "stickers": []
+        },
+        {
+          "id": "katakana-end", "kind": "gate", "height": 240, "tile": null,
+          "nodes": [
+            {"id": "katakana-end", "kind": "gate", "x": 0.5, "y": 72}
+          ],
+          "paths": [
+            {"from": "airport", "to": "katakana-end", "d": [[0.5, 6], [0.5, 55]]}
           ],
           "stickers": []
         }

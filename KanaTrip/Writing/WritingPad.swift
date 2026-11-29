@@ -47,7 +47,8 @@ struct WritingPad: View {
     }
 
     private func handle(_ points: [CGPoint]) {
-        guard let verdict = attempt.submit(points, strokes: kana.strokes, tolerance: tolerance) else { return }
+        guard let verdict = attempt.submit(points, strokes: kana.strokes, tolerance: tolerance,
+                                           rivals: KanaStrokeStore.rivals(of: kana)) else { return }
         announce()
         if verdict == .correct {
             pendingRejection = nil

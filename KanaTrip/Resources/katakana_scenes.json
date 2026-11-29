@@ -1,0 +1,1897 @@
+{
+  "script": "katakana",
+  "title": "가타카나",
+  "comment": "가타카나 8장면 16단계 (PLAN.md 4번, docs/content/katakana-allocation.md 2·4·5번). 단어 순서는 배정 문서 5번 표 순서. 칸(units): 요음·외래어 조합(シャ, チェ)은 한 칸, ッ 칸의 로마자는 다음 칸의 첫 자음, ー 칸은 long: true이고 로마자는 앞 모음의 장음 기호. 읽기는 장음 기호(tōsuto). giri(단어 설명)·art(단어 그림)는 아직 없다. ready는 장면을 열지(home-map.md 12.3 단계 2).",
+  "scenes": [
+    {
+      "id": "cafe",
+      "order": 1,
+      "name": "카페",
+      "icon": "cup.and.saucer.fill",
+      "ready": true,
+      "steps": [
+        {
+          "id": "cafe-a",
+          "name": "음료 메뉴",
+          "kana": [
+            "ア",
+            "イ",
+            "ス",
+            "コ"
+          ],
+          "words": [
+            {
+              "text": "ココア",
+              "units": [
+                {
+                  "kana": "コ",
+                  "romaji": "ko"
+                },
+                {
+                  "kana": "コ",
+                  "romaji": "ko"
+                },
+                {
+                  "kana": "ア",
+                  "romaji": "a"
+                }
+              ],
+              "reading": "kokoa",
+              "meaning": "코코아"
+            },
+            {
+              "text": "アイス",
+              "units": [
+                {
+                  "kana": "ア",
+                  "romaji": "a"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                }
+              ],
+              "reading": "aisu",
+              "meaning": "아이스(차가운)"
+            },
+            {
+              "text": "ラテ",
+              "units": [
+                {
+                  "kana": "ラ",
+                  "romaji": "ra"
+                },
+                {
+                  "kana": "テ",
+                  "romaji": "te"
+                }
+              ],
+              "reading": "rate",
+              "meaning": "라테"
+            },
+            {
+              "text": "ミルク",
+              "units": [
+                {
+                  "kana": "ミ",
+                  "romaji": "mi"
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                },
+                {
+                  "kana": "ク",
+                  "romaji": "ku"
+                }
+              ],
+              "reading": "miruku",
+              "meaning": "우유",
+              "note": "ロイヤルミルクティー처럼 복합어 안에서 나와요"
+            }
+          ]
+        },
+        {
+          "id": "cafe-b",
+          "name": "먹을거리",
+          "kana": [
+            "ト",
+            "マ"
+          ],
+          "words": [
+            {
+              "text": "トースト",
+              "units": [
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ō",
+                  "long": true
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                },
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                }
+              ],
+              "reading": "tōsuto",
+              "meaning": "토스트"
+            },
+            {
+              "text": "トマト",
+              "units": [
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                },
+                {
+                  "kana": "マ",
+                  "romaji": "ma"
+                },
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                }
+              ],
+              "reading": "tomato",
+              "meaning": "토마토"
+            },
+            {
+              "text": "コーヒー",
+              "units": [
+                {
+                  "kana": "コ",
+                  "romaji": "ko"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ō",
+                  "long": true
+                },
+                {
+                  "kana": "ヒ",
+                  "romaji": "hi"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ī",
+                  "long": true
+                }
+              ],
+              "reading": "kōhī",
+              "meaning": "커피"
+            },
+            {
+              "text": "ハム",
+              "units": [
+                {
+                  "kana": "ハ",
+                  "romaji": "ha"
+                },
+                {
+                  "kana": "ム",
+                  "romaji": "mu"
+                }
+              ],
+              "reading": "hamu",
+              "meaning": "햄",
+              "note": "ハムタマゴサラダ처럼 복합어 안에서 나와요"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "restaurant",
+      "order": 2,
+      "name": "식당",
+      "icon": "fork.knife",
+      "ready": true,
+      "steps": [
+        {
+          "id": "restaurant-a",
+          "name": "카레·돈카츠",
+          "kana": [
+            "カ",
+            "レ",
+            "ラ",
+            "ヒ"
+          ],
+          "words": [
+            {
+              "text": "カレー",
+              "units": [
+                {
+                  "kana": "カ",
+                  "romaji": "ka"
+                },
+                {
+                  "kana": "レ",
+                  "romaji": "re"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ē",
+                  "long": true
+                }
+              ],
+              "reading": "karē",
+              "meaning": "카레"
+            },
+            {
+              "text": "ライス",
+              "units": [
+                {
+                  "kana": "ラ",
+                  "romaji": "ra"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                }
+              ],
+              "reading": "raisu",
+              "meaning": "밥"
+            },
+            {
+              "text": "ヒレ",
+              "units": [
+                {
+                  "kana": "ヒ",
+                  "romaji": "hi"
+                },
+                {
+                  "kana": "レ",
+                  "romaji": "re"
+                }
+              ],
+              "reading": "hire",
+              "meaning": "안심"
+            },
+            {
+              "text": "ロース",
+              "units": [
+                {
+                  "kana": "ロ",
+                  "romaji": "ro"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ō",
+                  "long": true
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                }
+              ],
+              "reading": "rōsu",
+              "meaning": "등심"
+            },
+            {
+              "text": "カツ",
+              "units": [
+                {
+                  "kana": "カ",
+                  "romaji": "ka"
+                },
+                {
+                  "kana": "ツ",
+                  "romaji": "tsu"
+                }
+              ],
+              "reading": "katsu",
+              "meaning": "커틀릿"
+            }
+          ]
+        },
+        {
+          "id": "restaurant-b",
+          "name": "라멘·규동 토핑",
+          "kana": [
+            "メ",
+            "ン"
+          ],
+          "words": [
+            {
+              "text": "ラーメン",
+              "units": [
+                {
+                  "kana": "ラ",
+                  "romaji": "ra"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ā",
+                  "long": true
+                },
+                {
+                  "kana": "メ",
+                  "romaji": "me"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                }
+              ],
+              "reading": "rāmen",
+              "meaning": "라멘"
+            },
+            {
+              "text": "メンマ",
+              "units": [
+                {
+                  "kana": "メ",
+                  "romaji": "me"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "マ",
+                  "romaji": "ma"
+                }
+              ],
+              "reading": "menma",
+              "meaning": "죽순 절임"
+            },
+            {
+              "text": "マヨ",
+              "units": [
+                {
+                  "kana": "マ",
+                  "romaji": "ma"
+                },
+                {
+                  "kana": "ヨ",
+                  "romaji": "yo"
+                }
+              ],
+              "reading": "mayo",
+              "meaning": "마요네즈 (줄임말)"
+            },
+            {
+              "text": "オクラ",
+              "units": [
+                {
+                  "kana": "オ",
+                  "romaji": "o"
+                },
+                {
+                  "kana": "ク",
+                  "romaji": "ku"
+                },
+                {
+                  "kana": "ラ",
+                  "romaji": "ra"
+                }
+              ],
+              "reading": "okura",
+              "meaning": "오크라"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drinks",
+      "order": 3,
+      "name": "술집 음료",
+      "icon": "wineglass.fill",
+      "ready": true,
+      "steps": [
+        {
+          "id": "drinks-a",
+          "name": "맥주·와인",
+          "kana": [
+            "ワ",
+            "ル",
+            "ノ"
+          ],
+          "words": [
+            {
+              "text": "ワイン",
+              "units": [
+                {
+                  "kana": "ワ",
+                  "romaji": "wa"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                }
+              ],
+              "reading": "wain",
+              "meaning": "와인"
+            },
+            {
+              "text": "ノンアルコール",
+              "units": [
+                {
+                  "kana": "ノ",
+                  "romaji": "no"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "ア",
+                  "romaji": "a"
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                },
+                {
+                  "kana": "コ",
+                  "romaji": "ko"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ō",
+                  "long": true
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "non'arukōru",
+              "meaning": "무알코올"
+            },
+            {
+              "text": "ビール",
+              "units": [
+                {
+                  "kana": "ビ",
+                  "romaji": "bi"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ī",
+                  "long": true
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "bīru",
+              "meaning": "맥주"
+            },
+            {
+              "text": "ハイボール",
+              "units": [
+                {
+                  "kana": "ハ",
+                  "romaji": "ha"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ボ",
+                  "romaji": "bo"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ō",
+                  "long": true
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "haibōru",
+              "meaning": "하이볼"
+            }
+          ]
+        },
+        {
+          "id": "drinks-b",
+          "name": "사와·추하이",
+          "kana": [
+            "サ",
+            "シ",
+            "モ"
+          ],
+          "words": [
+            {
+              "text": "サワー",
+              "units": [
+                {
+                  "kana": "サ",
+                  "romaji": "sa"
+                },
+                {
+                  "kana": "ワ",
+                  "romaji": "wa"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ā",
+                  "long": true
+                }
+              ],
+              "reading": "sawā",
+              "meaning": "사와 (과즙 소주 칵테일)"
+            },
+            {
+              "text": "レモンサワー",
+              "units": [
+                {
+                  "kana": "レ",
+                  "romaji": "re"
+                },
+                {
+                  "kana": "モ",
+                  "romaji": "mo"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "サ",
+                  "romaji": "sa"
+                },
+                {
+                  "kana": "ワ",
+                  "romaji": "wa"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ā",
+                  "long": true
+                }
+              ],
+              "reading": "remonsawā",
+              "meaning": "레몬사와"
+            },
+            {
+              "text": "カシス",
+              "units": [
+                {
+                  "kana": "カ",
+                  "romaji": "ka"
+                },
+                {
+                  "kana": "シ",
+                  "romaji": "shi"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                }
+              ],
+              "reading": "kashisu",
+              "meaning": "카시스",
+              "note": "カシスオレンジ처럼 복합어 안에서 나와요"
+            },
+            {
+              "text": "コーラ",
+              "units": [
+                {
+                  "kana": "コ",
+                  "romaji": "ko"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ō",
+                  "long": true
+                },
+                {
+                  "kana": "ラ",
+                  "romaji": "ra"
+                }
+              ],
+              "reading": "kōra",
+              "meaning": "콜라"
+            },
+            {
+              "text": "ウーロンハイ",
+              "units": [
+                {
+                  "kana": "ウ",
+                  "romaji": "u"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ū",
+                  "long": true
+                },
+                {
+                  "kana": "ロ",
+                  "romaji": "ro"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "ハ",
+                  "romaji": "ha"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                }
+              ],
+              "reading": "ūronhai",
+              "meaning": "우롱차 소주"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "konbini",
+      "order": 4,
+      "name": "편의점",
+      "icon": "cart.fill",
+      "ready": true,
+      "steps": [
+        {
+          "id": "konbini-a",
+          "name": "따뜻한 간식",
+          "kana": [
+            "チ",
+            "キ",
+            "フ",
+            "ク"
+          ],
+          "words": [
+            {
+              "text": "チキン",
+              "units": [
+                {
+                  "kana": "チ",
+                  "romaji": "chi"
+                },
+                {
+                  "kana": "キ",
+                  "romaji": "ki"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                }
+              ],
+              "reading": "chikin",
+              "meaning": "치킨"
+            },
+            {
+              "text": "フランク",
+              "units": [
+                {
+                  "kana": "フ",
+                  "romaji": "fu"
+                },
+                {
+                  "kana": "ラ",
+                  "romaji": "ra"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "ク",
+                  "romaji": "ku"
+                }
+              ],
+              "reading": "furanku",
+              "meaning": "프랑크소시지"
+            },
+            {
+              "text": "コロッケ",
+              "units": [
+                {
+                  "kana": "コ",
+                  "romaji": "ko"
+                },
+                {
+                  "kana": "ロ",
+                  "romaji": "ro"
+                },
+                {
+                  "kana": "ッ",
+                  "romaji": "k"
+                },
+                {
+                  "kana": "ケ",
+                  "romaji": "ke"
+                }
+              ],
+              "reading": "korokke",
+              "meaning": "고로케"
+            }
+          ]
+        },
+        {
+          "id": "konbini-b",
+          "name": "진열대·계산대",
+          "kana": [
+            "ツ",
+            "ヌ"
+          ],
+          "words": [
+            {
+              "text": "スイーツ",
+              "units": [
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ī",
+                  "long": true
+                },
+                {
+                  "kana": "ツ",
+                  "romaji": "tsu"
+                }
+              ],
+              "reading": "suītsu",
+              "meaning": "디저트류"
+            },
+            {
+              "text": "レシート",
+              "units": [
+                {
+                  "kana": "レ",
+                  "romaji": "re"
+                },
+                {
+                  "kana": "シ",
+                  "romaji": "shi"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ī",
+                  "long": true
+                },
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                }
+              ],
+              "reading": "reshīto",
+              "meaning": "영수증"
+            },
+            {
+              "text": "サンドイッチ",
+              "units": [
+                {
+                  "kana": "サ",
+                  "romaji": "sa"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "ド",
+                  "romaji": "do"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ッ",
+                  "romaji": "c"
+                },
+                {
+                  "kana": "チ",
+                  "romaji": "chi"
+                }
+              ],
+              "reading": "sandoicchi",
+              "meaning": "샌드위치"
+            },
+            {
+              "text": "カップヌードル",
+              "units": [
+                {
+                  "kana": "カ",
+                  "romaji": "ka"
+                },
+                {
+                  "kana": "ッ",
+                  "romaji": "p"
+                },
+                {
+                  "kana": "プ",
+                  "romaji": "pu"
+                },
+                {
+                  "kana": "ヌ",
+                  "romaji": "nu"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ū",
+                  "long": true
+                },
+                {
+                  "kana": "ド",
+                  "romaji": "do"
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "kappunūdoru",
+              "meaning": "컵라면 상품명"
+            },
+            {
+              "text": "レジ",
+              "units": [
+                {
+                  "kana": "レ",
+                  "romaji": "re"
+                },
+                {
+                  "kana": "ジ",
+                  "romaji": "ji"
+                }
+              ],
+              "reading": "reji",
+              "meaning": "계산대"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drugstore",
+      "order": 5,
+      "name": "드럭스토어",
+      "icon": "cross.case.fill",
+      "ready": true,
+      "steps": [
+        {
+          "id": "drugstore-a",
+          "name": "입구·화장품",
+          "kana": [
+            "ケ",
+            "ネ",
+            "ヘ"
+          ],
+          "words": [
+            {
+              "text": "コスメ",
+              "units": [
+                {
+                  "kana": "コ",
+                  "romaji": "ko"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                },
+                {
+                  "kana": "メ",
+                  "romaji": "me"
+                }
+              ],
+              "reading": "kosume",
+              "meaning": "화장품"
+            },
+            {
+              "text": "スキンケア",
+              "units": [
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                },
+                {
+                  "kana": "キ",
+                  "romaji": "ki"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "ケ",
+                  "romaji": "ke"
+                },
+                {
+                  "kana": "ア",
+                  "romaji": "a"
+                }
+              ],
+              "reading": "sukinkea",
+              "meaning": "스킨케어"
+            },
+            {
+              "text": "ネイル",
+              "units": [
+                {
+                  "kana": "ネ",
+                  "romaji": "ne"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "neiru",
+              "meaning": "네일"
+            },
+            {
+              "text": "ヘアカラー",
+              "units": [
+                {
+                  "kana": "ヘ",
+                  "romaji": "he"
+                },
+                {
+                  "kana": "ア",
+                  "romaji": "a"
+                },
+                {
+                  "kana": "カ",
+                  "romaji": "ka"
+                },
+                {
+                  "kana": "ラ",
+                  "romaji": "ra"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ā",
+                  "long": true
+                }
+              ],
+              "reading": "heakarā",
+              "meaning": "염색약"
+            },
+            {
+              "text": "ドラッグストア",
+              "units": [
+                {
+                  "kana": "ド",
+                  "romaji": "do"
+                },
+                {
+                  "kana": "ラ",
+                  "romaji": "ra"
+                },
+                {
+                  "kana": "ッ",
+                  "romaji": "g"
+                },
+                {
+                  "kana": "グ",
+                  "romaji": "gu"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                },
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                },
+                {
+                  "kana": "ア",
+                  "romaji": "a"
+                }
+              ],
+              "reading": "doraggusutoa",
+              "meaning": "드럭스토어"
+            }
+          ]
+        },
+        {
+          "id": "drugstore-b",
+          "name": "약·세면용품",
+          "kana": [
+            "リ",
+            "ヨ"
+          ],
+          "words": [
+            {
+              "text": "クスリ",
+              "units": [
+                {
+                  "kana": "ク",
+                  "romaji": "ku"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                },
+                {
+                  "kana": "リ",
+                  "romaji": "ri"
+                }
+              ],
+              "reading": "kusuri",
+              "meaning": "약"
+            },
+            {
+              "text": "リンス",
+              "units": [
+                {
+                  "kana": "リ",
+                  "romaji": "ri"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                }
+              ],
+              "reading": "rinsu",
+              "meaning": "린스"
+            },
+            {
+              "text": "マスク",
+              "units": [
+                {
+                  "kana": "マ",
+                  "romaji": "ma"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                },
+                {
+                  "kana": "ク",
+                  "romaji": "ku"
+                }
+              ],
+              "reading": "masuku",
+              "meaning": "마스크"
+            },
+            {
+              "text": "マツキヨ",
+              "units": [
+                {
+                  "kana": "マ",
+                  "romaji": "ma"
+                },
+                {
+                  "kana": "ツ",
+                  "romaji": "tsu"
+                },
+                {
+                  "kana": "キ",
+                  "romaji": "ki"
+                },
+                {
+                  "kana": "ヨ",
+                  "romaji": "yo"
+                }
+              ],
+              "reading": "matsukiyo",
+              "meaning": "마쓰모토키요시 (줄임말)"
+            },
+            {
+              "text": "シャンプー",
+              "units": [
+                {
+                  "kana": "シャ",
+                  "romaji": "sha"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "プ",
+                  "romaji": "pu"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ū",
+                  "long": true
+                }
+              ],
+              "reading": "shanpū",
+              "meaning": "샴푸"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hotel",
+      "order": 6,
+      "name": "호텔",
+      "icon": "bed.double.fill",
+      "ready": true,
+      "steps": [
+        {
+          "id": "hotel-a",
+          "name": "프런트·로비",
+          "kana": [
+            "ロ",
+            "ム"
+          ],
+          "words": [
+            {
+              "text": "フロント",
+              "units": [
+                {
+                  "kana": "フ",
+                  "romaji": "fu"
+                },
+                {
+                  "kana": "ロ",
+                  "romaji": "ro"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                }
+              ],
+              "reading": "furonto",
+              "meaning": "프런트"
+            },
+            {
+              "text": "ルーム",
+              "units": [
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ū",
+                  "long": true
+                },
+                {
+                  "kana": "ム",
+                  "romaji": "mu"
+                }
+              ],
+              "reading": "rūmu",
+              "meaning": "방"
+            },
+            {
+              "text": "ツイン",
+              "units": [
+                {
+                  "kana": "ツ",
+                  "romaji": "tsu"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                }
+              ],
+              "reading": "tsuin",
+              "meaning": "트윈룸"
+            },
+            {
+              "text": "チェックイン",
+              "units": [
+                {
+                  "kana": "チェ",
+                  "romaji": "che"
+                },
+                {
+                  "kana": "ッ",
+                  "romaji": "k"
+                },
+                {
+                  "kana": "ク",
+                  "romaji": "ku"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                }
+              ],
+              "reading": "chekkuin",
+              "meaning": "체크인"
+            },
+            {
+              "text": "ロビー",
+              "units": [
+                {
+                  "kana": "ロ",
+                  "romaji": "ro"
+                },
+                {
+                  "kana": "ビ",
+                  "romaji": "bi"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ī",
+                  "long": true
+                }
+              ],
+              "reading": "robī",
+              "meaning": "로비"
+            }
+          ]
+        },
+        {
+          "id": "hotel-b",
+          "name": "객실",
+          "kana": [
+            "タ",
+            "オ",
+            "ユ",
+            "ニ"
+          ],
+          "words": [
+            {
+              "text": "タオル",
+              "units": [
+                {
+                  "kana": "タ",
+                  "romaji": "ta"
+                },
+                {
+                  "kana": "オ",
+                  "romaji": "o"
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "taoru",
+              "meaning": "수건"
+            },
+            {
+              "text": "ケトル",
+              "units": [
+                {
+                  "kana": "ケ",
+                  "romaji": "ke"
+                },
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "ketoru",
+              "meaning": "전기주전자"
+            },
+            {
+              "text": "トイレ",
+              "units": [
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "レ",
+                  "romaji": "re"
+                }
+              ],
+              "reading": "toire",
+              "meaning": "화장실"
+            },
+            {
+              "text": "ベッド",
+              "units": [
+                {
+                  "kana": "ベ",
+                  "romaji": "be"
+                },
+                {
+                  "kana": "ッ",
+                  "romaji": "d"
+                },
+                {
+                  "kana": "ド",
+                  "romaji": "do"
+                }
+              ],
+              "reading": "beddo",
+              "meaning": "침대"
+            },
+            {
+              "text": "ユニットバス",
+              "units": [
+                {
+                  "kana": "ユ",
+                  "romaji": "yu"
+                },
+                {
+                  "kana": "ニ",
+                  "romaji": "ni"
+                },
+                {
+                  "kana": "ッ",
+                  "romaji": "t"
+                },
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                },
+                {
+                  "kana": "バ",
+                  "romaji": "ba"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                }
+              ],
+              "reading": "yunittobasu",
+              "meaning": "일체형 욕실"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rentacar",
+      "order": 7,
+      "name": "렌터카·주유",
+      "icon": "car.fill",
+      "ready": true,
+      "steps": [
+        {
+          "id": "rentacar-a",
+          "name": "렌터카·주차",
+          "kana": [
+            "ヤ",
+            "ホ",
+            "ナ"
+          ],
+          "words": [
+            {
+              "text": "レンタカー",
+              "units": [
+                {
+                  "kana": "レ",
+                  "romaji": "re"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "タ",
+                  "romaji": "ta"
+                },
+                {
+                  "kana": "カ",
+                  "romaji": "ka"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ā",
+                  "long": true
+                }
+              ],
+              "reading": "rentakā",
+              "meaning": "렌터카"
+            },
+            {
+              "text": "タイヤ",
+              "units": [
+                {
+                  "kana": "タ",
+                  "romaji": "ta"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ヤ",
+                  "romaji": "ya"
+                }
+              ],
+              "reading": "taiya",
+              "meaning": "타이어"
+            },
+            {
+              "text": "スマホ",
+              "units": [
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                },
+                {
+                  "kana": "マ",
+                  "romaji": "ma"
+                },
+                {
+                  "kana": "ホ",
+                  "romaji": "ho"
+                }
+              ],
+              "reading": "sumaho",
+              "meaning": "스마트폰"
+            },
+            {
+              "text": "カーナビ",
+              "units": [
+                {
+                  "kana": "カ",
+                  "romaji": "ka"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ā",
+                  "long": true
+                },
+                {
+                  "kana": "ナ",
+                  "romaji": "na"
+                },
+                {
+                  "kana": "ビ",
+                  "romaji": "bi"
+                }
+              ],
+              "reading": "kānabi",
+              "meaning": "내비게이션"
+            }
+          ]
+        },
+        {
+          "id": "rentacar-b",
+          "name": "셀프 주유소",
+          "kana": [
+            "セ",
+            "ハ",
+            "ソ"
+          ],
+          "words": [
+            {
+              "text": "セルフ",
+              "units": [
+                {
+                  "kana": "セ",
+                  "romaji": "se"
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                },
+                {
+                  "kana": "フ",
+                  "romaji": "fu"
+                }
+              ],
+              "reading": "serufu",
+              "meaning": "셀프 주유소"
+            },
+            {
+              "text": "ハイオク",
+              "units": [
+                {
+                  "kana": "ハ",
+                  "romaji": "ha"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "オ",
+                  "romaji": "o"
+                },
+                {
+                  "kana": "ク",
+                  "romaji": "ku"
+                }
+              ],
+              "reading": "haioku",
+              "meaning": "고급휘발유"
+            },
+            {
+              "text": "オイル",
+              "units": [
+                {
+                  "kana": "オ",
+                  "romaji": "o"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "oiru",
+              "meaning": "엔진오일"
+            },
+            {
+              "text": "ガソリン",
+              "units": [
+                {
+                  "kana": "ガ",
+                  "romaji": "ga"
+                },
+                {
+                  "kana": "ソ",
+                  "romaji": "so"
+                },
+                {
+                  "kana": "リ",
+                  "romaji": "ri"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                }
+              ],
+              "reading": "gasorin",
+              "meaning": "휘발유"
+            },
+            {
+              "text": "カード",
+              "units": [
+                {
+                  "kana": "カ",
+                  "romaji": "ka"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ā",
+                  "long": true
+                },
+                {
+                  "kana": "ド",
+                  "romaji": "do"
+                }
+              ],
+              "reading": "kādo",
+              "meaning": "카드"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "airport",
+      "order": 8,
+      "name": "공항",
+      "icon": "airplane",
+      "ready": true,
+      "steps": [
+        {
+          "id": "airport-a",
+          "name": "터미널·교통",
+          "kana": [
+            "テ",
+            "ミ"
+          ],
+          "words": [
+            {
+              "text": "タクシー",
+              "units": [
+                {
+                  "kana": "タ",
+                  "romaji": "ta"
+                },
+                {
+                  "kana": "ク",
+                  "romaji": "ku"
+                },
+                {
+                  "kana": "シ",
+                  "romaji": "shi"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ī",
+                  "long": true
+                }
+              ],
+              "reading": "takushī",
+              "meaning": "택시"
+            },
+            {
+              "text": "ターミナル",
+              "units": [
+                {
+                  "kana": "タ",
+                  "romaji": "ta"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ā",
+                  "long": true
+                },
+                {
+                  "kana": "ミ",
+                  "romaji": "mi"
+                },
+                {
+                  "kana": "ナ",
+                  "romaji": "na"
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "tāminaru",
+              "meaning": "터미널"
+            },
+            {
+              "text": "ホテル",
+              "units": [
+                {
+                  "kana": "ホ",
+                  "romaji": "ho"
+                },
+                {
+                  "kana": "テ",
+                  "romaji": "te"
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "hoteru",
+              "meaning": "호텔"
+            },
+            {
+              "text": "モノレール",
+              "units": [
+                {
+                  "kana": "モ",
+                  "romaji": "mo"
+                },
+                {
+                  "kana": "ノ",
+                  "romaji": "no"
+                },
+                {
+                  "kana": "レ",
+                  "romaji": "re"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ē",
+                  "long": true
+                },
+                {
+                  "kana": "ル",
+                  "romaji": "ru"
+                }
+              ],
+              "reading": "monorēru",
+              "meaning": "모노레일"
+            },
+            {
+              "text": "バス",
+              "units": [
+                {
+                  "kana": "バ",
+                  "romaji": "ba"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                }
+              ],
+              "reading": "basu",
+              "meaning": "버스"
+            }
+          ]
+        },
+        {
+          "id": "airport-b",
+          "name": "출국·면세 환급",
+          "kana": [
+            "ウ",
+            "エ",
+            "ヲ"
+          ],
+          "words": [
+            {
+              "text": "カウンター",
+              "units": [
+                {
+                  "kana": "カ",
+                  "romaji": "ka"
+                },
+                {
+                  "kana": "ウ",
+                  "romaji": "u"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                },
+                {
+                  "kana": "タ",
+                  "romaji": "ta"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ā",
+                  "long": true
+                }
+              ],
+              "reading": "kauntā",
+              "meaning": "카운터"
+            },
+            {
+              "text": "エアライン",
+              "units": [
+                {
+                  "kana": "エ",
+                  "romaji": "e"
+                },
+                {
+                  "kana": "ア",
+                  "romaji": "a"
+                },
+                {
+                  "kana": "ラ",
+                  "romaji": "ra"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ン",
+                  "romaji": "n"
+                }
+              ],
+              "reading": "earain",
+              "meaning": "항공사"
+            },
+            {
+              "text": "フライト",
+              "units": [
+                {
+                  "kana": "フ",
+                  "romaji": "fu"
+                },
+                {
+                  "kana": "ラ",
+                  "romaji": "ra"
+                },
+                {
+                  "kana": "イ",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                }
+              ],
+              "reading": "furaito",
+              "meaning": "항공편"
+            },
+            {
+              "text": "エスカレーター",
+              "units": [
+                {
+                  "kana": "エ",
+                  "romaji": "e"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                },
+                {
+                  "kana": "カ",
+                  "romaji": "ka"
+                },
+                {
+                  "kana": "レ",
+                  "romaji": "re"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ē",
+                  "long": true
+                },
+                {
+                  "kana": "タ",
+                  "romaji": "ta"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ā",
+                  "long": true
+                }
+              ],
+              "reading": "esukarētā",
+              "meaning": "에스컬레이터"
+            },
+            {
+              "text": "パスポート",
+              "units": [
+                {
+                  "kana": "パ",
+                  "romaji": "pa"
+                },
+                {
+                  "kana": "ス",
+                  "romaji": "su"
+                },
+                {
+                  "kana": "ポ",
+                  "romaji": "po"
+                },
+                {
+                  "kana": "ー",
+                  "romaji": "ō",
+                  "long": true
+                },
+                {
+                  "kana": "ト",
+                  "romaji": "to"
+                }
+              ],
+              "reading": "pasupōto",
+              "meaning": "여권"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

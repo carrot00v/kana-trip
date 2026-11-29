@@ -300,16 +300,21 @@ extension RewardCatalog {
     }
 
     /// 번들의 `rewards.json`과 장면 데이터(장면 id → 세션 id)로 만든다.
-    static func bundled(hiraganaScenes: [(sceneID: String, sessionIDs: [String])], bundle: Bundle = .main) -> RewardCatalog {
+    /// 가타카나 장면도 세션마다 100엔이다(reward-system.md 3.1 표). 가타카나 아이템은 아직 없어 장면 완료에 열리는 것이 없다.
+    static func bundled(hiraganaScenes: [(sceneID: String, sessionIDs: [String])],
+                        katakanaScenes: [(sceneID: String, sessionIDs: [String])] = [],
+                        bundle: Bundle = .main) -> RewardCatalog {
         let ids = hiraganaScenes.map(\.sceneID)
+        let katakanaIDs = katakanaScenes.map(\.sceneID)
+        let all = hiraganaScenes + katakanaScenes
         guard let url = bundle.url(forResource: "rewards", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(File.self, from: data)
         else {
             assertionFailure("rewards.json을 읽지 못함")
-            return RewardCatalog(items: [], hiraganaSceneIDs: ids, katakanaSceneIDs: [], sceneSessions: hiraganaScenes)
+            return RewardCatalog(items: [], hiraganaSceneIDs: ids, katakanaSceneIDs: katakanaIDs, sceneSessions: all)
         }
-        var catalog = RewardCatalog(items: file.items, hiraganaSceneIDs: ids, katakanaSceneIDs: [], sceneSessions: hiraganaScenes)
+        var catalog = RewardCatalog(items: file.items, hiraganaSceneIDs: ids, katakanaSceneIDs: katakanaIDs, sceneSessions: all)
         catalog.retiredSlots = SkinPolicy.retiredSlots
         return catalog
     }

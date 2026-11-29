@@ -87,7 +87,7 @@ struct BundledVoiceTests {
     /// 단어 60개는 모두 번들 파일이 있거나 missingWords에 있다. 키는 화면 표기(かつ丼) 그대로다.
     @Test func everyWordHasAFileOrIsListedMissing() throws {
         let index = try index()
-        let words = library.scenes.flatMap(\.words)
+        let words = library.scenes(.hiragana).flatMap(\.words)
         #expect(words.count == 60)
         for word in words {
             if index.missingWords.contains(word.text) { continue }
@@ -99,7 +99,7 @@ struct BundledVoiceTests {
     /// 단어 칸을 눌러 듣는 글자(탁음, 반탁음 포함)도 모두 파일이 있거나, 소리 없는 글자이거나, 뺀 목록에 있다.
     @Test func everyTappableWordUnitIsCovered() throws {
         let index = try index()
-        let units = Set(library.scenes.flatMap(\.words).flatMap(\.kanaUnits).map(\.kana))
+        let units = Set(library.scenes(.hiragana).flatMap(\.words).flatMap(\.kanaUnits).map(\.kana))
         for unit in units.sorted() {
             if index.silentKana.contains(unit) || index.missingKana.contains(unit) { continue }
             let name = try #require(index.kana[unit], "\(unit): 목록에 없음")

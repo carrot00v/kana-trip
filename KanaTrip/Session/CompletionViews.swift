@@ -117,7 +117,7 @@ struct SceneDoneView: View {
         let giriLine = GiriSpeech.completion(.scene(scene: scene.name, hadWrong: !quizWrong.isEmpty, isLastScene: next == nil))
         CompletionLayout(giriLine: giriLine, level: .strong) {
             Text(L.sceneDone(scene.name)).font(.title2.bold())
-            Text(L.sceneSummary(scene.kana.count)).font(.body).foregroundStyle(Color.inkSecondary)
+            Text(L.sceneSummary(scene.kana.count, script: library.title(of: scene.script))).font(.body).foregroundStyle(Color.inkSecondary)
             // 틀린 글자 줄 (scene-flow.md 14번). 다음 장면이 있으면 그 퀴즈에 다시 나온다.
             if !quizWrong.isEmpty {
                 Text(next == nil ? L.confusedKana(quizWrong) : L.wrongKanaReturns(quizWrong))

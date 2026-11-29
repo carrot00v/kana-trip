@@ -123,6 +123,8 @@ enum GiriSpeech {
         case quiz(scene: String)
         /// 하던 중. `session`은 단계 이름 또는 "종합 퀴즈".
         case resume(scene: String, session: String)
+        /// 가타카나 장면 1 단계 a 처음 (home-map.md 12.4).
+        case katakanaStart(scene: String)
         case allDone
         case comingSoon
     }
@@ -130,6 +132,7 @@ enum GiriSpeech {
     static func home(_ turn: HomeTurn) -> String {
         switch turn {
         case .first(let scene): L.giriHomeFirst(scene)
+        case .katakanaStart: L.giriHomeLineKatakanaStart
         case .newScene(let scene, let step): L.giriHomeNewScene(scene: scene, step: step)
         case .stepB(let scene, let step): L.giriHomeStepB(scene: scene, step: step)
         case .quiz(let scene): L.giriHomeQuiz(scene)
@@ -143,6 +146,7 @@ enum GiriSpeech {
     static func homeLine(_ turn: HomeTurn) -> String {
         switch turn {
         case .first(let scene): L.giriHomeLineFirst(scene)
+        case .katakanaStart: L.giriHomeLineKatakanaStart
         case .newScene(let scene, _): L.giriHomeLineNewScene(scene)
         case .stepB(_, let step): L.giriHomeLineStepB(step)
         case .quiz: L.giriHomeLineQuiz

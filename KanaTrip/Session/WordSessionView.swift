@@ -124,13 +124,14 @@ struct WordSessionView: View {
                     .padding(.top, 24)
 
                 // 확인 전에도 자리(70pt)를 차지해서 단어와 기리의 세로 위치가 바뀌지 않게 한다.
+                let sound = store.soundOn && VoiceIndex.wordSoundAvailable(word.text)
                 VStack(spacing: 4) {
                     HStack(spacing: 4) {
                         Text(word.reading).font(.title2.bold())
-                        if store.soundOn { SpeakerBadge() }
+                        if sound { SpeakerBadge() }
                     }
                     .frame(minHeight: 44)
-                    .speaks(word: word.text, enabled: store.soundOn && revealed)
+                    .speaks(word: word.text, enabled: sound && revealed)
                     Text(word.meaning).font(.body)
                 }
                 .multilineTextAlignment(.center)

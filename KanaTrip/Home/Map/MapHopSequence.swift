@@ -37,7 +37,7 @@ final class MapScreenModel {
 
     init(definition: MapDefinition, shownStore: MapShownStore) {
         self.definition = definition
-        route = MapRoute(region: definition.regions[0])
+        route = MapRoute(regions: definition.regions)
         self.shownStore = shownStore
         shownNodeID = shownStore.shownNodeID
     }
@@ -196,11 +196,16 @@ final class MapScreenModel {
                 guard await pause(motion.hopScene) else { return }
                 i += 2
             } else {
-                scroll(hop.to, .easeInOut(duration: motion.hop))
-                requestGiri(.hopMove(duration: motion.hop))
+                // 장면을 넘는 깡충의 셋째(경계 표지 → 가타카나 첫 a 칸, 12.4)는 0.3초이고 같은 때 그 장면 띠가 열린다.
+                let duration = hop.kind == .scene ? motion.hopScene : motion.hop
+                scroll(hop.to, .easeInOut(duration: duration))
+                requestGiri(.hopMove(duration: duration))
+                if hop.kind == .scene, case .node(let id) = hop.to, let open = route.ordinal(of: id) {
+                    withAnimation(.easeInOut(duration: motion.bandOpen)) { sequenceDisplay?.bandOpenIndex = open }
+                }
                 let next = Double(i + 1)
-                withAnimation(.easeInOut(duration: motion.hop)) { giriProgress = next }
-                guard await pause(motion.hop) else { return }
+                withAnimation(.easeInOut(duration: duration)) { giriProgress = next }
+                guard await pause(duration) else { return }
                 i += 1
             }
         }

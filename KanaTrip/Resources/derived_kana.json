@@ -1,5 +1,5 @@
 {
- "comment": "파생 글자 표 (docs/content/quiz-rules.md 14.2). base = 바탕 글자, rule = 그 글자를 배우는 규칙 카드의 rule. quiz: false는 퀴즈 문제·오답 보기에 쓰지 않음(배운 글자로는 셈), write: false는 기억으로 쓰기에 내지 않음. ぢゃ행은 넣지 않는다(hiragana-allocation.md 11.3).",
+ "comment": "파생 글자 표 (docs/content/quiz-rules.md 14.2). base = 바탕 글자, rule = 그 글자를 배우는 규칙 카드의 rule. quiz: false는 퀴즈 문제·오답 보기에 쓰지 않음(배운 글자로는 셈), write: false는 기억으로 쓰기에 내지 않음. ぢゃ행은 넣지 않는다(hiragana-allocation.md 11.3). katakana는 같은 규칙에 ッ(sokuon)·ー(chouon)·외래어 조합 6개(smallVowel, katakana-allocation.md 3.3 A안)를 더했다. ヂャ행도 넣지 않는다.",
  "hiragana": {
   "が": {
    "base": "か",
@@ -329,6 +329,379 @@
    "base": "ぴ",
    "rule": "yoon",
    "romaji": "pyo",
+   "write": false
+  }
+ },
+ "katakana": {
+  "ガ": {
+   "base": "カ",
+   "rule": "dakuten",
+   "romaji": "ga"
+  },
+  "ギ": {
+   "base": "キ",
+   "rule": "dakuten",
+   "romaji": "gi"
+  },
+  "グ": {
+   "base": "ク",
+   "rule": "dakuten",
+   "romaji": "gu"
+  },
+  "ゲ": {
+   "base": "ケ",
+   "rule": "dakuten",
+   "romaji": "ge"
+  },
+  "ゴ": {
+   "base": "コ",
+   "rule": "dakuten",
+   "romaji": "go"
+  },
+  "ザ": {
+   "base": "サ",
+   "rule": "dakuten",
+   "romaji": "za"
+  },
+  "ジ": {
+   "base": "シ",
+   "rule": "dakuten",
+   "romaji": "ji"
+  },
+  "ズ": {
+   "base": "ス",
+   "rule": "dakuten",
+   "romaji": "zu"
+  },
+  "ゼ": {
+   "base": "セ",
+   "rule": "dakuten",
+   "romaji": "ze"
+  },
+  "ゾ": {
+   "base": "ソ",
+   "rule": "dakuten",
+   "romaji": "zo"
+  },
+  "ダ": {
+   "base": "タ",
+   "rule": "dakuten",
+   "romaji": "da"
+  },
+  "ヂ": {
+   "base": "チ",
+   "rule": "dakuten",
+   "romaji": "ji",
+   "quiz": false
+  },
+  "ヅ": {
+   "base": "ツ",
+   "rule": "dakuten",
+   "romaji": "zu",
+   "quiz": false
+  },
+  "デ": {
+   "base": "テ",
+   "rule": "dakuten",
+   "romaji": "de"
+  },
+  "ド": {
+   "base": "ト",
+   "rule": "dakuten",
+   "romaji": "do"
+  },
+  "バ": {
+   "base": "ハ",
+   "rule": "dakuten",
+   "romaji": "ba"
+  },
+  "ビ": {
+   "base": "ヒ",
+   "rule": "dakuten",
+   "romaji": "bi"
+  },
+  "ブ": {
+   "base": "フ",
+   "rule": "dakuten",
+   "romaji": "bu"
+  },
+  "ベ": {
+   "base": "ヘ",
+   "rule": "dakuten",
+   "romaji": "be"
+  },
+  "ボ": {
+   "base": "ホ",
+   "rule": "dakuten",
+   "romaji": "bo"
+  },
+  "パ": {
+   "base": "ハ",
+   "rule": "handakuten",
+   "romaji": "pa"
+  },
+  "ピ": {
+   "base": "ヒ",
+   "rule": "handakuten",
+   "romaji": "pi"
+  },
+  "プ": {
+   "base": "フ",
+   "rule": "handakuten",
+   "romaji": "pu"
+  },
+  "ペ": {
+   "base": "ヘ",
+   "rule": "handakuten",
+   "romaji": "pe"
+  },
+  "ポ": {
+   "base": "ホ",
+   "rule": "handakuten",
+   "romaji": "po"
+  },
+  "ッ": {
+   "rule": "sokuon",
+   "quiz": false,
+   "write": false
+  },
+  "ー": {
+   "rule": "chouon",
+   "quiz": false,
+   "write": false
+  },
+  "キャ": {
+   "base": "キ",
+   "rule": "yoon",
+   "romaji": "kya",
+   "write": false
+  },
+  "キュ": {
+   "base": "キ",
+   "rule": "yoon",
+   "romaji": "kyu",
+   "write": false
+  },
+  "キョ": {
+   "base": "キ",
+   "rule": "yoon",
+   "romaji": "kyo",
+   "write": false
+  },
+  "シャ": {
+   "base": "シ",
+   "rule": "yoon",
+   "romaji": "sha",
+   "write": false
+  },
+  "シュ": {
+   "base": "シ",
+   "rule": "yoon",
+   "romaji": "shu",
+   "write": false
+  },
+  "ショ": {
+   "base": "シ",
+   "rule": "yoon",
+   "romaji": "sho",
+   "write": false
+  },
+  "チャ": {
+   "base": "チ",
+   "rule": "yoon",
+   "romaji": "cha",
+   "write": false
+  },
+  "チュ": {
+   "base": "チ",
+   "rule": "yoon",
+   "romaji": "chu",
+   "write": false
+  },
+  "チョ": {
+   "base": "チ",
+   "rule": "yoon",
+   "romaji": "cho",
+   "write": false
+  },
+  "ニャ": {
+   "base": "ニ",
+   "rule": "yoon",
+   "romaji": "nya",
+   "write": false
+  },
+  "ニュ": {
+   "base": "ニ",
+   "rule": "yoon",
+   "romaji": "nyu",
+   "write": false
+  },
+  "ニョ": {
+   "base": "ニ",
+   "rule": "yoon",
+   "romaji": "nyo",
+   "write": false
+  },
+  "ヒャ": {
+   "base": "ヒ",
+   "rule": "yoon",
+   "romaji": "hya",
+   "write": false
+  },
+  "ヒュ": {
+   "base": "ヒ",
+   "rule": "yoon",
+   "romaji": "hyu",
+   "write": false
+  },
+  "ヒョ": {
+   "base": "ヒ",
+   "rule": "yoon",
+   "romaji": "hyo",
+   "write": false
+  },
+  "ミャ": {
+   "base": "ミ",
+   "rule": "yoon",
+   "romaji": "mya",
+   "write": false
+  },
+  "ミュ": {
+   "base": "ミ",
+   "rule": "yoon",
+   "romaji": "myu",
+   "write": false
+  },
+  "ミョ": {
+   "base": "ミ",
+   "rule": "yoon",
+   "romaji": "myo",
+   "write": false
+  },
+  "リャ": {
+   "base": "リ",
+   "rule": "yoon",
+   "romaji": "rya",
+   "write": false
+  },
+  "リュ": {
+   "base": "リ",
+   "rule": "yoon",
+   "romaji": "ryu",
+   "write": false
+  },
+  "リョ": {
+   "base": "リ",
+   "rule": "yoon",
+   "romaji": "ryo",
+   "write": false
+  },
+  "ギャ": {
+   "base": "ギ",
+   "rule": "yoon",
+   "romaji": "gya",
+   "write": false
+  },
+  "ギュ": {
+   "base": "ギ",
+   "rule": "yoon",
+   "romaji": "gyu",
+   "write": false
+  },
+  "ギョ": {
+   "base": "ギ",
+   "rule": "yoon",
+   "romaji": "gyo",
+   "write": false
+  },
+  "ジャ": {
+   "base": "ジ",
+   "rule": "yoon",
+   "romaji": "ja",
+   "write": false
+  },
+  "ジュ": {
+   "base": "ジ",
+   "rule": "yoon",
+   "romaji": "ju",
+   "write": false
+  },
+  "ジョ": {
+   "base": "ジ",
+   "rule": "yoon",
+   "romaji": "jo",
+   "write": false
+  },
+  "ビャ": {
+   "base": "ビ",
+   "rule": "yoon",
+   "romaji": "bya",
+   "write": false
+  },
+  "ビュ": {
+   "base": "ビ",
+   "rule": "yoon",
+   "romaji": "byu",
+   "write": false
+  },
+  "ビョ": {
+   "base": "ビ",
+   "rule": "yoon",
+   "romaji": "byo",
+   "write": false
+  },
+  "ピャ": {
+   "base": "ピ",
+   "rule": "yoon",
+   "romaji": "pya",
+   "write": false
+  },
+  "ピュ": {
+   "base": "ピ",
+   "rule": "yoon",
+   "romaji": "pyu",
+   "write": false
+  },
+  "ピョ": {
+   "base": "ピ",
+   "rule": "yoon",
+   "romaji": "pyo",
+   "write": false
+  },
+  "チェ": {
+   "base": "チ",
+   "rule": "smallVowel",
+   "romaji": "che",
+   "write": false
+  },
+  "フェ": {
+   "base": "フ",
+   "rule": "smallVowel",
+   "romaji": "fe",
+   "write": false
+  },
+  "ティ": {
+   "base": "テ",
+   "rule": "smallVowel",
+   "romaji": "ti",
+   "write": false
+  },
+  "ディ": {
+   "base": "デ",
+   "rule": "smallVowel",
+   "romaji": "di",
+   "write": false
+  },
+  "ウェ": {
+   "base": "ウ",
+   "rule": "smallVowel",
+   "romaji": "we",
+   "write": false
+  },
+  "ウォ": {
+   "base": "ウ",
+   "rule": "smallVowel",
+   "romaji": "wo",
    "write": false
   }
  }

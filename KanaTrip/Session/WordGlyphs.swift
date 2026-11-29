@@ -164,32 +164,50 @@ struct WordBlock: View {
     let learned: Set<String>
     let soundOn: Bool
 
+    /// 글자 크기와 자리 폭 (rule-cards.md 2.4). 기준은 글자 자리 수(シャ는 2자리): 5자리까지 56/64, 6자리 48/52,
+    /// 7자리 40/44(カップヌードル 등이 한 줄에). 8자리 이상(くつをぬいでください)은 지금처럼 48/52로 두 줄이다
+    /// (히라가나 화면을 바꾸지 않으려고 2.4의 "8 이상 40pt"는 넣지 않았다).
+    static func cellSize(places: Int) -> (font: CGFloat, width: CGFloat) {
+        switch places {
+        case ..<6: (56, 64)
+        case 7: (40, 44)
+        default: (48, 52)
+        }
+    }
+
+    static func places(_ word: TripWord) -> Int {
+        word.units.reduce(0) { $0 + $1.kana.count }
+    }
+
     var body: some View {
-        let compact = word.units.count >= 6
+        let size = Self.cellSize(places: Self.places(word))
         // 넘치는 단어(くつをぬいでください 등)는 두 줄로 나눈다. 줄은 낱말 사이(읽기의 띄어쓰기)에서만 바꾼다.
         // 글자마다 바꾸면 "くつをぬいでく / ださい"처럼 낱말 가운데서 끊겼다.
         CenteredFlow(spacing: 4, lineSpacing: 8) {
             ForEach(Array(Self.groups(word).enumerated()), id: \.offset) { _, group in
                 HStack(spacing: 4) {
                     ForEach(group, id: \.self) { index in
-                        cell(word.units[index], compact: compact)
+                        cell(word.units[index], size: size)
                     }
                 }
             }
         }
     }
 
-    private func cell(_ unit: TripWord.Unit, compact: Bool) -> some View {
+    private func cell(_ unit: TripWord.Unit, size: (font: CGFloat, width: CGFloat)) -> some View {
         let ruby = Self.ruby(for: unit, learned: learned)
+        // 요음·외래어 조합(シャ)은 두 자리 한 칸: 자리 폭 두 개 + 사이 4pt, 표기는 가운데에 한 번 (2.3).
+        let places = CGFloat(max(unit.kana.count, 1))
         return VStack(spacing: 0) {
             Text(ruby ?? " ")
                 .font(.system(size: 15))
                 .foregroundStyle(Color.inkSecondary)
                 .frame(height: 20)
-            KanaText(text: unit.kana, size: compact ? 48 : 56)
+            KanaText(text: unit.kana, size: size.font)
+                .tracking(unit.kana.count > 1 ? 4 + size.width - size.font : 0)
                 .foregroundStyle(Color.ink)
         }
-        .frame(width: compact ? 52 : 64)
+        .frame(width: size.width * places + 4 * (places - 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(KanaText.japanese(unit.kana)) + Text(ruby.map { ", \($0)" } ?? ""))
         .speaks(kana: unit.kana, enabled: soundOn && !unit.isKanji)

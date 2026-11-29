@@ -22,7 +22,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCENES = ROOT / "KanaTrip" / "Resources" / "hiragana_scenes.json"
+# 지도 순서(아래에서 위로). 파일이 없는 문자는 건너뛴다.
+SCENES = [ROOT / "KanaTrip" / "Resources" / f"{s}_scenes.json" for s in ("hiragana", "katakana")]
 LAYOUT = ROOT / "tools" / "map_layout.json"
 OUT = ROOT / "KanaTrip" / "Resources" / "map.json"
 NEUTRAL_ART = ROOT / "build" / "word-art"
@@ -66,7 +67,40 @@ def clean(obj):
     return obj
 
 
-def build(scenes_data: dict, layout: dict) -> dict:
+def build(scripts: list, layout: dict) -> dict:
+    """`scripts`는 장면 데이터(문자 하나에 하나)를 지도 순서(히라가나 → 가타카나)로 둔 것.
+
+    지역마다 구간을 아래에서 위로 쌓는다. 첫 지역만 출발 구간이 있고, 지역의 끝 구간(`gate`)은
+    다음 지역이 있으면 그 지역의 출발을 겸하는 경계 구간이다(home-map.md 12.1). 마지막 지역의 끝 구간은 "여행 끝".
+    """
+    m = dict(layout["metrics"])
+    sec = layout["sections"]
+    sc = sec["scene"]
+    regions = []
+    prev = None
+    for i, data in enumerate(scripts):
+        last = i + 1 == len(scripts)
+        if not last:
+            end = sec["boundary"]
+        elif len(scripts) > 1:
+            end = sec["end"]
+        else:
+            end = sec["gate"]
+        region, prev = build_region(data, layout, first=(i == 0), end=end, prev=prev)
+        regions.append(region)
+        top_height = end["height"]
+    # 맨 위 여백 기준 = 지역 위 끝 → 마지막 퀴즈 칸 가운데 (구현 메모 "맨 위 여백"). 끝 구간 높이가 바뀌면 같이 바뀐다.
+    m["topMarginBase"] = top_height + sc["height"] - sc["quiz"]
+    return clean({
+        "schema": 2,
+        "units": {"x": "fraction of map width (0-1)", "y": "pt (=dp) from section bottom, upward"},
+        "metrics": m,
+        "motion": layout["motion"],
+        "regions": regions,
+    })
+
+
+def build_region(scenes_data: dict, layout: dict, first: bool, end: dict, prev):
     m = layout["metrics"]
     col = m["columns"]
     sec = layout["sections"]
@@ -87,17 +121,17 @@ def build(scenes_data: dict, layout: dict) -> dict:
         return {"from": frm, "to": to, "d": [[x0, y0], [x1, y1]]}
 
     sections = []
-    start_y = sec["start"]["nodeY"]
-    start_h = sec["start"]["height"]
-    sections.append({
-        "id": start_id, "kind": "start", "height": start_h, "tile": None,
-        "nodes": [{"id": start_id, "kind": "start", "x": 0.5, "y": start_y}],
-        "paths": [],
-        "stickers": [],
-    })
-
-    # 앞 칸의 위 끝: (id, x, 이 구간 바닥 기준 y).
-    prev = (start_id, 0.5, start_y + label_half - start_h)
+    if first:
+        start_y = sec["start"]["nodeY"]
+        start_h = sec["start"]["height"]
+        sections.append({
+            "id": start_id, "kind": "start", "height": start_h, "tile": None,
+            "nodes": [{"id": start_id, "kind": "start", "x": 0.5, "y": start_y}],
+            "paths": [],
+            "stickers": [],
+        })
+        # 앞 칸의 위 끝: (id, x, 이 구간 바닥 기준 y).
+        prev = (start_id, 0.5, start_y + label_half - start_h)
     band_bottom = sc["bandBottom"]
     band_center = (band_bottom + sc["height"]) / 2
     for scene in scenes:
@@ -130,7 +164,8 @@ def build(scenes_data: dict, layout: dict) -> dict:
             ],
             "paths": [
                 # 칸 위 변 가운데 → 다음 칸 아래 변 가운데, 가장자리 dotGap 앞에서 멈춘다. 띠 안으로는 지나지 않는다.
-                dots(prev[0], a_id, prev[1] if prev[0] == start_id else xa, prev[2] + gap, xa, ay - half - gap),
+                # 출발·경계 표지에서 오는 조각은 표지 x(0.5)에서 비스듬히 온다.
+                dots(prev[0], a_id, prev[1] if prev[1] is not None else xa, prev[2] + gap, xa, ay - half - gap),
                 dots(a_id, b_id, xa, ay + half + gap, xb, by - half - gap),
                 dots(b_id, quiz_id, xb, by + half + gap, xq, qy - half - gap),
                 dots(quiz_id, sid, xq, qy + half + gap, xq, band_bottom - gap),
@@ -140,21 +175,17 @@ def build(scenes_data: dict, layout: dict) -> dict:
         # 다음 구간에서 이 띠의 위 끝은 y 0.
         prev = (sid, None, 0)
 
-    end_y = sec["gate"]["nodeY"]
+    end_y = end["nodeY"]
+    end_h = end["height"]
     sections.append({
-        "id": end_id, "kind": "gate", "height": sec["gate"]["height"], "tile": None,
+        "id": end_id, "kind": "gate", "height": end_h, "tile": None,
         "nodes": [{"id": end_id, "kind": "gate", "x": 0.5, "y": end_y}],
         "paths": [dots(prev[0], end_id, 0.5, gap, 0.5, end_y - label_half - gap)],
         "stickers": [],
     })
-
-    return clean({
-        "schema": 2,
-        "units": {"x": "fraction of map width (0-1)", "y": "pt (=dp) from section bottom, upward"},
-        "metrics": m,
-        "motion": layout["motion"],
-        "regions": [{"id": script, "script": script, "sections": sections}],
-    })
+    # 다음 지역의 첫 칸은 이 표지 위 끝에서 잇는다(다음 구간 바닥 기준 y).
+    nxt = (end_id, 0.5, end_y + label_half - end_h)
+    return {"id": script, "script": script, "sections": sections}, nxt
 
 
 def dump(data: dict) -> str:
@@ -200,9 +231,9 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="파일이 최신인지 확인만 한다")
     args = parser.parse_args()
 
-    scenes = json.loads(SCENES.read_text(encoding="utf-8"))
+    scripts = [json.loads(p.read_text(encoding="utf-8")) for p in SCENES if p.exists()]
     layout = json.loads(LAYOUT.read_text(encoding="utf-8"))
-    text = dump(build(scenes, layout))
+    text = dump(build(scripts, layout))
 
     if args.check:
         current = OUT.read_text(encoding="utf-8") if OUT.exists() else ""
@@ -214,8 +245,9 @@ def main() -> int:
 
     OUT.write_text(text, encoding="utf-8")
     data = json.loads(text)
-    stickers = [st["art"] for s in data["regions"][0]["sections"] for st in s["stickers"]]
-    print(f"{OUT.relative_to(ROOT)}: 구간 {len(data['regions'][0]['sections'])}, 스티커 {len(stickers)}")
+    sections = [s for r in data["regions"] for s in r["sections"]]
+    stickers = [st["art"] for s in sections for st in s["stickers"]]
+    print(f"{OUT.relative_to(ROOT)}: 지역 {len(data['regions'])}, 구간 {len(sections)}, 스티커 {len(stickers)}")
     print("스티커:", " ".join(stickers))
     return 0
 

@@ -20,9 +20,27 @@ enum KanaStrokeStore {
         load(resource: "hiragana_strokes", tips: "hiragana_tips")
     }
 
-    /// 가타카나 기본 46자(ア~ン, ヲ 포함). 아직 장면에 배정되지 않았다.
+    /// 가타카나 기본 46자(ア~ン, ヲ 포함). 쓰기 포인트 문구(`katakana_tips.json`)는 아직 없어 `tip`이 비어 있다.
     static func loadKatakana() -> [Kana] {
         load(resource: "katakana_strokes", tips: "katakana_tips")
+    }
+
+    /// 글자 → 닮은 글자들의 기준 획 (`StrokeJudge.rivals`). 같은 문자 안에서 앱이 켜진 뒤 한 번 계산한다.
+    private static let rivalTable: [String: [[[CGPoint]]]] = {
+        var table: [String: [[[CGPoint]]]] = [:]
+        for group in [loadHiragana(), loadKatakana()] {
+            let candidates = group.map(\.strokes)
+            for kana in group {
+                let found = StrokeJudge.rivals(of: kana.strokes, among: candidates, tolerance: JudgeTolerance())
+                if !found.isEmpty { table[kana.char] = found }
+            }
+        }
+        return table
+    }()
+
+    /// 이 글자를 쓸 때 가려야 할 닮은 글자들의 기준 획. 대부분 비어 있다(지금 데이터: コ↔ユ, ソ↔リ 등).
+    static func rivals(of kana: Kana) -> [[[CGPoint]]] {
+        rivalTable[kana.char] ?? []
     }
 
     /// 가타카나 기본 글자 밖의 표기 기호(장음 기호 ー, 작은 ッ).

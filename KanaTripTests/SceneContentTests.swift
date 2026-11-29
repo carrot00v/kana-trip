@@ -6,7 +6,7 @@ struct SceneContentTests {
     private let library = ContentLibrary.shared
 
     @Test func everyStepKanaAppearsInItsWords() {
-        for step in library.steps where step.hasContent {
+        for step in library.steps(.hiragana) where step.hasContent {
             let used = Set(step.words.flatMap(\.kanaUnits).map(\.kana))
             let missing = step.kana.filter { !used.contains($0) }
             #expect(missing.isEmpty, "\(step.id): 단어에 안 나오는 새 글자 \(missing)")
@@ -14,13 +14,13 @@ struct SceneContentTests {
     }
 
     @Test func stepsAreOrderedAndNamed() {
-        #expect(library.scenes.map(\.id) == ["sushi", "tonkatsu", "soba", "station", "shrine", "izakaya", "onsen", "ryokan"])
-        #expect(library.steps.count == 16)
-        for scene in library.scenes {
+        #expect(library.scenes(.hiragana).map(\.id) == ["sushi", "tonkatsu", "soba", "station", "shrine", "izakaya", "onsen", "ryokan"])
+        #expect(library.steps(.hiragana).count == 16)
+        for scene in library.scenes(.hiragana) {
             #expect(scene.steps.map(\.id) == ["\(scene.id)-a", "\(scene.id)-b"])
         }
-        #expect(Set(library.steps.flatMap(\.kana)).count == 46)
-        #expect(library.steps.flatMap(\.kana).count == 46)
+        #expect(Set(library.steps(.hiragana).flatMap(\.kana)).count == 46)
+        #expect(library.steps(.hiragana).flatMap(\.kana).count == 46)
     }
 
     /// 3a는 ゛ 카드로 うどん이 전부 읽힌다(hiragana-allocation.md 11.1). 그 전에는 목표 단어가 없어 단어를 그대로 보여 줬다.
@@ -32,8 +32,8 @@ struct SceneContentTests {
     }
 
     @Test func kanjiUnitsAreNeverTaughtKana() {
-        let taught = Set(library.steps.flatMap(\.kana))
-        for scene in library.scenes {
+        let taught = Set(library.steps(.hiragana).flatMap(\.kana))
+        for scene in library.scenes(.hiragana) {
             for word in scene.words {
                 for unit in word.units where unit.isKanji {
                     #expect(!taught.contains(unit.kana), "\(word.text)의 \(unit.kana)가 가르치는 글자로 표시됨")
@@ -44,7 +44,7 @@ struct SceneContentTests {
     }
 
     @Test func wordTextMatchesUnits() {
-        for scene in library.scenes {
+        for scene in library.scenes(.hiragana) {
             for word in scene.words {
                 #expect(word.units.map(\.kana).joined() == word.text, "\(word.text)의 칸이 표기와 다름")
             }
@@ -53,7 +53,7 @@ struct SceneContentTests {
 
     /// 한자를 붙여 쓴 단어도 가나만 다 배우면 목표 단어가 된다. 한자는 배운 글자 수에 들지 않는다.
     @Test func kanjiDoesNotBlockGoalWord() throws {
-        let step = try #require(library.steps.first { $0.words.contains { $0.text == "かつ丼" } })
+        let step = try #require(library.steps(.hiragana).first { $0.words.contains { $0.text == "かつ丼" } })
         let word = try #require(step.words.first { $0.text == "かつ丼" })
         #expect(word.kanaUnits.count == 2)
         #expect(library.wordGroups(for: step).goal.contains { $0.text == "かつ丼" })
@@ -62,7 +62,7 @@ struct SceneContentTests {
 
     /// 단어 그림 이름: 60개 단어 모두에 있다(2026-11-15 그림 없는 단어도 채우기로). ひのき는 word-ofuro를 같이 쓴다 (word-images.md, word-art.md 9.2).
     @Test func wordArtNames() {
-        let words = library.steps.flatMap(\.words)
+        let words = library.steps(.hiragana).flatMap(\.words)
         #expect(words.count { $0.art != nil } == 60)
         let art = Dictionary(uniqueKeysWithValues: words.map { ($0.text, $0.art) })
         #expect(art["とんかつ"] == "tonkatsu")
@@ -80,8 +80,8 @@ struct SessionStructureTests {
     private let library = ContentLibrary.shared
 
     @Test func everySceneHasTwoStepsAndAQuiz() {
-        #expect(library.sessions.count == 24)
-        for scene in library.scenes {
+        #expect(library.sessions(.hiragana).count == 24)
+        for scene in library.scenes(.hiragana) {
             #expect(library.sessions(in: scene).map(\.id) == ["\(scene.id)-a", "\(scene.id)-b", "\(scene.id)-quiz"])
         }
     }

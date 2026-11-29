@@ -54,19 +54,31 @@ enum L {
         "다음 여행지는 \(scene)\(copula(scene)). \(step) 차례예요"
     }
 
-    // VoiceOver (9.3)
-    static func stepNodeLabel(order: Int, scene: String, step: String, kana: [String], status: String) -> AttributedString {
+    // VoiceOver (9.3). 가타카나 칸은 앞에 지역 이름을 붙인다(home-map.md 12.2: "가타카나 {N}번 {장면}").
+    private static func numbered(_ order: Int, region: String?) -> String {
+        region.map { "\($0) \(order)번" } ?? "\(order)번"
+    }
+    static func stepNodeLabel(order: Int, scene: String, step: String, kana: [String], status: String, region: String? = nil) -> AttributedString {
         var japanese = AttributedString(kana.joined(separator: " "))
         japanese.languageIdentifier = "ja"
-        return AttributedString("\(order)번 \(scene) \(step), ") + japanese + AttributedString(", \(status)")
+        return AttributedString("\(numbered(order, region: region)) \(scene) \(step), ") + japanese + AttributedString(", \(status)")
     }
-    static func quizNodeLabel(order: Int, scene: String, review: Int, status: String) -> String {
-        "\(order)번 \(scene) \(quizSessionName)" + (review > 0 ? ", 복습 \(review)자" : "") + ", \(status)"
+    static func quizNodeLabel(order: Int, scene: String, review: Int, status: String, region: String? = nil) -> String {
+        "\(numbered(order, region: region)) \(scene) \(quizSessionName)" + (review > 0 ? ", 복습 \(review)자" : "") + ", \(status)"
     }
     static let nodeStatusMyTurn = "지금 할 차례"
     static let nodeStatusResume = "하던 중"
     static func nodeStatusLocked(previous: String) -> String { "\(locked), \(nodeLocked(previous: previous))" }
-    static func buildingLabel(order: Int, name: String, status: String) -> String { "\(order)번 \(name), \(status)" }
+    static func buildingLabel(order: Int, name: String, status: String, region: String? = nil) -> String {
+        "\(numbered(order, region: region)) \(name), \(status)"
+    }
+    /// 가타카나 지역 (home-map.md 12.2, 12.4).
+    static let journeyDone = "여행 완료"
+    static func allRegionsProgress(_ parts: [(script: String, done: Int, total: Int)]) -> String {
+        parts.map { regionProgress(script: $0.script, done: $0.done, total: $0.total) }.joined(separator: " · ")
+    }
+    static func regionStartMarkerLabel(_ script: String) -> String { "\(script) 여행 시작" }
+    static let journeyEnd = "여행 끝"
     static let buildingInProgress = "진행 중"
     static let buildingSeeWords = "장면 단어 보기"
 
@@ -197,7 +209,7 @@ enum L {
     static func readableWords(_ scene: String) -> String { "이제 읽을 수 있는 \(scene) 단어" }
     static let stopHere = "여기까지 하기"
     static func sceneDone(_ scene: String) -> String { "\(scene) 장면 완료" }
-    static func sceneSummary(_ n: Int) -> String { "히라가나 \(n)자를 읽고 쓸 수 있어요" }
+    static func sceneSummary(_ n: Int, script: String = "히라가나") -> String { "\(script) \(n)자를 읽고 쓸 수 있어요" }
     static func nextSceneOpened(_ scene: String) -> String {
         "다음 장면 '\(scene)'\(hasFinalConsonant(scene) ? "이" : "가") 열렸어요"
     }
@@ -319,7 +331,9 @@ enum L {
         return sceneWords.contains(where: { !$0.isEmpty && step.contains($0) }) ? step : "\(scene) \(step)"
     }
     static let giriComingSoon = "다음 여행지는 아직 준비 중이에요"
-    static let giriAllDone = "히라가나 여행을 다 마쳤어요"
+    /// 모든 장면(히라가나·가타카나)을 끝냈을 때 (home-map.md 12.4).
+    static let giriAllDone = "가타카나 여행도 다 마쳤어요"
+    static let giriHomeLineKatakanaStart = "가타카나 여행을 시작해요"
 
     // S 장면 진입
     static func giriSceneStepA(scene: String, step: String) -> String { "\(scene)에 왔어요. \(step)부터 읽어 볼까요?" }
@@ -371,7 +385,7 @@ enum L {
     static let giriDoneQuizReplay = "다시 해도 다 읽었네요"
     static func giriDoneScene(_ scene: String) -> String { "\(scene)에서 본 글자, 이제 다 읽혀요" }
     static let giriDoneSceneWrong = "헷갈린 글자는 다음 여행지에서 또 봐요"
-    static let giriDoneAll = "히라가나 여행을 다 마쳤어요. 같이 와서 즐거웠어요"
+    static let giriDoneAll = "가타카나 여행도 다 마쳤어요. 같이 와서 즐거웠어요"
 
     // 조사 (한글 낱말)
     private static func copula(_ word: String) -> String { hasFinalConsonant(word) ? "이에요" : "예요" }

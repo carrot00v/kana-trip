@@ -39,12 +39,12 @@ private func wordItem(_ word: TripWord, index: Int, replacement: String) -> (Qui
 struct GiriDataTests {
     /// 단어 설명 60개, 장면 소개 8개, 쓰기 포인트 46개, 쌍 짚기 19개가 빠짐없이 들어 있다 (giri-lines.md 9.4).
     @Test func everyLineIsInData() {
-        let words = library.steps.flatMap(\.words)
+        let words = library.steps(.hiragana).flatMap(\.words)
         #expect(words.count == 60)
         #expect(words.allSatisfy { !($0.giri ?? "").isEmpty })
-        #expect(library.scenes.count == 8)
-        #expect(library.scenes.allSatisfy { !($0.giriIntro ?? "").isEmpty })
-        let kana = library.steps.flatMap(\.kana)
+        #expect(library.scenes(.hiragana).count == 8)
+        #expect(library.scenes(.hiragana).allSatisfy { !($0.giriIntro ?? "").isEmpty })
+        let kana = library.steps(.hiragana).flatMap(\.kana)
         #expect(kana.count == 46)
         #expect(kana.allSatisfy { !(library.kana($0)?.tip ?? "").isEmpty })
         var pairs = 0
@@ -59,7 +59,7 @@ struct GiriDataTests {
 
     /// 쓰기 포인트는 44자 이하: 96pt 기리 옆 4줄 = 11자 × 4 (giri-companion.md 2.3, 2026-11-15에 48자에서 낮춤).
     @Test func writingTipsFitFourLinesBesideGiri() {
-        let over = library.steps.flatMap(\.kana).compactMap { char -> String? in
+        let over = library.steps(.hiragana).flatMap(\.kana).compactMap { char -> String? in
             guard let tip = library.kana(char)?.tip, tip.count > 44 else { return nil }
             return "\(char) \(tip.count)자"
         }
@@ -92,7 +92,7 @@ struct GiriDataTests {
                 if n > 22 { longSentences.append("문장 \(n) \(part)") }
             }
         }
-        for scene in library.scenes {
+        for scene in library.scenes(.hiragana) {
             let a = scene.steps[0].name, b = scene.steps[1].name
             check(L.giriHomeFirst(scene.name), 26)
             check(L.giriHomeNewScene(scene: scene.name, step: a), 26)
@@ -118,7 +118,7 @@ struct GiriDataTests {
             check(text, 30)
         }
         // 오답 틀 문구: 46자의 모든 짝으로 채워 본다.
-        let all = library.steps.flatMap(\.kana)
+        let all = library.steps(.hiragana).flatMap(\.kana)
         for c in all {
             for k in all where k != c {
                 let rk = library.kana(k)!.romaji, rc = library.kana(c)!.romaji
@@ -142,7 +142,7 @@ struct GiriSpeechTests {
         #expect(L.giriHomeResume(scene: "신사·축제", session: "신사") == "신사 하던 데부터 이어서 해요")
         #expect(L.giriHomeResume(scene: "스시집", session: "간판") == "스시집 간판 하던 데부터 이어서 해요")
         #expect(L.giriHomeResume(scene: "신사·축제", session: L.quizSessionName) == "신사·축제 종합 퀴즈 하던 데부터 이어서 해요")
-        for scene in ContentLibrary.shared.scenes {
+        for scene in ContentLibrary.shared.scenes(.hiragana) {
             for step in scene.steps {
                 let words = scene.name.split(separator: "·").map(String.init)
                 let line = L.giriHomeResume(scene: scene.name, session: step.name)
