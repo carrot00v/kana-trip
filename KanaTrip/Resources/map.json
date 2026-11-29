@@ -167,7 +167,8 @@
         {
           "id": "hiragana-end", "kind": "gate", "height": 240, "tile": null,
           "nodes": [
-            {"id": "hiragana-end", "kind": "gate", "x": 0.5, "y": 72}
+            {"id": "hiragana-end", "kind": "gate", "x": 0.5, "y": 72},
+            {"id": "hiragana-practice", "kind": "review", "x": 0.76, "y": 168}
           ],
           "paths": [
             {"from": "ryokan", "to": "hiragana-end", "d": [[0.5, 6], [0.5, 55]]}
@@ -310,7 +311,8 @@
         {
           "id": "katakana-end", "kind": "gate", "height": 240, "tile": null,
           "nodes": [
-            {"id": "katakana-end", "kind": "gate", "x": 0.5, "y": 72}
+            {"id": "katakana-end", "kind": "gate", "x": 0.5, "y": 72},
+            {"id": "katakana-practice", "kind": "review", "x": 0.76, "y": 168}
           ],
           "paths": [
             {"from": "airport", "to": "katakana-end", "d": [[0.5, 6], [0.5, 55]]}

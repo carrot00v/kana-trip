@@ -71,6 +71,23 @@ struct QuizBuilder {
         readingKana = Set(scene.kana + rule + review)
     }
 
+    /// 연습 모드용 (practice-modes.md 1번): 장면이 아니라 진도의 배운 글자와 모드가 정한 Q로 오답을 만든다.
+    /// `make(using:)`는 쓰지 않는다. `scene`은 2부 오답의 단어 자리 계산에 쓰이지 않고 자리만 채운다.
+    init(library: ContentLibrary, scene: TripScene, learned: Set<String>, readable: Set<String>, quiz: Set<String>,
+         listen: ListenOptions = .off) {
+        self.library = library
+        self.scene = scene
+        review = []
+        self.listen = listen
+        self.learned = learned
+        self.readable = readable
+        choicePool = readable.filter(library.isQuizKana)
+        ruleKana = []
+        ruleWrite = nil
+        quizKana = quiz
+        readingKana = quiz
+    }
+
     static func learned(through scene: TripScene, library: ContentLibrary) -> Set<String> {
         library.kana(before: scene).union(scene.kana)
     }

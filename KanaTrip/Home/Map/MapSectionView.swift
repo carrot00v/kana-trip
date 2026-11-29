@@ -10,6 +10,13 @@ struct MapNodeInfo {
     var accessibilityLabel = AttributedString()
 }
 
+/// 지역 연습 칸 (home-map.md 13.1 A). 열림: 완료 칸에서 체크만 뺀 모양, 잠김: 잠김 칸과 같다.
+struct MapPracticeInfo {
+    var open = false
+    var title = ""
+    var accessibilityLabel = ""
+}
+
 struct MapBandInfo {
     var state: MapBandState = .locked
     var order = 0
@@ -34,6 +41,8 @@ struct MapSectionView: View {
     let showsStickers: Bool
     let onTapNode: (MapNode) -> Void
     let onTapBand: (MapNode) -> Void
+    var practice: (MapNode) -> MapPracticeInfo = { _ in MapPracticeInfo() }
+    var onTapPractice: (MapNode) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -44,6 +53,7 @@ struct MapSectionView: View {
     private var sessionNodes: [MapNode] { section.nodes.filter(\.isSession) }
     private var bandNodes: [MapNode] { section.nodes.filter { $0.kind == .band } }
     private var markerNodes: [MapNode] { section.nodes.filter { $0.kind == .start || $0.kind == .gate } }
+    private var practiceNodes: [MapNode] { section.nodes.filter { $0.kind == .review } }
     private var nodeWidth: CGFloat { metrics.nodeWidth(in: width) }
 
     var body: some View {
@@ -53,6 +63,7 @@ struct MapSectionView: View {
             ForEach(bandNodes) { node in bandRow(node, info: band(node)) }
             if showsStickers { stickers }
             ForEach(markerNodes) { node in markerName(node) }
+            ForEach(practiceNodes) { node in practiceCapsule(node, info: practice(node)) }
         }
         .frame(width: width, height: section.height, alignment: .topLeading)
     }
@@ -112,6 +123,22 @@ struct MapSectionView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: info.state)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(info.accessibilityLabel))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    // MARK: 연습 칸 (13.1): 세션 칸과 같은 캡슐, 아이콘 + "{지역} 연습". 점선과 잇지 않는다.
+
+    private func practiceCapsule(_ node: MapNode, info: MapPracticeInfo) -> some View {
+        Button {
+            onTapPractice(node)
+        } label: {
+            MapPracticeCapsule(info: info, width: nodeWidth, height: metrics.nodeHeight, ring: metrics.nodeRing)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(MapPressStyle())
+        .position(point(node.x, node.y))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(info.accessibilityLabel)
         .accessibilityAddTraits(.isButton)
     }
 
@@ -267,6 +294,46 @@ struct MapNodeCapsule: View {
         case .locked:
             Capsule().fill(MapPalette.ground)
             Capsule().strokeBorder(MapPalette.ahead, lineWidth: ring)
+        }
+    }
+}
+
+/// 연습 칸 캡슐 (13.1). 열림: 카드 바탕 + 보조 색 테 + `Ink` 글자. 잠김: 바탕색 + `PathEdge` 테 + 자물쇠, 보조 색 글자.
+/// 노랑(지금 칸)은 쓰지 않는다.
+struct MapPracticeCapsule: View {
+    let info: MapPracticeInfo
+    let width: CGFloat
+    let height: CGFloat
+    let ring: CGFloat
+
+    @Environment(\.mapHalo) private var halo
+
+    var body: some View {
+        let color = info.open ? MapPalette.ink : MapPalette.quietInk
+        HStack(spacing: 6) {
+            Image(systemName: info.open ? "arrow.triangle.2.circlepath" : "lock.fill")
+                .font(.system(size: 17, weight: .semibold))
+            Text(info.title)
+                .font(.headline)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, MapShape.nodePadding)
+        .frame(width: width, height: height)
+        .background {
+            if halo {
+                let w = SkinStore.shared.backdrops.layout.haloWidth
+                Capsule().fill(MapPalette.ground).padding(-w)
+            }
+            if info.open {
+                Capsule().fill(MapPalette.card)
+                Capsule().strokeBorder(MapPalette.passed, lineWidth: ring)
+            } else {
+                Capsule().fill(MapPalette.ground)
+                Capsule().strokeBorder(MapPalette.ahead, lineWidth: ring)
+            }
         }
     }
 }

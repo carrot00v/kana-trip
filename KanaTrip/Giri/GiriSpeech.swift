@@ -93,6 +93,7 @@ enum GiriSpeech {
         // 듣기 문항은 1부·2부 안에 들어가므로 부의 첫 문항 말 대신 늘 질문 말 (rule-cards.md 3.6).
         case .listenKana: return L.giriAskListenKana
         case .listenWord: return L.giriAskListenWord
+        case .romajiChoice: return L.giriAskRomaji
         }
     }
 
@@ -123,6 +124,12 @@ enum GiriSpeech {
             let romaji = wrong.changedIndex.flatMap { i in word?.units.indices.contains(i) == true ? word?.units[i].romaji : nil }
             guard let romaji else { return nil }
             return L.giriWrongWord(kana: k, romaji: romaji)
+        case .romajiChoice:
+            // 발음 c를 보고 k를 골랐다: 쌍이면 쌍의 말, 아니면 "{k의 로마자}는 k예요. c는 …".
+            guard let c = item.kana, let k = wrong?.replacement else { return nil }
+            if let line = lookup.pairLine(c, k) { return line }
+            guard let pickedRomaji = wrong?.reading, let correctRomaji = lookup.romaji(of: c) else { return nil }
+            return L.giriWrongKana(picked: pickedRomaji, pickedKana: k, correct: c, correctRomaji: correctRomaji)
         case .recallWrite:
             return nil
         }

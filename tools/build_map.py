@@ -177,9 +177,14 @@ def build_region(scenes_data: dict, layout: dict, first: bool, end: dict, prev):
 
     end_y = end["nodeY"]
     end_h = end["height"]
+    nodes = [{"id": end_id, "kind": "gate", "x": 0.5, "y": end_y}]
+    side = sec.get("side")
+    if side:
+        # 지역 연습 칸(곁길, home-map.md 13.1 A). 점선을 잇지 않는다. 연습 모드는 문자 하나를 쓴다.
+        nodes.append({"id": f"{script}-practice", "kind": "review", "x": side["x"], "y": side["y"]})
     sections.append({
         "id": end_id, "kind": "gate", "height": end_h, "tile": None,
-        "nodes": [{"id": end_id, "kind": "gate", "x": 0.5, "y": end_y}],
+        "nodes": nodes,
         "paths": [dots(prev[0], end_id, 0.5, gap, 0.5, end_y - label_half - gap)],
         "stickers": [],
     })

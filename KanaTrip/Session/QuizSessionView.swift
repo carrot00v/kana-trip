@@ -2,8 +2,9 @@ import SwiftUI
 
 /// 종합 퀴즈 세션의 문항 화면들. 부(유형)를 차례로 풀고, 틀린 문항은 그 부의 끝에 다시 나온다 (quiz-rules.md 5.1, scene-flow.md 12번).
 /// 문항 목록은 QI에서 `SessionRun.prepareQuiz()`가 만들어 저장한다. 유형을 더할 때는 `QuizKind`와 `content(_:)`에 잇는다.
+/// 연습 모드(`PracticeRun`)도 같은 화면을 쓴다 (practice-modes.md 1번 "새 조작은 없다").
 struct QuizSessionView: View {
-    let run: SessionRun
+    let run: any QuizRunning
     let onClose: () -> Void
     let onFinished: () -> Void
 
@@ -13,7 +14,7 @@ struct QuizSessionView: View {
     /// "지금 들을 수 없어요"를 누른 뒤 판정 줄에 한 번 보이는 안내 (rule-cards.md 3.5). 다음 답에서 지운다.
     @State private var soundlessNotice = false
 
-    private var quiz: QuizProgress? { run.progress.quiz }
+    private var quiz: QuizProgress? { run.quiz }
 
     var body: some View {
         Group {
@@ -54,6 +55,19 @@ struct QuizSessionView: View {
                     GlyphProblem(char: char, kana: library.strokeKana(char), answered: answered)
                 }
             }
+        case .romajiChoice:
+            // 연습 (가)의 발음 → 글자: 문제는 로마자, 보기는 글자 4개 (practice-modes.md 2.3).
+            if let char = item.kana {
+                ChoiceQuestionView(
+                    header: header, giriQuestion: giriQuestion, item: item, progress: progress,
+                    nextTitle: nextTitle, singleColumn: false, onClose: onClose,
+                    wrongLine: { picked in GiriSpeech.wrongAnswer(item: item, picked: picked, word: nil, lookup: library) },
+                    onAnswered: { picked in answer(item, picked: picked) }, onNext: loadNext, idleNotice: notice,
+                    kanaOptions: true
+                ) { answered in
+                    RomajiProblem(char: char, romaji: library.romaji(of: char) ?? char, answered: answered)
+                }
+            }
         case .wordReading:
             if let text = item.word, let word = library.word(text: text) {
                 // 보기 가운데 하나라도 2열 칸에 안 들어가면 한 줄 목록으로 (scene-flow.md 13.5).
@@ -64,7 +78,7 @@ struct QuizSessionView: View {
                     wrongLine: { picked in GiriSpeech.wrongAnswer(item: item, picked: picked, word: word, lookup: library) },
                     onAnswered: { picked in answer(item, picked: picked) }, onNext: loadNext, idleNotice: notice
                 ) { answered in
-                    WordProblem(word: word, learned: QuizBuilder.readable(through: run.scene, library: library), answered: answered)
+                    WordProblem(word: word, learned: run.wordReadable, answered: answered)
                 }
             }
         case .listenKana, .listenWord:
@@ -210,6 +224,29 @@ private struct GlyphProblem: View {
     }
 }
 
+/// 연습 (가)의 (나) 발음 → 글자 문제: 로마자를 QA의 글자 칸과 같은 크기의 칸에 크게. 답한 뒤 소리.
+private struct RomajiProblem: View {
+    let char: String
+    let romaji: String
+    let answered: Bool
+
+    @Environment(ProgressStore.self) private var store
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(romaji)
+                .font(.system(size: 64, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.ink)
+                .frame(width: 160, height: 160)
+                .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 20))
+            SpeakerBadge().opacity(answered && store.soundOn ? 1 : 0)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(romaji))
+        .speaks(kana: char, enabled: answered && store.soundOn)
+    }
+}
+
 /// QD의 문제: 단어 읽기(W)와 같은 단어 블록. 답한 뒤 아래에 뜻.
 private struct WordProblem: View {
     let word: TripWord
@@ -250,6 +287,8 @@ struct ChoiceQuestionView<Problem: View>: View {
     let onNext: () -> Void
     /// 답하기 전 판정 줄 자리에 보이는 안내 ("이번 퀴즈는 소리 없이 풀어요").
     var idleNotice: String? = nil
+    /// 보기가 가나 글자인지 (연습 (가)의 발음 → 글자). 가나는 일본어 글꼴로 크게 그린다.
+    var kanaOptions = false
     @ViewBuilder let problem: (_ answered: Bool) -> Problem
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -336,8 +375,13 @@ struct ChoiceQuestionView<Problem: View>: View {
         return Button {
             pick(option)
         } label: {
-            Text(option)
-                .font(.title2.bold())
+            Group {
+                if kanaOptions {
+                    KanaText(text: option, size: 36, weight: .bold)
+                } else {
+                    Text(option).font(.title2.bold())
+                }
+            }
                 .foregroundStyle(Color.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

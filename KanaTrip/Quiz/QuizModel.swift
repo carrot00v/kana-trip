@@ -16,6 +16,9 @@ enum QuizKind: String, Codable, CaseIterable {
     case listenKana
     /// 2부 안의 (사) 소리 듣고 단어 고르기. 부의 유형은 `wordReading` 그대로다.
     case listenWord
+    /// (나) 발음(로마자) 보고 글자 고르기. 연습 모드 (가) 헷갈리는 쌍에만 쓴다 (practice-modes.md 2.3).
+    /// 보기는 글자 4개. 부의 유형은 `readingChoice` 그대로다.
+    case romajiChoice
 
     /// 소리를 듣고 푸는 문항인지.
     var isListening: Bool { self == .listenKana || self == .listenWord }
@@ -62,7 +65,7 @@ struct QuizItem: Codable, Equatable, Identifiable {
     /// (바)는 소리로 낸 정답 글자, (사)는 고른 오답이 바꾼 칸의 원래 글자다.
     func wrongKana(picked romaji: String) -> String? {
         switch kind {
-        case .readingChoice, .recallWrite, .listenKana: return kana
+        case .readingChoice, .recallWrite, .listenKana, .romajiChoice: return kana
         case .wordReading, .listenWord: return wrongs.first { $0.romaji == romaji }?.original
         }
     }

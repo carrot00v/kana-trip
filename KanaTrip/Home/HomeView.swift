@@ -11,6 +11,12 @@ enum HomeRoute: Hashable {
     case license(LicenseText)
 }
 
+/// 연습 고르기 시트에 띄울 문자.
+private struct PracticeSheetRoute: Identifiable {
+    let script: KanaScript
+    var id: String { script.rawValue }
+}
+
 /// 칸 카드 시트에 띄울 칸.
 private struct NodeCardRoute: Identifiable {
     let sessionID: String
@@ -35,6 +41,12 @@ struct HomeView: View {
     @State private var visibleTick = 0
     @State private var prepareTick = 0
     @State private var model: MapScreenModel? = HomeView.makeModel()
+    /// 연습 고르기 시트를 띄운 문자 (home-map.md 13.4).
+    @State private var practiceSheet: PracticeSheetRoute?
+    @State private var pendingPractice: PracticeRoute?
+    @State private var practiceRoute: PracticeRoute?
+    /// 잠긴 연습 칸을 눌렀을 때의 안내.
+    @State private var practiceLockText: String?
     #if DEBUG
     @State private var showsSpike = false
     #endif
@@ -64,6 +76,7 @@ struct HomeView: View {
                         prepareTick: prepareTick,
                         onTapSession: openCard,
                         onTapScene: openScene,
+                        onTapPractice: openPractice,
                         announce: announce
                     )
                     .safeAreaInset(edge: .bottom, spacing: 0) { dock(model: model, current: current) }
@@ -81,6 +94,12 @@ struct HomeView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Toggle(L.soundToggle, isOn: $store.soundOn)
+                        // 열린 연습이 있을 때만 (home-map.md 13.1 메뉴).
+                        if let script = latestPracticeScript {
+                            Button(L.practiceMenu, systemImage: "arrow.triangle.2.circlepath") {
+                                practiceSheet = PracticeSheetRoute(script: script)
+                            }
+                        }
                         Button(L.about, systemImage: "info.circle") { path.append(.about) }
                         #if DEBUG
                         Button(L.devSpike) { showsSpike = true }
@@ -114,6 +133,19 @@ struct HomeView: View {
             }
             .alert(L.comingSoon, isPresented: $showsComingSoon) {
                 Button(L.ok, role: .cancel) {}
+            }
+            .alert(practiceLockText ?? "", isPresented: Binding(get: { practiceLockText != nil }, set: { if !$0 { practiceLockText = nil } })) {
+                Button(L.ok, role: .cancel) {}
+            }
+            .sheet(item: $practiceSheet, onDismiss: practiceSheetDismissed) { route in
+                PracticeSheet(initialScript: route.script) { pendingPractice = $0 }
+                    .appStyle()
+                    .environment(store)
+            }
+            .fullScreenCover(item: $practiceRoute, onDismiss: coverDismissed) { route in
+                PracticeSessionView(route: route, onClose: closePractice)
+                    .appStyle()
+                    .environment(store)
             }
             .sheet(item: $card, onDismiss: cardDismissed) { card in
                 if let session = library.session(id: card.sessionID) {
@@ -236,7 +268,7 @@ struct HomeView: View {
 
     private func dock(model: MapScreenModel, current: String) -> some View {
         let live = target
-        let long = model.buttonTitle(live: live.map(longTitle))
+        let long = model.buttonTitle(live: live.map(longTitle) ?? dockPractice?.title)
         let short = live.map { L.stepAction(L.sessionName($0.session), resume: store.isInProgress($0.session)) }
         // 큰 글자 크기: 말풍선을 아래 고정 영역 카드로. 연출을 기다리는 동안은 붙잡은 문구.
         let card = model.bubbleText(current: current, live: giriLine) ?? model.frozenLabels?.bubble ?? giriLine
@@ -254,10 +286,51 @@ struct HomeView: View {
             onStart: {
                 // 연출 도중 첫 탭은 연출을 끝 상태로 만들기만 한다 (4.5).
                 if model.skip() { return }
-                guard let live else { return }
+                guard let live else {
+                    // 학습할 다음 세션이 없으면 연습으로 (13.1 시작 버튼).
+                    if let practice = dockPractice { practiceSheet = PracticeSheetRoute(script: practice.script) }
+                    return
+                }
                 startSession(live.session)
             }
         )
+    }
+
+    // MARK: 연습 (home-map.md 13번)
+
+    /// 다음 세션이 없을 때 시작 버튼이 여는 연습: 끝낸 지역(둘 다 끝냈으면 "연습 시작").
+    private var dockPractice: (script: KanaScript, title: String)? {
+        let done = library.scripts.filter { script in
+            let scenes = library.scenes(script)
+            return !scenes.isEmpty && scenes.allSatisfy(store.isSceneCompleted) && store.isPracticeOpen(script)
+        }
+        guard let last = done.last else { return nil }
+        return (last, done.count > 1 ? L.practiceStartAll : L.practiceStart(library.title(of: last)))
+    }
+
+    /// 열린 연습 가운데 마지막 지역 (메뉴와 시트의 기본 문자).
+    private var latestPracticeScript: KanaScript? {
+        library.scripts.last(where: store.isPracticeOpen)
+    }
+
+    private func openPractice(_ script: KanaScript) {
+        if store.isPracticeOpen(script) {
+            practiceSheet = PracticeSheetRoute(script: script)
+        } else if let scene = store.practiceUnlockScene(script) {
+            practiceLockText = L.practiceUnlock(scene: scene.name)
+        }
+    }
+
+    private func practiceSheetDismissed() {
+        guard let route = pendingPractice else { return }
+        pendingPractice = nil
+        coverActive = true
+        practiceRoute = route
+    }
+
+    private func closePractice() {
+        prepareTick += 1
+        practiceRoute = nil
     }
 
     // MARK: 세션 열고 닫기 (3.1, 3.4)
