@@ -245,7 +245,7 @@ private struct GoalWordsBlock: View {
 }
 
 /// 완료 화면의 배치. 캐릭터 아래 끝이 내용 영역 높이의 위에서 3분의 1에 오고 버튼은 아래에 고정된다.
-private struct CompletionLayout<Texts: View, Detail: View, Buttons: View>: View {
+struct CompletionLayout<Texts: View, Detail: View, Buttons: View>: View {
     /// 기리 말풍선 (3.11의 C1, C2).
     let giriLine: String
     /// 스킨 강도: C1 중, C2 강 (app-skin.md 4.1).

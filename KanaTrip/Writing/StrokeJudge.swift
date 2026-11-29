@@ -22,6 +22,12 @@ struct JudgeTolerance {
     /// 쓴 획으로 잰 글자 크기 배율을 이 범위로 자른다(짧은 획 하나로 재면 배율이 튄다).
     var frameScale: ClosedRange<CGFloat> = 0.7...1.4
 
+    // 반탁점(゜)처럼 작고 닫힌 획. 시작점과 도는 방향은 사람마다 달라 보지 않고, 자리와 크기와 한 바퀴 돌았는지만 본다.
+    /// 그은 동그라미의 중심이 기준 동그라미의 중심에서 벗어나도 되는 거리.
+    var markCenter: CGFloat = 14
+    /// 동그라미로 인정하는 최소 회전각(라디안). 3/4 바퀴.
+    var markSweep: CGFloat = 1.5 * .pi
+
     /// 배율이 1보다 크면 느슨해지고 작으면 엄격해진다.
     func scaled(by factor: CGFloat) -> JudgeTolerance {
         JudgeTolerance(
@@ -32,7 +38,9 @@ struct JudgeTolerance {
             loopDistance: loopDistance * factor,
             rivalEndpoint: rivalEndpoint * factor,
             rivalMargin: rivalMargin * factor,
-            frameScale: frameScale
+            frameScale: frameScale,
+            markCenter: markCenter * factor,
+            markSweep: markSweep / factor
         )
     }
 }
@@ -78,6 +86,10 @@ enum StrokeJudge {
         guard strokes.indices.contains(index), !drawn.isEmpty else { return .offTarget }
         let target = strokes[index]
 
+        if isClosedMark(target) {
+            return closedMarkVerdict(drawn: drawn, target: target, tolerance: tolerance)
+        }
+
         let forward = compare(drawn, target)
         let backward = compare(drawn.reversed(), target)
 
@@ -114,6 +126,51 @@ enum StrokeJudge {
             return verdict
         }
         return forward.lengthRatio < tolerance.minLengthRatio ? .tooShort : .offTarget
+    }
+
+    // MARK: - 닫힌 작은 획 (반탁점 ゜)
+
+    /// 닫힌 획으로 보는 기준: 길이가 이보다 짧고,
+    static let closedMarkMaxLength: CGFloat = 60
+    /// 시작점과 끝점 사이가 길이의 이 비율 이하. 기본 46자에는 이런 획이 없다(고리는 긴 획 안에 있다).
+    static let closedMarkGapRatio: CGFloat = 0.15
+
+    static func isClosedMark(_ stroke: [CGPoint]) -> Bool {
+        guard let first = stroke.first, let last = stroke.last else { return false }
+        let total = length(stroke)
+        return total > 0 && total < closedMarkMaxLength && distance(first, last) <= total * closedMarkGapRatio
+    }
+
+    /// 반탁점 판정. KanjiVG의 ゜는 아래에서 시작해 시계 방향으로 돌지만, 위에서 시작하거나 반대로 도는 사람도 많아
+    /// 방향·시작점·고리 판정을 하지 않는다. 자리(중심), 크기(길이 비율), 한 바퀴 가까이 돌았는지만 본다.
+    static func closedMarkVerdict(drawn: [CGPoint], target: [CGPoint], tolerance: JudgeTolerance) -> StrokeVerdict {
+        let a = resample(drawn, count: sampleCount)
+        let b = resample(target, count: sampleCount)
+        let ca = centroid(a), cb = centroid(b)
+        let ratio = length(drawn) / max(length(target), 0.001)
+        guard distance(ca, cb) <= tolerance.markCenter else { return .offTarget }
+        if ratio < tolerance.minLengthRatio { return .tooShort }
+        guard ratio <= tolerance.maxLengthRatio, sweep(a, around: ca) >= tolerance.markSweep else { return .offTarget }
+        return .correct
+    }
+
+    /// 점들이 중심을 도는 각도의 합(절댓값).
+    static func sweep(_ points: [CGPoint], around center: CGPoint) -> CGFloat {
+        var total: CGFloat = 0
+        for k in 1..<max(points.count, 1) {
+            let a0 = atan2(points[k - 1].y - center.y, points[k - 1].x - center.x)
+            let a1 = atan2(points[k].y - center.y, points[k].x - center.x)
+            var delta = a1 - a0
+            if delta > .pi { delta -= 2 * .pi }
+            if delta < -.pi { delta += 2 * .pi }
+            total += delta
+        }
+        return abs(total)
+    }
+
+    static func centroid(_ points: [CGPoint]) -> CGPoint {
+        let n = CGFloat(max(points.count, 1))
+        return CGPoint(x: points.reduce(0) { $0 + $1.x } / n, y: points.reduce(0) { $0 + $1.y } / n)
     }
 
     // MARK: - 닮은 글자

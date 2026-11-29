@@ -28,7 +28,7 @@ enum KanaStrokeStore {
     /// 글자 → 닮은 글자들의 기준 획 (`StrokeJudge.rivals`). 같은 문자 안에서 앱이 켜진 뒤 한 번 계산한다.
     private static let rivalTable: [String: [[[CGPoint]]]] = {
         var table: [String: [[[CGPoint]]]] = [:]
-        for group in [loadHiragana(), loadKatakana()] {
+        for group in [loadHiragana() + loadHiraganaVoiced(), loadKatakana() + loadKatakanaVoiced()] {
             let candidates = group.map(\.strokes)
             for kana in group {
                 let found = StrokeJudge.rivals(of: kana.strokes, among: candidates, tolerance: JudgeTolerance())
@@ -43,10 +43,20 @@ enum KanaStrokeStore {
         rivalTable[kana.char] ?? []
     }
 
+    /// 히라가나 탁음·반탁음 25자(が~ぽ, ぢ づ 포함). 기본 46자 목록과 섞지 않는다. 탁점·반탁점은 마지막 획이다.
+    static func loadHiraganaVoiced() -> [Kana] {
+        load(resource: "hiragana_strokes", tips: "hiragana_tips", group: .voiced)
+    }
+
+    /// 가타카나 탁음·반탁음 25자(ガ~ポ, ヂ ヅ 포함).
+    static func loadKatakanaVoiced() -> [Kana] {
+        load(resource: "katakana_strokes", tips: "katakana_tips", group: .voiced)
+    }
+
     /// 가타카나 기본 글자 밖의 표기 기호(장음 기호 ー, 작은 ッ).
     /// 획 데이터만 준비해 둔 것이고, 쓰기 판정에 쓸지는 미정이다.
     static func loadKatakanaExtras() -> [Kana] {
-        load(resource: "katakana_strokes", tips: "katakana_tips", extras: true)
+        load(resource: "katakana_strokes", tips: "katakana_tips", group: .extras)
     }
 
     private struct File: Decodable {
@@ -58,10 +68,14 @@ enum KanaStrokeStore {
         let kana: [Entry]
         /// 기본 글자 목록과 섞지 않는 기호. 없는 파일도 있다.
         let extras: [Entry]?
+        /// 탁음·반탁음. 기본 글자 목록과 섞지 않는다.
+        let voiced: [Entry]?
     }
 
-    /// `extras`가 참이면 파일의 기본 글자 대신 기호 목록을 읽는다.
-    private static func load(resource: String, tips tipsResource: String, extras: Bool = false) -> [Kana] {
+    /// 파일 안의 묶음: 기본 46자, 기호(ー ッ), 탁음·반탁음.
+    private enum Group { case basic, extras, voiced }
+
+    private static func load(resource: String, tips tipsResource: String, group: Group = .basic) -> [Kana] {
         var tips: [String: String] = [:]
         if let url = Bundle.main.url(forResource: tipsResource, withExtension: "json"),
            let data = try? Data(contentsOf: url),
@@ -75,7 +89,11 @@ enum KanaStrokeStore {
             assertionFailure("\(resource).json을 읽지 못함")
             return []
         }
-        let entries = extras ? (file.extras ?? []) : file.kana
+        let entries = switch group {
+        case .basic: file.kana
+        case .extras: file.extras ?? []
+        case .voiced: file.voiced ?? []
+        }
         return entries.map { entry in
             Kana(
                 char: entry.char,

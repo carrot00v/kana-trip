@@ -52,11 +52,13 @@ struct ProgressState: Codable, Equatable {
     var seenRuleCards: [String] = []
     /// 엔과 아이템 (docs/content/reward-system.md 7번). 버전이 바뀌어 진도를 비워도 남긴다.
     var rewards = RewardState()
+    /// 연습 모드의 기록과 총정리 이어 하기 (practice-modes.md 9.2). 없던 진도는 빈 값으로 읽는다(버전을 올리지 않는다).
+    var practice = PracticeState()
 
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case version, soundOn, sessions, wrongKana, reviewQueue, seenRuleCards, rewards
+        case version, soundOn, sessions, wrongKana, reviewQueue, seenRuleCards, rewards, practice
     }
 
     /// 키마다 따로 읽는다. 예전 형식(버전 3 이하, `scenes` 키)도 소리 설정과 엔·아이템은 읽고 진도만 비운다.
@@ -68,6 +70,7 @@ struct ProgressState: Codable, Equatable {
         wrongKana = (try? c.decodeIfPresent([String: [String]].self, forKey: .wrongKana)) ?? [:]
         reviewQueue = (try? c.decodeIfPresent([String: Int].self, forKey: .reviewQueue)) ?? [:]
         seenRuleCards = (try? c.decodeIfPresent([String].self, forKey: .seenRuleCards)) ?? []
+        practice = (try? c.decodeIfPresent(PracticeState.self, forKey: .practice)) ?? PracticeState()
         if let sessions = try? c.decodeIfPresent([String: SessionProgress].self, forKey: .sessions) {
             self.sessions = sessions
         } else {
@@ -79,6 +82,16 @@ struct ProgressState: Codable, Equatable {
     var completedSessionIDs: Set<String> {
         Set(sessions.filter(\.value.completed).keys)
     }
+}
+
+/// 연습 모드의 저장 상태 (practice-modes.md 9.2). 엔과 이어지지 않는다.
+struct PracticeState: Codable, Equatable {
+    /// 쌍 키(쌍 표 순서로 두 글자를 이은 것) → 마지막으로 끝낸 시각. (가)의 2.2 세 번째 키.
+    var pairLastPracticed: [String: Date] = [:]
+    /// 글자 → 마지막으로 끝낸 시각. (나)의 3.2 세 번째 키.
+    var kanaLastPracticed: [String: Date] = [:]
+    /// (다) 총정리의 이어 하기: 문자(`hiragana`, `katakana`) → 진행. 통과하면 지운다.
+    var review: [String: SessionProgress] = [:]
 }
 
 protocol ProgressStorage {
@@ -549,5 +562,204 @@ final class SessionRun {
     private func persist() {
         guard !isReplay else { return }
         store.save(progress, sessionID: session.id)
+    }
+}
+
+// MARK: - 연습 모드 (docs/content/practice-modes.md)
+
+extension ProgressStore {
+    /// 끝낸 단계의 기본 글자와, 본 규칙 카드까지 더한 배운 글자(L) (practice-modes.md 1번, quiz-rules.md 12.4).
+    func practiceLearned(_ script: KanaScript, library: ContentLibrary = .shared) -> (basic: Set<String>, readable: Set<String>) {
+        let basic = Set(library.steps(script).filter { progress(for: $0.id).completed }.flatMap(\.kana))
+        let cards = library.ruleCards(script).filter(hasSeen)
+        return (basic, library.readable(basic: basic, cards: cards))
+    }
+
+    /// 연습 문항을 만들 값.
+    func practiceInput(_ script: KanaScript, library: ContentLibrary = .shared) -> PracticeInput {
+        let learned = practiceLearned(script, library: library)
+        var wrong: [Int: [String]] = [:]
+        var used: Set<String> = []
+        for scene in library.scenes(script) {
+            if let kana = state.wrongKana[scene.id] { wrong[scene.order] = kana }
+            // 종합 퀴즈 2부에 나온 단어: 통과한 퀴즈의 문항 목록은 남지 않으므로 복습 없이 만든 단어로 센다.
+            if progress(for: TripSession.quizID(sceneID: scene.id)).completed {
+                used.formUnion(QuizBuilder(library: library, scene: scene, review: []).selectedWords().map(\.text))
+            }
+        }
+        return PracticeInput(
+            script: script, basic: learned.basic, readable: learned.readable,
+            reviewQueue: state.reviewQueue.filter { KanaScript.of($0.key) == script },
+            sceneWrong: wrong,
+            pairLastPracticed: state.practice.pairLastPracticed,
+            kanaLastPracticed: state.practice.kanaLastPracticed,
+            quizWordsUsed: used
+        )
+    }
+
+    /// 연습이 열리려면 끝내야 하는 장면. 열렸으면 nil (practice-modes.md 5번).
+    /// (가) 그 문자의 장면 3, (나) 히라가나 장면 3(가타카나는 가타카나 장면 하나 이상도), (다) 그 문자의 장면 8.
+    func practiceLock(_ mode: PracticeMode, _ script: KanaScript, library: ContentLibrary = .shared) -> TripScene? {
+        func need(_ s: KanaScript, _ order: Int) -> TripScene? {
+            guard let scene = library.scenes(s).first(where: { $0.order == order }) ?? library.scenes(s).last else {
+                return library.scenes.last
+            }
+            return isSceneCompleted(scene) ? nil : scene
+        }
+        switch mode {
+        case .pairs: return need(script, 3)
+        case .pick: return need(.hiragana, 3) ?? (script == .katakana ? need(.katakana, 1) : nil)
+        case .review: return need(script, 8)
+        }
+    }
+
+    func isPracticeOpen(_ mode: PracticeMode, _ script: KanaScript) -> Bool {
+        practiceLock(mode, script) == nil
+    }
+
+    /// 지역 연습 칸이 열렸는지: 모드 하나라도 열림.
+    func isPracticeOpen(_ script: KanaScript) -> Bool {
+        PracticeMode.allCases.contains { isPracticeOpen($0, script) }
+    }
+
+    /// 지역 연습 칸이 열리려면 끝내야 하는 장면(모드 가운데 가장 먼저 열리는 것).
+    func practiceUnlockScene(_ script: KanaScript, library: ContentLibrary = .shared) -> TripScene? {
+        PracticeMode.allCases.compactMap { practiceLock($0, script, library: library) }
+            .min { ($0.script == .hiragana ? 0 : 1, $0.order) < ($1.script == .hiragana ? 0 : 1, $1.order) }
+    }
+
+    /// 이 문자의 복습 대기 목록 크기 ("다시 볼 글자 n개").
+    func waitingCount(_ script: KanaScript) -> Int {
+        state.reviewQueue.keys.count { KanaScript.of($0) == script }
+    }
+
+    /// 총정리 이어 하기 진행.
+    func practiceReviewProgress(_ script: KanaScript) -> SessionProgress? {
+        state.practice.review[script.rawValue]
+    }
+
+    fileprivate func savePracticeReview(_ progress: SessionProgress?, script: KanaScript) {
+        var next = state
+        next.practice.review[script.rawValue] = progress
+        commit(next)
+    }
+
+    /// 연습을 끝냈다. 엔·아이템·세션 완료는 바꾸지 않는다 (practice-modes.md 6번).
+    /// (가) 쌍, (나) 글자의 마지막 연습 시각을 남기고, (다)는 복습 대기 목록을 고치고 이어 하기를 지운다 (4.3).
+    fileprivate func completePractice(_ mode: PracticeMode, script: KanaScript, quiz: QuizProgress, wrong: [String], now: Date) {
+        var next = state
+        switch mode {
+        case .pairs:
+            for i in stride(from: 0, to: quiz.kana.count - 1, by: 2) {
+                next.practice.pairLastPracticed[quiz.kana[i] + quiz.kana[i + 1]] = now
+            }
+        case .pick:
+            for char in quiz.kana { next.practice.kanaLastPracticed[char] = now }
+        case .review:
+            PracticeBuilder.updateQueue(&next.reviewQueue, review: quiz.review, wrong: wrong)
+            next.practice.review[script.rawValue] = nil
+        }
+        commit(next)
+    }
+}
+
+/// 퀴즈 화면(`QuizSessionView`)이 쓰는 진행. 종합 퀴즈(`SessionRun`)와 연습(`PracticeRun`)이 같은 화면을 쓴다.
+protocol QuizRunning: AnyObject {
+    var quiz: QuizProgress? { get }
+    /// 단어 문항의 발음 표기 기준(배운 글자).
+    var wordReadable: Set<String> { get }
+    func dropListening()
+    func answerCurrent(correct: Bool, wrongKana: String?)
+    func markGuideUsed(_ char: String)
+}
+
+extension SessionRun: QuizRunning {
+    var quiz: QuizProgress? { progress.quiz }
+    var wordReadable: Set<String> { QuizBuilder.readable(through: scene, library: .shared) }
+}
+
+/// 연습 세션 하나의 진행. (가)(나)는 메모리에만 두고 나가면 버린다. (다)는 항목마다 저장해 이어 한다 (practice-modes.md 9.2).
+@Observable
+final class PracticeRun: QuizRunning {
+    let mode: PracticeMode
+    let script: KanaScript
+    private(set) var progress: SessionProgress
+    /// 시작할 때의 복습 대기 목록 크기 (완료 화면의 "다시 볼 글자").
+    let waitingBefore: Int
+    @ObservationIgnored private let store: ProgressStore
+    @ObservationIgnored let builder: PracticeBuilder
+
+    /// - Parameter kana: (나)에서 고른 글자. 다른 모드는 비워 둔다.
+    init(mode: PracticeMode, script: KanaScript, store: ProgressStore, kana: [String] = [],
+         library: ContentLibrary = .shared, listen: ListenOptions? = nil) {
+        self.mode = mode
+        self.script = script
+        self.store = store
+        waitingBefore = store.waitingCount(script)
+        // 듣기는 총정리에만 (practice-modes.md 2.3, 3.3, 4.2).
+        let options = listen ?? .bundled(enabled: store.soundOn && mode == .review)
+        builder = PracticeBuilder(library: library, input: store.practiceInput(script, library: library), listen: options)
+        if mode == .review, let saved = store.practiceReviewProgress(script), saved.quiz != nil {
+            progress = saved
+            return
+        }
+        var rng = SystemRandomNumberGenerator()
+        var p = SessionProgress()
+        switch mode {
+        case .pairs: p.quiz = builder.makePairs(using: &rng)
+        case .pick: p.quiz = builder.makePick(kana: kana, using: &rng)
+        case .review: p.quiz = builder.makeReview(using: &rng)
+        }
+        progress = p
+        persist()
+    }
+
+    var quiz: QuizProgress? { progress.quiz }
+    var wordReadable: Set<String> { builder.input.readable }
+    var isFinished: Bool { progress.quiz?.isFinished ?? true }
+
+    func dropListening() {
+        mutate { p in
+            p.quiz?.dropListening()
+            p.quiz?.touched = true
+        }
+    }
+
+    func answerCurrent(correct: Bool, wrongKana: String?) {
+        let before = progress.quiz?.currentPartIndex
+        mutate { p in
+            if !correct, let char = wrongKana, !p.quizWrong.contains(char) { p.quizWrong.append(char) }
+            p.quiz?.answerCurrent(correct: correct)
+            // (다) 1부를 끝내면 3부의 쓰기 글자를 1부에서 틀린 글자로 다시 고른다 (4.2 3부 ②).
+            if mode == .review, before == 0, p.quiz?.currentPartIndex != 0, var quiz = p.quiz {
+                var rng = SystemRandomNumberGenerator()
+                builder.refreshReviewWriting(&quiz, wrong: Set(p.quizWrong), using: &rng)
+                p.quiz = quiz
+            }
+        }
+    }
+
+    func markGuideUsed(_ char: String) {
+        mutate { p in
+            if !p.quizWrong.contains(char) { p.quizWrong.append(char) }
+            p.quiz?.touched = true
+        }
+    }
+
+    /// 다 맞혀 끝냈다. 엔은 주지 않는다.
+    func complete(now: Date = Date()) {
+        guard let quiz = progress.quiz, quiz.isFinished, !progress.completed else { return }
+        progress.completed = true
+        store.completePractice(mode, script: script, quiz: quiz, wrong: progress.quizWrong, now: now)
+    }
+
+    private func mutate(_ body: (inout SessionProgress) -> Void) {
+        body(&progress)
+        persist()
+    }
+
+    private func persist() {
+        guard mode == .review, !progress.completed else { return }
+        store.savePracticeReview(progress, script: script)
     }
 }

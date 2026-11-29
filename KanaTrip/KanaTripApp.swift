@@ -44,6 +44,10 @@ struct KanaTripApp: App {
                     DebugWordPreview(index: index).appStyle()
                 } else if DebugGiri.enabled {
                     DebugGiriPreview().appStyle()
+                } else if let route = DebugPractice.route {
+                    PracticeSessionView(route: route, onClose: {})
+                        .environment(store)
+                        .appStyle()
                 } else if let sessionID = DebugSession.sessionID {
                     DebugSessionPreview(sessionID: sessionID).appStyle()
                 } else if let sceneID = DebugSceneDone.sceneID {

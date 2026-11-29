@@ -176,6 +176,7 @@ enum L {
         case .recallWrite: "기억으로 쓰기"
         case .listenKana: "듣고 글자 고르기"
         case .listenWord: "듣고 단어 고르기"
+        case .romajiChoice: "글자 고르기"
         }
     }
 
@@ -375,6 +376,8 @@ enum L {
 
     // QA, QD, QC 질문
     static let giriAskKana = "이 글자, 어떻게 읽을까요?"
+    /// 연습 (가)의 (나) 발음 → 글자 (practice-modes.md 2.3). giri-lines.md에 아직 없는 임시 문구.
+    static let giriAskRomaji = "이 발음은 어느 글자일까요?"
     static let giriAskWord = "이 단어, 어떻게 읽을까요?"
     static let giriAskWrite = "이 발음의 글자를 써 봐요"
     static let giriPartWord = "이번엔 단어예요. 어떻게 읽을까요?"

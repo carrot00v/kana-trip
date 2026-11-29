@@ -137,11 +137,30 @@ private struct RuleCardHeader: View {
 
 // MARK: - 바꿈 패널
 
-/// 바탕 → 결과 한 쌍 (1.3). 글자는 시스템 일본어 글꼴로 그린다(파생 글자의 획 데이터가 아직 없다).
+/// 바탕 → 결과 한 쌍 (1.3). 글자는 획 데이터로 그린다(탁음·반탁음, ー, ッ 포함).
+/// 획 데이터가 없는 글자가 섞인 타일(っ, シャ의 ャ, チェ의 ェ)은 그 타일 전체를 시스템 일본어 글꼴로 그린다.
 struct RulePanel: View {
     let card: RuleCard
     let side: CGFloat
     let soundOn: Bool
+
+    /// 타일의 글자들을 모두 획으로 그릴 수 있으면 그 획 데이터. 하나라도 없으면 nil(글꼴로 그린다).
+    static func strokeGlyphs(_ chars: String, library: ContentLibrary = .shared) -> [Kana]? {
+        let glyphs = chars.map { library.glyphKana(String($0)) }
+        guard !glyphs.isEmpty, glyphs.allSatisfy({ $0 != nil }) else { return nil }
+        return glyphs.compactMap { $0 }
+    }
+
+    /// 탁점·반탁점 획(결과 글자의 획 가운데 바탕 글자에 없는 뒤쪽 획)의 중심과 크기. 109 좌표계. 획 데이터가 없으면 nil.
+    static func markBox(card: RuleCard, library: ContentLibrary = .shared) -> CGRect? {
+        guard [.dakuten, .handakuten].contains(card.rule),
+              let base = library.glyphKana(card.pair.from), let result = library.glyphKana(card.pair.to),
+              result.strokes.count > base.strokes.count else { return nil }
+        let points = result.strokes.dropFirst(base.strokes.count).flatMap { $0 }
+        guard let minX = points.map(\.x).min(), let maxX = points.map(\.x).max(),
+              let minY = points.map(\.y).min(), let maxY = points.map(\.y).max() else { return nil }
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
 
     /// 글자 자리 한 칸의 변: min(T, floor((폭 − 96) ÷ n)). T는 작은 화면 104, 그 밖 128 (1.3).
     static func side(width: CGFloat, pair: RuleCard.Pair, small: Bool) -> CGFloat {
@@ -219,10 +238,16 @@ struct RulePanel: View {
             }
             if isResult { highlight(count: count) }
             HStack(spacing: 0) {
-                ForEach(Array(chars.enumerated()), id: \.offset) { _, char in
-                    KanaText(text: String(char), size: side * 0.72)
-                        .foregroundStyle(Color.ink)
-                        .frame(width: side, height: side)
+                if let glyphs = Self.strokeGlyphs(chars) {
+                    ForEach(Array(glyphs.enumerated()), id: \.offset) { _, kana in
+                        StrokeGlyph(kana: kana, side: side)
+                    }
+                } else {
+                    ForEach(Array(chars.enumerated()), id: \.offset) { _, char in
+                        KanaText(text: String(char), size: side * 0.72)
+                            .foregroundStyle(Color.ink)
+                            .frame(width: side, height: side)
+                    }
                 }
             }
         }
@@ -230,12 +255,19 @@ struct RulePanel: View {
     }
 
     /// 규칙이 만든 부분 둘레의 형광펜 원 + 점선 원. 획 아래에 그린다 (1.3).
-    /// 획 데이터가 없어 글꼴 글자 안의 자리를 비율로 잡는다: 점·동그라미는 오른쪽 위, 작은 글자와 장음은 마지막 자리.
+    /// 탁점·반탁점은 획 데이터의 점 획 둘레에 둔다. 그 밖(작은 글자, 장음, 획 데이터가 없는 글자)은 글자 안의 자리를 비율로 잡는다:
+    /// 점·동그라미는 오른쪽 위, 작은 글자와 장음은 마지막 자리.
     private func highlight(count: CGFloat) -> some View {
-        let spot: (x: CGFloat, y: CGFloat, d: CGFloat) = switch card.rule {
-        case .dakuten, .handakuten: (0.80, 0.28, 0.34)
-        case .sokuon, .yoon, .smallVowel: (count - 0.5, 0.58, 0.62)
-        case .chouon: (count - 0.5, 0.5, 0.8)
+        let box = Self.strokeGlyphs(card.pair.to) != nil ? Self.markBox(card: card) : nil
+        let spot: (x: CGFloat, y: CGFloat, d: CGFloat) = if let box {
+            (box.midX / KanaStrokeStore.viewBox, box.midY / KanaStrokeStore.viewBox,
+             (max(box.width, box.height) + 14) / KanaStrokeStore.viewBox)
+        } else {
+            switch card.rule {
+            case .dakuten, .handakuten: (0.80, 0.28, 0.34)
+            case .sokuon, .yoon, .smallVowel: (count - 0.5, 0.58, 0.62)
+            case .chouon: (count - 0.5, 0.5, 0.8)
+            }
         }
         let diameter = max(28, side * spot.d)
         return ZStack {
@@ -245,6 +277,23 @@ struct RulePanel: View {
         .frame(width: diameter, height: diameter)
         .position(x: side * spot.x, y: side * spot.y)
         .accessibilityHidden(true)
+    }
+}
+
+/// 패널 타일 안의 획 데이터 글자. 바탕은 타일이 그리므로 획만 `Ink`로 그린다(시작점 번호·고리 표시 없음, 1.3).
+private struct StrokeGlyph: View {
+    let kana: Kana
+    let side: CGFloat
+
+    var body: some View {
+        let scale = side / KanaStrokeStore.viewBox
+        Canvas { context, _ in
+            for stroke in kana.strokes {
+                context.stroke(StrokeDrawing.path(stroke, scale: scale), with: .color(Color.ink),
+                               style: StrokeDrawing.style(StrokeDrawing.strokeWidth * scale))
+            }
+        }
+        .frame(width: side, height: side)
     }
 }
 

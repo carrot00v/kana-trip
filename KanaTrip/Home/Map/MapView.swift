@@ -14,6 +14,8 @@ struct MapView: View {
     let prepareTick: Int
     let onTapSession: (TripSession, MapNodeState) -> Void
     let onTapScene: (TripScene) -> Void
+    /// 지역 연습 칸을 눌렀다 (home-map.md 13.1).
+    var onTapPractice: (KanaScript) -> Void = { _ in }
     let announce: (String) -> Void
 
     @Environment(ProgressStore.self) private var store
@@ -158,6 +160,11 @@ struct MapView: View {
                 model.skip()
                 guard let scene = library.scene(id: node.scene ?? node.id) else { return }
                 onTapScene(scene)
+            },
+            practice: practiceInfo,
+            onTapPractice: { node in
+                model.skip()
+                if let script = practiceScript(node) { onTapPractice(script) }
             }
         )
         .frame(height: section.height)
@@ -189,6 +196,21 @@ struct MapView: View {
                                                                        status: status, region: region))
         }
         return info
+    }
+
+    /// 연습 칸의 문자: 칸이 든 지역의 문자.
+    private func practiceScript(_ node: MapNode) -> KanaScript? {
+        model.route.regions.first { $0.sections.contains { $0.nodes.contains { $0.id == node.id } } }
+            .flatMap { KanaScript(rawValue: $0.script) }
+    }
+
+    private func practiceInfo(_ node: MapNode) -> MapPracticeInfo {
+        guard let script = practiceScript(node) else { return MapPracticeInfo() }
+        let region = library.title(of: script)
+        let open = store.isPracticeOpen(script)
+        let lock = open ? nil : store.practiceUnlockScene(script).map { L.practiceUnlock(scene: $0.name) }
+        return MapPracticeInfo(open: open, title: L.practiceRegion(region),
+                               accessibilityLabel: L.practiceNodeLabel(region: region, locked: lock))
     }
 
     /// VoiceOver에서 가타카나 칸·띠 앞에 붙이는 지역 이름 (home-map.md 12.2). 히라가나는 지금 레이블 그대로.
