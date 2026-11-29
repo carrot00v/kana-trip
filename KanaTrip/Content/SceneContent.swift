@@ -1,5 +1,23 @@
 import Foundation
 
+/// 문자. 장면 데이터 파일 하나가 문자 하나다. 배운 글자·규칙 카드·복습 목록은 문자별로 따로 센다 (quiz-rules.md 12.4, 5.4).
+enum KanaScript: String, Codable, CaseIterable, Hashable {
+    case hiragana, katakana
+
+    /// 장면 데이터 파일 이름.
+    var scenesResource: String { "\(rawValue)_scenes" }
+
+    /// 글자(칸)가 어느 문자인지. 첫 글자로 정한다. 가나가 아니면(한자 등) nil.
+    static func of(_ text: String) -> KanaScript? {
+        guard let scalar = text.unicodeScalars.first?.value else { return nil }
+        switch scalar {
+        case 0x3041...0x309F: return .hiragana
+        case 0x30A0...0x30FF: return .katakana
+        default: return nil
+        }
+    }
+}
+
 /// 장면에 실리는 단어 하나.
 struct TripWord: Decodable, Identifiable {
     struct Unit: Decodable {
@@ -7,9 +25,40 @@ struct TripWord: Decodable, Identifiable {
         let romaji: String
         /// 현지 표기대로 붙여 쓴 한자(かつ丼의 丼 등). 가르치지 않고, 배운 글자 계산에서 빠지며, 늘 발음을 위에 표기한다.
         let kanji: Bool?
+        /// 장음 칸(ー). 칸 로마자는 앞 모음의 장음 기호(ō 등)이고, 읽기를 이을 때는 앞 모음을 장음 기호로 바꾼다 (quiz-rules.md 12.6 E3).
+        let long: Bool?
 
         var isKanji: Bool { kanji == true }
+        var isLong: Bool { long == true }
+        /// 작은 っ·ッ 칸. 로마자는 다음 칸의 첫 자음이다.
+        var isSokuon: Bool { kana == "っ" || kana == "ッ" }
+
+        init(kana: String, romaji: String, kanji: Bool? = nil, long: Bool? = nil) {
+            self.kana = kana
+            self.romaji = romaji
+            self.kanji = kanji
+            self.long = long
+        }
     }
+
+    /// 칸 로마자를 이어 읽기를 만든다 (quiz-rules.md 12.6 E3). `long` 칸은 앞 모음을 장음 기호로 바꾸고,
+    /// 작은 っ·ッ 칸은 다음 칸의 첫 글자를 쓴다(다음 칸을 바꿔 넣은 오답에서도 맞게). 히라가나 단어는 이어 붙인 것과 같다.
+    static func spell(_ units: [Unit], romaji parts: [String]) -> String {
+        var result = ""
+        for (index, unit) in units.enumerated() {
+            if unit.isLong, let last = result.last, let long = longVowel[last] {
+                result.removeLast()
+                result.append(long)
+            } else if unit.isSokuon, index + 1 < parts.count, let next = parts[index + 1].first {
+                result.append(next)
+            } else {
+                result += parts[index]
+            }
+        }
+        return result
+    }
+
+    private static let longVowel: [Character: Character] = ["a": "ā", "i": "ī", "u": "ū", "e": "ē", "o": "ō"]
 
     let text: String
     /// 글자 하나씩의 발음. 아직 배우지 않은 글자 위에 표기할 때 쓴다.
@@ -29,6 +78,9 @@ struct TripWord: Decodable, Identifiable {
     /// 한자 칸을 뺀 가나 칸. 읽을 수 있는지와 채워진 정도는 이 칸들로만 계산한다.
     /// 탁음·반탁음 글자와 っ는 읽기 규칙 카드와 바탕 글자를 배워야 읽힌다 (`ReadingRules`).
     var kanaUnits: [Unit] { units.filter { !$0.isKanji } }
+
+    /// 칸 로마자로 이은 읽기(장음 기호 포함). 읽기 고르기의 정답이다.
+    var spelledReading: String { Self.spell(units, romaji: units.map(\.romaji)) }
 }
 
 /// 장면 안의 단계 하나(간판, 메뉴 등). 단계 하나가 세션 하나다 (PLAN.md 5번).
@@ -43,9 +95,11 @@ struct TripStep: Decodable, Identifiable, Hashable {
 
     /// 장면 id. 데이터를 읽은 뒤 채운다.
     fileprivate(set) var sceneID = ""
+    fileprivate(set) var script = KanaScript.hiragana
     /// 장면 안에서의 자리. 0이 단계 a.
     fileprivate(set) var index = 0
-    /// 히라가나 전체에서의 순서(1a = 0, 1b = 1, 2a = 2 …). 배운 글자를 누적할 때 쓴다.
+    /// 앱 전체에서의 순서(히라가나 1a = 0, 1b = 1, 2a = 2 … 히라가나 8b 다음이 가타카나 1a).
+    /// 배운 글자를 누적할 때는 같은 문자 안에서만 비교한다.
     fileprivate(set) var globalIndex = 0
 
     var hasContent: Bool { !words.isEmpty }
@@ -75,7 +129,7 @@ struct TripSession: Identifiable, Hashable {
     let kind: Kind
     /// 장면 안의 순서(1, 2, 3).
     let number: Int
-    /// 히라가나 전체에서의 순서. 열리는 순서를 정한다.
+    /// 앱 전체에서의 순서(히라가나 → 가타카나). 열리는 순서를 정한다. 히라가나 장면 8 종합 퀴즈 다음이 가타카나 장면 1 단계 a.
     let globalIndex: Int
 
     var step: TripStep? {
@@ -91,18 +145,26 @@ struct TripSession: Identifiable, Hashable {
 /// 장면 하나. 단계 2개로 나뉜다.
 struct TripScene: Decodable, Identifiable {
     let id: String
+    /// 문자 안의 순서(1~8). 화면의 "{순서} {장면}"과 퀴즈 규칙(장면 1, 장면 5부터)이 이 값을 쓴다.
     let order: Int
     let name: String
     /// 장면 진입에서 단계 a가 할 차례일 때 기리가 하는 장면 소개 (giri-lines.md 4.1). 없으면 고정 대사.
     let giriIntro: String?
     /// SF Symbols 이름. 글자 소개의 단어 카드와 큰 글자 크기의 홈에서 쓴다.
     let icon: String?
+    /// 장면을 열지 (home-map.md 12.3 단계 2). false면 지도에 그리되 "준비 중". 없으면 연다(히라가나).
+    let ready: Bool?
     fileprivate(set) var steps: [TripStep]
+    fileprivate(set) var script = KanaScript.hiragana
+
+    private enum CodingKeys: String, CodingKey {
+        case id, order, name, giriIntro, icon, ready, steps
+    }
 
     /// 장면의 새 글자. 단계 글자를 순서대로 이은 것이다.
     var kana: [String] { steps.flatMap(\.kana) }
     var words: [TripWord] { steps.flatMap(\.words) }
-    var hasContent: Bool { steps.contains { $0.hasContent } }
+    var hasContent: Bool { ready != false && steps.contains { $0.hasContent } }
 
     /// 장면 그림 에셋 이름 (docs/design/scene-art/brief.md 7번).
     var thumbnailName: String { "SceneThumb-\(id)" }
@@ -113,26 +175,34 @@ struct TripScene: Decodable, Identifiable {
 final class ContentLibrary {
     static let shared = ContentLibrary()
 
-    let sectionTitle: String
+    /// 히라가나 지역 이름("히라가나").
+    var sectionTitle: String { title(of: .hiragana) }
+    /// 모든 장면. 히라가나 1~8 → 가타카나 1~8 순서. 문자별로 보려면 `scenes(_:)`.
     let scenes: [TripScene]
-    /// 모든 단계를 1a → 1b → 2a → … 순서로.
+    /// 모든 단계를 히라가나 1a → 1b → 2a → … → 가타카나 1a → … 순서로.
     let steps: [TripStep]
-    /// 모든 세션을 1a → 1b → 1퀴즈 → 2a → … 순서로.
+    /// 모든 세션을 1a → 1b → 1퀴즈 → 2a → … 순서로(히라가나 다음 가타카나).
     let sessions: [TripSession]
+    /// 장면 데이터가 있는 문자. 순서대로.
+    let scripts: [KanaScript]
+    private let titles: [KanaScript: String]
+    /// 기본 글자(히라가나 46 + 가타카나 46)와 획. ー·ッ 같은 기호는 넣지 않는다(퀴즈의 바꿔 넣기 대상이 아니다).
     private let kanaByChar: [String: Kana]
     /// 글자 → 그 글자를 새로 배우는 단계.
     private let stepByKana: [String: TripStep]
-    /// 헷갈리는 글자 쌍 (quiz-rules.md 4.1). 글자 → 짝 글자들. 양방향.
+    /// 헷갈리는 글자 쌍 (quiz-rules.md 4.1, katakana-allocation.md 7.1). 글자 → 짝 글자들. 양방향.
     private let confusable: [String: Set<String>]
     /// 쌍마다 기리가 짚는 말 (giri-lines.md 6.2). 키는 파일 순서대로 붙인 두 글자.
     private let pairLines: [String: String]
-    /// 읽기 규칙 카드. 단계 순서(1a → 8b), 같은 단계 안에서는 `order` 순서.
+    /// 읽기 규칙 카드. 단계 순서(히라가나 → 가타카나), 같은 단계 안에서는 `order` 순서.
     let ruleCards: [RuleCard]
-    /// 히라가나 파생 글자 표 (quiz-rules.md 14.2).
+    /// 파생 글자 표 (quiz-rules.md 14.2). 두 문자를 합친 것. 키가 겹치지 않는다.
     let derivedKana: [String: DerivedKana]
+    private let derivedByScript: [KanaScript: [String: DerivedKana]]
 
     private struct PairsFile: Decodable {
         let hiragana: [[String]]
+        let katakana: [[String]]?
         let giri: [String: String]?
     }
 
@@ -142,29 +212,41 @@ final class ContentLibrary {
     }
 
     private init() {
-        let all = KanaStrokeStore.loadHiragana()
+        let all = KanaStrokeStore.loadHiragana() + KanaStrokeStore.loadKatakana()
         kanaByChar = Dictionary(all.map { ($0.char, $0) }, uniquingKeysWith: { first, _ in first })
 
-        if let url = Bundle.main.url(forResource: "hiragana_scenes", withExtension: "json"),
-           let data = try? Data(contentsOf: url),
-           let file = try? JSONDecoder().decode(File.self, from: data) {
-            sectionTitle = file.title
-            var scenes = file.scenes.sorted { $0.order < $1.order }
-            var global = 0
-            for s in scenes.indices {
-                for i in scenes[s].steps.indices {
-                    scenes[s].steps[i].sceneID = scenes[s].id
-                    scenes[s].steps[i].index = i
-                    scenes[s].steps[i].globalIndex = global
+        var scenes: [TripScene] = []
+        var titles: [KanaScript: String] = [:]
+        var scripts: [KanaScript] = []
+        var global = 0
+        for script in KanaScript.allCases {
+            guard let url = Bundle.main.url(forResource: script.scenesResource, withExtension: "json") else {
+                // 가타카나 데이터가 없는 빌드도 히라가나만으로 돈다.
+                assert(script != .hiragana, "hiragana_scenes.json이 없음")
+                continue
+            }
+            guard let data = try? Data(contentsOf: url), let file = try? JSONDecoder().decode(File.self, from: data) else {
+                assertionFailure("\(script.scenesResource).json을 읽지 못함")
+                continue
+            }
+            titles[script] = file.title
+            scripts.append(script)
+            var part = file.scenes.sorted { $0.order < $1.order }
+            for s in part.indices {
+                part[s].script = script
+                for i in part[s].steps.indices {
+                    part[s].steps[i].sceneID = part[s].id
+                    part[s].steps[i].script = script
+                    part[s].steps[i].index = i
+                    part[s].steps[i].globalIndex = global
                     global += 1
                 }
             }
-            self.scenes = scenes
-        } else {
-            assertionFailure("hiragana_scenes.json을 읽지 못함")
-            sectionTitle = ""
-            scenes = []
+            scenes += part
         }
+        self.scenes = scenes
+        self.titles = titles
+        self.scripts = scripts
         steps = scenes.flatMap(\.steps)
         var sessions: [TripSession] = []
         for scene in scenes {
@@ -184,7 +266,10 @@ final class ContentLibrary {
         let stepIndex = Dictionary(steps.map { ($0.id, $0.globalIndex) }, uniquingKeysWith: { first, _ in first })
         let cards = ReadingRules.loadCards().filter { stepIndex[$0.stepID] != nil }
         ruleCards = cards.sorted { (stepIndex[$0.stepID]!, $0.order) < (stepIndex[$1.stepID]!, $1.order) }
-        derivedKana = ReadingRules.loadDerived()
+        derivedByScript = ReadingRules.loadDerivedTables()
+        derivedKana = derivedByScript.values.reduce(into: [:]) { merged, table in
+            merged.merge(table) { first, _ in first }
+        }
         assert(!derivedKana.isEmpty, "derived_kana.json을 읽지 못함")
 
         var pairs: [String: Set<String>] = [:]
@@ -192,7 +277,7 @@ final class ContentLibrary {
         if let url = Bundle.main.url(forResource: "confusable_pairs", withExtension: "json"),
            let data = try? Data(contentsOf: url),
            let file = try? JSONDecoder().decode(PairsFile.self, from: data) {
-            for pair in file.hiragana where pair.count == 2 {
+            for pair in file.hiragana + (file.katakana ?? []) where pair.count == 2 {
                 pairs[pair[0], default: []].insert(pair[1])
                 pairs[pair[1], default: []].insert(pair[0])
             }
@@ -214,6 +299,35 @@ final class ContentLibrary {
         confusable[char] ?? []
     }
 
+    // MARK: - 문자
+
+    /// 지역 이름("히라가나", "가타카나").
+    func title(of script: KanaScript) -> String {
+        titles[script] ?? ""
+    }
+
+    func scenes(_ script: KanaScript) -> [TripScene] {
+        scenes.filter { $0.script == script }
+    }
+
+    func steps(_ script: KanaScript) -> [TripStep] {
+        steps.filter { $0.script == script }
+    }
+
+    func sessions(_ script: KanaScript) -> [TripSession] {
+        let ids = Set(scenes(script).map(\.id))
+        return sessions.filter { ids.contains($0.sceneID) }
+    }
+
+    func ruleCards(_ script: KanaScript) -> [RuleCard] {
+        ruleCards.filter { $0.script == script.rawValue }
+    }
+
+    /// 문자 하나의 파생 글자 표.
+    func derivedKana(_ script: KanaScript) -> [String: DerivedKana] {
+        derivedByScript[script] ?? [:]
+    }
+
     // MARK: - 장면과 단계 찾기
 
     func scene(id: String) -> TripScene? {
@@ -224,12 +338,15 @@ final class ContentLibrary {
         scene(id: step.sceneID)
     }
 
+    /// 다음에 열리는 장면. 히라가나 장면 8 다음은 가타카나 장면 1이다.
     func scene(after scene: TripScene) -> TripScene? {
-        scenes.first { $0.order == scene.order + 1 }
+        guard let index = scenes.firstIndex(where: { $0.id == scene.id }), index + 1 < scenes.count else { return nil }
+        return scenes[index + 1]
     }
 
+    /// 같은 문자의 앞 장면 (종합 퀴즈 2부의 "직전 장면"). 가타카나 장면 1의 앞은 없다.
     func scene(before scene: TripScene) -> TripScene? {
-        scenes.first { $0.order == scene.order - 1 }
+        scenes.first { $0.script == scene.script && $0.order == scene.order - 1 }
     }
 
     func step(id: String) -> TripStep? {
@@ -282,9 +399,9 @@ final class ContentLibrary {
         step.kana.compactMap { kanaByChar[$0] }
     }
 
-    /// 이 단계보다 앞 단계들(앞 장면 전부 + 같은 장면의 앞 단계)의 새 글자.
+    /// 이 단계보다 앞 단계들(같은 문자의 앞 장면 전부 + 같은 장면의 앞 단계)의 새 글자.
     func kana(before step: TripStep) -> Set<String> {
-        Set(steps.filter { $0.globalIndex < step.globalIndex }.flatMap(\.kana))
+        Set(steps.filter { $0.script == step.script && $0.globalIndex < step.globalIndex }.flatMap(\.kana))
     }
 
     /// 이 단계까지의 글자: 앞 단계들의 새 글자 + 이 단계의 새 글자 (scene-flow.md 4.4).
@@ -293,9 +410,9 @@ final class ContentLibrary {
         kana(before: step).union(step.kana)
     }
 
-    /// 이 장면보다 앞 장면들의 새 글자.
+    /// 같은 문자에서 이 장면보다 앞 장면들의 새 글자.
     func kana(before scene: TripScene) -> Set<String> {
-        Set(scenes.filter { $0.order < scene.order }.flatMap(\.kana))
+        Set(scenes.filter { $0.script == scene.script && $0.order < scene.order }.flatMap(\.kana))
     }
 
     // MARK: - 읽기 규칙 카드 (quiz-rules.md 12번)
@@ -310,14 +427,15 @@ final class ContentLibrary {
         step(id: card.stepID)
     }
 
-    /// 이 단계까지(이 단계 포함)의 카드.
+    /// 같은 문자에서 이 단계까지(이 단계 포함)의 카드.
     func ruleCards(through step: TripStep) -> [RuleCard] {
-        ruleCards.filter { (self.step(of: $0)?.globalIndex ?? .max) <= step.globalIndex }
+        ruleCards(step.script).filter { (self.step(of: $0)?.globalIndex ?? .max) <= step.globalIndex }
     }
 
-    /// 기본 글자와 카드들로 읽히는 칸 (12.4).
+    /// 기본 글자와 카드들로 읽히는 칸 (12.4). 카드의 문자 표로 센다(문자별로 따로).
     func readable(basic: Set<String>, cards: [RuleCard]) -> Set<String> {
-        ReadingRules.readable(basic: basic, rules: Set(cards.map(\.rule)), derived: derivedKana)
+        guard let script = cards.first.flatMap({ KanaScript(rawValue: $0.script) }) else { return basic }
+        return ReadingRules.readable(basic: basic, rules: Set(cards.map(\.rule)), derived: derivedKana(script))
     }
 
     /// 이 단계를 끝냈을 때 읽히는 칸: 이 단계까지의 글자 + 이 단계까지의 카드로 읽히는 파생 글자.
@@ -328,7 +446,7 @@ final class ContentLibrary {
 
     /// 이 단계를 시작할 때 읽히는 칸: 앞 단계들의 글자와 카드.
     func readableKana(before step: TripStep) -> Set<String> {
-        readable(basic: kana(before: step), cards: ruleCards.filter { (self.step(of: $0)?.globalIndex ?? .max) < step.globalIndex })
+        readable(basic: kana(before: step), cards: ruleCards(step.script).filter { (self.step(of: $0)?.globalIndex ?? .max) < step.globalIndex })
     }
 
     /// 장면을 끝냈을 때 읽히는 칸 (종합 퀴즈의 L에 규칙 글자를 더한 것, 12.4).

@@ -38,15 +38,47 @@ struct VoiceIndex: Decodable {
         return try? JSONDecoder().decode(VoiceIndex.self, from: data)
     }
 
+    /// 가타카나 글자는 같은 소리의 히라가나 파일을 같이 쓴다(ア → あ, ヲ → を. quiz-rules.md 13.7, 14.5).
     func fileName(for text: String, as kind: SpeechKind) -> String? {
         switch kind {
-        case .kana: kana[text]
+        case .kana: kana[text] ?? Self.hiraganaForm(of: text).flatMap { kana[$0] }
         case .word: word[text]
         }
     }
 
+    /// 소리가 없는 글자: っ·ッ, 장음 ー (rule-cards.md 2.3).
     func isSilent(_ text: String, as kind: SpeechKind) -> Bool {
-        kind == .kana && silentKana.contains(text)
+        guard kind == .kana else { return false }
+        return text == Self.longMark || silentKana.contains(text) || Self.hiraganaForm(of: text).map(silentKana.contains) == true
+    }
+
+    /// 단어 소리 파일이 있는지. 가타카나 단어는 아직 파일이 없어 소리 버튼을 숨긴다(내장 음성으로 읽지 않는다).
+    func hasWordSound(_ text: String) -> Bool {
+        word[text] != nil
+    }
+
+    /// 화면이 단어 소리 버튼을 둘지. 소리 목록을 읽지 못하면 예전처럼 둔다(내장 음성).
+    static func wordSoundAvailable(_ text: String) -> Bool {
+        bundled?.hasWordSound(text) ?? true
+    }
+
+    static let longMark = "ー"
+
+    /// 가타카나를 같은 소리의 히라가나로 바꾼다(ァ~ヶ → ぁ~ゖ). 가타카나가 없거나 바꿀 수 없는 글자(ー)가 있으면 nil.
+    static func hiraganaForm(of text: String) -> String? {
+        var scalars = String.UnicodeScalarView()
+        var changed = false
+        for scalar in text.unicodeScalars {
+            if (0x30A1...0x30F6).contains(scalar.value), let hira = Unicode.Scalar(scalar.value - 0x60) {
+                scalars.append(hira)
+                changed = true
+            } else if (0x3041...0x3096).contains(scalar.value) {
+                scalars.append(scalar)
+            } else {
+                return nil
+            }
+        }
+        return changed ? String(scalars) : nil
     }
 
     /// 번들 안 파일 위치. Xcode가 폴더를 풀어 넣는 경우와 폴더째 넣는 경우를 모두 찾는다.

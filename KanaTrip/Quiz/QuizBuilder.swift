@@ -52,7 +52,7 @@ struct QuizBuilder {
         }
         let words = selectedWords().map { word in
             QuizItem(id: newID(), kind: .wordReading, kana: nil, word: word.text,
-                     answer: word.units.map(\.romaji).joined(), wrongs: wordWrongs(for: word, using: &rng), isReview: false)
+                     answer: word.spelledReading, wrongs: wordWrongs(for: word, using: &rng), isReview: false)
         }
         let third = Self.interleave(newKana.shuffled(using: &rng), review.shuffled(using: &rng))
         let writing = third.map { char in
@@ -89,11 +89,16 @@ struct QuizBuilder {
 
     // MARK: - 2부 단어 (3.3, 3.4)
 
-    /// 자격 있는 단어: 모든 칸이 L(규칙 글자 포함, 12.6 E1)로 읽히고, 두 칸 이상, 칸 로마자를 이으면 읽기와 같다.
+    /// 단어 문항에 낼 수 있는 칸 수의 상한 (quiz-rules.md 12.6 E4).
+    static let maxWordUnits = 6
+
+    /// 자격 있는 단어: 모든 칸이 L(규칙 글자 포함, 12.6 E1)로 읽히고, 두 칸 이상 여섯 칸 이하(E2, E4),
+    /// 칸 로마자를 이으면 읽기와 같다(E3. ー 칸은 앞 모음을 장음 기호로 바꿔 잇는다).
+    /// E3의 "띄어쓰기를 지우고 비교"는 넣지 않았다. 넣으면 히라가나 きっぷうりば가 새로 자격을 얻어 지금 퀴즈가 바뀐다.
     static func isEligible(_ word: TripWord, readable: Set<String>) -> Bool {
-        word.units.count >= 2
+        (2...maxWordUnits).contains(word.units.count)
             && word.units.allSatisfy { !$0.isKanji && readable.contains($0.kana) }
-            && word.units.map(\.romaji).joined() == word.reading
+            && word.spelledReading == word.reading
     }
 
     /// 2부의 단어. (1) 이 장면 → (2) 직전 장면 → (3) 지난 장면 순서.
@@ -157,7 +162,7 @@ struct QuizBuilder {
 
     /// (3) 지난 장면 단어 1개 (장면 5부터). 후보는 장면 1 ~ k−2.
     private func olderSceneWord() -> TripWord? {
-        let older = library.scenes.filter { $0.order <= scene.order - 2 }
+        let older = library.scenes(scene.script).filter { $0.order <= scene.order - 2 }
         var candidates: [(word: TripWord, keys: [Int])] = []
         for other in older {
             let usedThere = Set(Self.thisSceneWords(other, library: library).map(\.text))
@@ -210,10 +215,14 @@ struct QuizBuilder {
         return first + second + rest
     }
 
+    /// ん·ン은 바꿔 넣지 않고, 그 뒤 칸에는 모음·や행을 넣지 않는다(n'a처럼 읽기가 갈린다).
+    private static let moraicN: Set<String> = ["ん", "ン"]
+    private static let vowelOrGlide: Set<String> = Set("あいうえおやゆよアイウエオヤユヨ".map(String.init))
+
     /// (라)의 오답 3개. 칸 하나만 다른 글자로 바꾼 로마자이고, 어느 칸을 바꿨는지 함께 둔다.
     func wordWrongs<R: RandomNumberGenerator>(for word: TripWord, using rng: inout R) -> [QuizItem.Wrong] {
         let units = word.units
-        let answer = units.map(\.romaji).joined()
+        let answer = word.spelledReading
         let order = changeOrder(for: word)
         guard !order.isEmpty else { return [] }
         var result: [QuizItem.Wrong] = []
@@ -225,19 +234,19 @@ struct QuizBuilder {
             slot += 1
             attempts += 1
             let original = units[position].kana
-            let afterN = position > 0 && units[position - 1].kana == "ん"
+            let afterN = position > 0 && Self.moraicN.contains(units[position - 1].kana)
             let tiers = [partners(of: original), quizKana, learned].map {
                 Array($0.subtracting([original])).sorted().shuffled(using: &rng)
             }
             for candidate in tiers.joined() {
-                guard candidate != "ん",
-                      !(afterN && "あいうえおやゆよ".contains(candidate)),
+                guard !Self.moraicN.contains(candidate),
+                      !(afterN && Self.vowelOrGlide.contains(candidate)),
                       romaji(candidate) != units[position].romaji,
                       !(usedAt[position]?.contains(candidate) ?? false)
                 else { continue }
                 var parts = units.map(\.romaji)
                 parts[position] = romaji(candidate)
-                let made = parts.joined()
+                let made = TripWord.spell(units, romaji: parts)
                 guard made != answer, !result.contains(where: { $0.romaji == made }) else { continue }
                 usedAt[position, default: []].insert(candidate)
                 result.append(QuizItem.Wrong(romaji: made, changedIndex: position, original: original, replacement: candidate))

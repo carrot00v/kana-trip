@@ -63,9 +63,11 @@ struct MapDisplay: Equatable {
     }
 }
 
-/// 지도 한 지역의 길 순서. map.json에서 만든다.
+/// 지도 길 순서. map.json의 지역들(히라가나 → 가타카나)을 아래에서 위로 이어 한 길로 본다 (home-map.md 12.1).
 struct MapRoute {
-    let region: MapRegion
+    let regions: [MapRegion]
+    /// 모든 지역의 구간을 아래(출발)에서 위(마지막 지역 끝) 순서로 이은 것.
+    let sections: [MapSection]
     /// 세션 칸을 구간 순서 → 구간 안 배열 순서로 이은 것.
     let sessionNodes: [MapNode]
     private let sessionOrdinal: [String: Int]
@@ -74,18 +76,27 @@ struct MapRoute {
     /// 띠 id → 그 장면 a 칸의 순서.
     private let firstOrdinalOfBand: [String: Int]
     private let lastOrdinalOfBand: [String: Int]
-    /// 지역 끝 표지 id.
+    /// 마지막 지역 끝 표지 id. 모든 세션을 끝내면 기리가 선다.
     let gateID: String?
+    /// 지역 사이 경계 표지(히라가나 끝 = 가타카나 출발) → 그 표지 바로 다음 세션 칸의 순서.
+    private let boundaryNext: [String: Int]
+    /// 경계 표지 바로 앞 세션 칸의 순서 → 표지 id. 지역을 넘는 깡충이 표지를 거친다 (12.4).
+    private let boundaryAfter: [Int: String]
 
     init(region: MapRegion) {
-        self.region = region
+        self.init(regions: [region])
+    }
+
+    init(regions: [MapRegion]) {
+        self.regions = regions
+        sections = regions.flatMap(\.sections)
         var sessions: [MapNode] = []
         var ordinal: [String: Int] = [:]
         var band: [String: String] = [:]
         var first: [String: Int] = [:]
         var last: [String: Int] = [:]
-        var gate: String?
-        for section in region.sections {
+        var gates: [(id: String, next: Int)] = []
+        for section in sections {
             let bandID = section.nodes.first { $0.kind == .band }?.id
             for node in section.nodes {
                 if node.isSession {
@@ -97,7 +108,7 @@ struct MapRoute {
                     }
                     sessions.append(node)
                 }
-                if node.kind == .gate { gate = node.id }
+                if node.kind == .gate { gates.append((node.id, sessions.count)) }
             }
         }
         sessionNodes = sessions
@@ -105,17 +116,25 @@ struct MapRoute {
         bandOfSession = band
         firstOrdinalOfBand = first
         lastOrdinalOfBand = last
-        gateID = gate
+        gateID = gates.last?.id
+        let boundaries = gates.dropLast().filter { $0.next < sessions.count }
+        boundaryNext = Dictionary(boundaries.map { ($0.id, $0.next) }, uniquingKeysWith: { first, _ in first })
+        boundaryAfter = Dictionary(boundaries.map { ($0.next - 1, $0.id) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// 세션 칸 수. 지역 끝 표지의 순서이기도 하다.
     var count: Int { sessionNodes.count }
 
-    /// 세션 칸 또는 지역 끝 표지의 순서.
+    /// 세션 칸 또는 지역 끝 표지의 순서. 경계 표지는 바로 다음 칸의 순서로 본다(앞 칸은 모두 끝냈다).
     func ordinal(of nodeID: String) -> Int? {
         if let i = sessionOrdinal[nodeID] { return i }
         if nodeID == gateID { return count }
-        return nil
+        return boundaryNext[nodeID]
+    }
+
+    /// 지역 사이 경계 표지인지.
+    func isBoundary(_ nodeID: String) -> Bool {
+        boundaryNext[nodeID] != nil
     }
 
     /// 순서에 있는 칸 id. 세션 수면 지역 끝 표지.
@@ -158,9 +177,14 @@ struct MapRoute {
 
     /// 보여 준 칸에서 지금 칸까지의 깡충 (4.1, 4.3, R2.4).
     /// 장면을 넘을 때(종합 퀴즈 → 다음 장면 a 칸, 마지막 퀴즈 → 지역 끝 표지)는 끝낸 장면의 띠를 거쳐 두 번 뛴다.
+    /// 지역을 넘을 때(히라가나 마지막 퀴즈 → 가타카나 첫 a 칸)는 띠 → 경계 표지 → a 칸으로 세 번 뛴다 (12.4).
+    /// 경계 표지에 서 있던 기리(가타카나가 준비 중이던 때 본 칸)는 다음 a 칸으로 한 번만 뛴다.
     func transition(from shownID: String?, to currentID: String, maxChain: Int) -> MapTransition {
         guard let to = ordinal(of: currentID) else { return .jump }
         guard let shownID, let from = ordinal(of: shownID) else { return .jump }
+        if isBoundary(shownID), !isBoundary(currentID) {
+            return to == from ? .hops([MapHop(to: .node(currentID), kind: .scene)]) : .jump
+        }
         let distance = to - from
         if distance == 0 { return .none }
         guard (1...maxChain).contains(distance) else { return .jump }
@@ -170,6 +194,9 @@ struct MapRoute {
             guard let nextID = nodeID(at: next), let fromID = nodeID(at: i) else { return .jump }
             if let doneBand = bandOfSession[fromID], doneBand != bandOfSession[nextID] {
                 hops.append(MapHop(to: .front(doneBand), kind: .scene))
+                if let boundary = boundaryAfter[i] {
+                    hops.append(MapHop(to: .node(boundary), kind: .scene))
+                }
                 hops.append(MapHop(to: .node(nextID), kind: .scene))
             } else {
                 hops.append(MapHop(to: .node(nextID), kind: .step))

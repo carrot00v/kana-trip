@@ -26,7 +26,9 @@ extension ProgressStore {
         if isInProgress(session) { return .resume(scene: scene.name, session: L.sessionName(session)) }
         guard let step = session.step else { return .quiz(scene: scene.name) }
         if step.index > 0 { return .stepB(scene: scene.name, step: step.name) }
-        if scene.order == library.scenes.first?.order { return .first(scene: scene.name) }
+        if scene.id == library.scenes.first?.id { return .first(scene: scene.name) }
+        // 가타카나 첫 장면 단계 a 처음: "가타카나 여행을 시작해요" (home-map.md 12.4).
+        if scene.script == .katakana, scene.order == 1 { return .katakanaStart(scene: scene.name) }
         return .newScene(scene: scene.name, step: step.name)
     }
 

@@ -123,9 +123,10 @@ final class ProgressStore {
     ) {
         self.storage = storage
         self.library = library
-        let catalog = rewardCatalog ?? .bundled(hiraganaScenes: library.scenes.map { scene in
-            (scene.id, library.sessions(in: scene).map(\.id))
-        })
+        let sceneSessions = { (script: KanaScript) in
+            library.scenes(script).map { scene in (sceneID: scene.id, sessionIDs: library.sessions(in: scene).map(\.id)) }
+        }
+        let catalog = rewardCatalog ?? .bundled(hiraganaScenes: sceneSessions(.hiragana), katakanaScenes: sceneSessions(.katakana))
         self.rewardCatalog = catalog
         let loaded = storage.load()
         var state = Self.migrated(loaded)
@@ -221,10 +222,9 @@ final class ProgressStore {
                 learned.formUnion(p.learnedChars)
             }
         }
-        // 규칙 글자: 이 장면까지의 카드 가운데 본 카드와 바탕 글자로 읽히는 칸 (quiz-rules.md 12.4).
-        let cards = library.ruleCards.filter { card in
-            library.step(of: card).map { $0.globalIndex <= (scene.steps.last?.globalIndex ?? -1) } == true && hasSeen(card)
-        }
+        // 규칙 글자: 같은 문자에서 이 장면까지의 카드 가운데 본 카드와 바탕 글자로 읽히는 칸 (quiz-rules.md 12.4).
+        guard let last = scene.steps.last else { return learned }
+        let cards = library.ruleCards(through: last).filter(hasSeen)
         return library.readable(basic: learned, cards: cards)
     }
 
@@ -251,8 +251,10 @@ final class ProgressStore {
     }
 
     /// 종합 퀴즈에 섞을 복습 글자(R): 복습 대기 목록에서 앞 장면에서 들어온 글자를 오래 기다린 순서로 최대 3자 (quiz-rules.md 5.4).
+    /// 대기 목록은 하나의 사전이지만 문자별로 따로 본다(quiz-rules.md 5.4): 이 장면 문자의 글자만 고른다.
     func reviewKana(for scene: TripScene) -> [String] {
-        ReviewQueue.pick(from: state.reviewQueue, sceneOrder: scene.order, learnOrder: library.learnOrder(of:))
+        let sameScript = state.reviewQueue.filter { KanaScript.of($0.key) == scene.script }
+        return ReviewQueue.pick(from: sameScript, sceneOrder: scene.order, learnOrder: library.learnOrder(of:))
     }
 
     /// 장면 진입의 퀴즈 행에 쓰는 문항 정보: 단어 문항 수와 복습 글자 수. 통과한 퀴즈는 다시 할 때처럼 복습 없이 센다.

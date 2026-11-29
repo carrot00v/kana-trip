@@ -197,7 +197,7 @@ private struct WordProblem: View {
                 .opacity(answered ? 1 : 0)
                 .accessibilityHidden(!answered)
         }
-        .speaks(word: word.text, enabled: answered && store.soundOn)
+        .speaks(word: word.text, enabled: answered && store.soundOn && VoiceIndex.wordSoundAvailable(word.text))
     }
 }
 

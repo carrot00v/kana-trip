@@ -15,13 +15,13 @@ struct RuleCardTests {
 
     private func step(_ id: String) -> TripStep { library.step(id: id)! }
     private func session(_ id: String) -> TripSession { library.session(id: id)! }
-    private func card(_ id: String) -> RuleCard { library.ruleCards.first { $0.id == id }! }
+    private func card(_ id: String) -> RuleCard { library.ruleCards(.hiragana).first { $0.id == id }! }
 
     /// `sessionID` 앞의 세션을 모두 끝낸 진도.
     private func store(before sessionID: String, storage: RuleCardStorage = RuleCardStorage()) -> ProgressStore {
         let store = ProgressStore(storage: storage, library: library)
         let target = session(sessionID)
-        for s in library.sessions where s.globalIndex < target.globalIndex {
+        for s in library.sessions(.hiragana) where s.globalIndex < target.globalIndex {
             _ = SessionRun(session: s, store: store, library: library).complete()
         }
         return store
@@ -30,18 +30,18 @@ struct RuleCardTests {
     // MARK: 카드 자리 (hiragana-allocation.md 11.1)
 
     @Test func cardPlacement() {
-        #expect(library.ruleCards.map(\.id) == ["hira-dakuten", "hira-sokuon", "hira-handakuten"])
-        #expect(library.ruleCards.map(\.stepID) == ["soba-a", "station-a", "station-a"])
-        #expect(library.ruleCards.map(\.rule) == [.dakuten, .sokuon, .handakuten])
+        #expect(library.ruleCards(.hiragana).map(\.id) == ["hira-dakuten", "hira-sokuon", "hira-handakuten"])
+        #expect(library.ruleCards(.hiragana).map(\.stepID) == ["soba-a", "station-a", "station-a"])
+        #expect(library.ruleCards(.hiragana).map(\.rule) == [.dakuten, .sokuon, .handakuten])
         // 한 단계에 카드 둘이면 っ → ゜ (quiz-rules.md 12.2).
         #expect(library.ruleCards(in: step("station-a")).map(\.mark) == ["っ", "゜"])
         // 요음 카드는 まんじゅう의 그림·소리가 준비될 때까지 장면에 넣지 않는다.
         #expect(library.ruleCards(in: step("ryokan-b")).isEmpty)
-        #expect(!library.ruleCards.contains { $0.rule == .yoon })
+        #expect(!library.ruleCards(.hiragana).contains { $0.rule == .yoon })
     }
 
     @Test func cardDataIsConsistent() {
-        for card in library.ruleCards {
+        for card in library.ruleCards(.hiragana) {
             let step = step(card.stepID)
             // 예 단어는 그 단계 단어다 (12.1).
             for word in card.examples.compactMap(\.word) {
@@ -60,7 +60,7 @@ struct RuleCardTests {
     // MARK: 파생 글자 표 (quiz-rules.md 14.2)
 
     @Test func derivedTable() {
-        let table = library.derivedKana
+        let table = library.derivedKana(.hiragana)
         #expect(table.count { $0.value.rule == .dakuten } == 20)
         #expect(table.count { $0.value.rule == .handakuten } == 5)
         #expect(table.count { $0.value.rule == .yoon } == 33)
@@ -101,7 +101,7 @@ struct RuleCardTests {
 
     /// 요음 카드는 데이터 구조만 지원한다: 규칙(゛, 요음)과 바탕(し)이 있어야 じゅ가 읽힌다.
     @Test func yoonReadableThroughDerivedBase() throws {
-        let table = library.derivedKana
+        let table = library.derivedKana(.hiragana)
         let basic: Set<String> = ["ま", "ん", "し", "う"]
         #expect(ReadingRules.readable(basic: basic, rules: [.dakuten, .yoon], derived: table).contains("じゅ"))
         #expect(ReadingRules.readable(basic: basic, rules: [.dakuten, .yoon], derived: table).contains("しゃ"))
@@ -125,7 +125,7 @@ struct RuleCardTests {
     @Test func rubyCountMatchesAllocationTable() {
         var before = 0, after = 0, readableBefore = 0, readableAfter = 0
         var perWord: [String: Int] = [:]
-        for step in library.steps {
+        for step in library.steps(.hiragana) {
             let basic = library.kana(through: step)
             let readable = library.readableKana(through: step)
             for word in step.words {
@@ -138,7 +138,7 @@ struct RuleCardTests {
                 if a == 0 { readableAfter += 1 }
             }
         }
-        #expect(library.steps.flatMap(\.words).count == 60)
+        #expect(library.steps(.hiragana).flatMap(\.words).count == 60)
         #expect(before == 39)
         #expect(after == 28)
         #expect(readableBefore == 35)
@@ -222,7 +222,7 @@ struct RuleCardTests {
     @Test func pendingCardForLegacyProgress() throws {
         // soba-a까지 끝냈지만 본 카드가 없는 진도(버전 5, seenRuleCards 없음).
         var legacy = ProgressState()
-        for s in library.sessions where s.globalIndex <= session("soba-a").globalIndex {
+        for s in library.sessions(.hiragana) where s.globalIndex <= session("soba-a").globalIndex {
             var p = SessionProgress()
             p.completed = true
             legacy.sessions[s.id] = p
@@ -264,7 +264,7 @@ struct RuleCardTests {
 
     @Test func pendingCardBeforeQuiz() {
         var legacy = ProgressState()
-        for s in library.sessions where s.globalIndex < session("soba-quiz").globalIndex {
+        for s in library.sessions(.hiragana) where s.globalIndex < session("soba-quiz").globalIndex {
             var p = SessionProgress()
             p.completed = true
             legacy.sessions[s.id] = p
@@ -289,14 +289,14 @@ struct RuleCardTests {
         let dakuten = card("hira-dakuten")
         let readable = library.readableKana(through: step("soba-a"))
         // 예의 결과 글자(ど が じ)가 먼저, 나머지는 오십음 순. ぢ·づ는 빼고 5칸까지.
-        #expect(RuleExampleCard.nowReadable(card: dakuten, readable: readable, derived: library.derivedKana)
+        #expect(RuleExampleCard.nowReadable(card: dakuten, readable: readable, derived: library.derivedKana(.hiragana))
             == ["ど", "が", "じ", "ご", "ず"])
         #expect(RuleExampleCard.words(card: dakuten, library: library, hasGlyphRow: true).map(\.text) == ["うどん"])
 
         let sokuon = card("hira-sokuon")
         let station = library.readableKana(through: step("station-a"))
-        #expect(RuleExampleCard.nowReadable(card: sokuon, readable: station, derived: library.derivedKana).isEmpty)
+        #expect(RuleExampleCard.nowReadable(card: sokuon, readable: station, derived: library.derivedKana(.hiragana)).isEmpty)
         let handakuten = card("hira-handakuten")
-        #expect(RuleExampleCard.nowReadable(card: handakuten, readable: station, derived: library.derivedKana) == ["ぴ"])
+        #expect(RuleExampleCard.nowReadable(card: handakuten, readable: station, derived: library.derivedKana(.hiragana)) == ["ぴ"])
     }
 }

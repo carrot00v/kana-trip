@@ -103,6 +103,7 @@ enum ReadingRules {
 
     struct DerivedFile: Decodable {
         let hiragana: [String: DerivedKana]
+        let katakana: [String: DerivedKana]?
     }
 
     static func loadCards(from bundle: Bundle = .main) -> [RuleCard] {
@@ -113,11 +114,19 @@ enum ReadingRules {
         return file.cards
     }
 
+    /// 히라가나 파생 글자 표.
     static func loadDerived(from bundle: Bundle = .main) -> [String: DerivedKana] {
+        loadDerivedTables(from: bundle)[.hiragana] ?? [:]
+    }
+
+    /// 문자별 파생 글자 표.
+    static func loadDerivedTables(from bundle: Bundle = .main) -> [KanaScript: [String: DerivedKana]] {
         guard let url = bundle.url(forResource: "derived_kana", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(DerivedFile.self, from: data)
         else { return [:] }
-        return file.hiragana
+        var tables: [KanaScript: [String: DerivedKana]] = [.hiragana: file.hiragana]
+        if let katakana = file.katakana { tables[.katakana] = katakana }
+        return tables
     }
 }

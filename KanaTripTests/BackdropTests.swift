@@ -64,8 +64,8 @@ struct BackdropCatalogTests {
         let url = try #require(appBundle.url(forResource: "backdrops", withExtension: "json"))
         let root = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         let list = try #require(root["backdrops"] as? [[String: Any]])
-        #expect(list.compactMap { $0["id"] as? String } == ContentLibrary.shared.scenes.map(\.id))
-        #expect(list.compactMap { $0["sceneID"] as? String } == ContentLibrary.shared.scenes.map(\.id))
+        #expect(list.compactMap { $0["id"] as? String } == ContentLibrary.shared.scenes(.hiragana).map(\.id))
+        #expect(list.compactMap { $0["sceneID"] as? String } == ContentLibrary.shared.scenes(.hiragana).map(\.id))
         let catalog = BackdropCatalog.bundled(bundle: appBundle)
         // 그림이 들어간 풍경 (home-backdrop.md 구현 메모). 료칸은 2차(305~308)에도 통과가 없어 아직 고른 그림이 없다.
         // 돈카츠집 309(3차)는 "돈카츠집으로 읽히지 않음"(B11)으로 사용자가 반려해 뺐고,

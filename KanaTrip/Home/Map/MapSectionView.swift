@@ -29,6 +29,8 @@ struct MapSectionView: View {
     let metrics: MapMetrics
     let node: (MapNode) -> MapNodeInfo
     let band: (MapNode) -> MapBandInfo
+    /// 출발·끝 표지의 글자와 VoiceOver 레이블.
+    let marker: (MapNode) -> (text: String, label: String)
     let showsStickers: Bool
     let onTapNode: (MapNode) -> Void
     let onTapBand: (MapNode) -> Void
@@ -144,8 +146,7 @@ struct MapSectionView: View {
 
     /// 출발·끝 표지: 글자만 (R2.3).
     private func markerName(_ node: MapNode) -> some View {
-        let isStart = node.kind == .start
-        let text = isStart ? L.regionStart(ContentLibrary.shared.sectionTitle) : L.katakanaComingSoon
+        let (text, label) = marker(node)
         return Text(text)
             .font(.footnote.weight(.bold))
             .foregroundStyle(MapPalette.quietInk)
@@ -155,7 +156,7 @@ struct MapSectionView: View {
             .mapHalo()
             .position(point(node.x, node.y))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(isStart ? L.regionStartLabel(ContentLibrary.shared.sectionTitle) : L.katakanaComingSoonLabel)
+            .accessibilityLabel(label)
     }
 
     // MARK: 스티커 (R2.3): 띠 오른쪽 끝의 정해진 두 칸
@@ -305,7 +306,8 @@ struct MapBandText: View {
 }
 
 /// 장면 띠 그림 72pt (R2.3). 지금 장면은 `Outline` 2pt, 잠김은 흑백.
-/// 그림 `map_building_{id}` → `SceneThumb-{id}` → 장면 아이콘 순으로 찾는다.
+/// 그림 `map_building_{id}` → `SceneThumb-{id}` → 대체 그림 `SceneThumb-placeholder`(여행 가방) → 장면 아이콘 순으로 찾는다
+/// (home-map.md 12.5: 그림이 아직 없는 가타카나 장면).
 struct MapBandArt: View {
     let sceneID: String
     let icon: String?
@@ -316,6 +318,7 @@ struct MapBandArt: View {
 
     private var image: UIImage? {
         UIImage(named: "map_building_\(sceneID)") ?? UIImage(named: "SceneThumb-\(sceneID)")
+            ?? UIImage(named: TripScene.placeholderThumbnailName)
     }
 
     var body: some View {

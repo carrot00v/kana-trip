@@ -229,7 +229,7 @@ struct QuizRulesTests {
 
     @Test func wordWrongsChangeExactlyOneUnitAndAvoidNAmbiguity() throws {
         var rng = SeededGenerator(seed: 5)
-        for id in library.scenes.map(\.id) {
+        for id in library.scenes(.hiragana).map(\.id) {
             let b = builder(id)
             for word in b.selectedWords() {
                 let wrongs = b.wordWrongs(for: word, using: &rng)
