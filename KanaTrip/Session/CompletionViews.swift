@@ -75,7 +75,7 @@ struct StepDoneView: View {
         if run.isReplay {
             completion = run.session.isQuiz ? .quizReplay : .stepReplay
         } else if let step = run.step, step.index == 0, let next = ContentLibrary.shared.step(after: step) {
-            completion = .stepA(step: step.name, next: next.name)
+            completion = .stepA(step: step.speechName, next: next.speechName)
         } else {
             completion = .stepB
         }
@@ -114,7 +114,7 @@ struct SceneDoneView: View {
         let backdrop = SkinStore.shared.backdrops.newlyUnlocked(bySceneCompletion: scene.id)
         // 살 수 있는 아이템이 있거나, 이번에 아이템을 받았거나, 홈 바탕이 열렸을 때만 "기리 꾸미기"를 둔다.
         let showsCustomize = store.canBuyAnyItem || !grant.grantedItemIDs.isEmpty || backdrop != nil
-        let giriLine = GiriSpeech.completion(.scene(scene: scene.name, hadWrong: !quizWrong.isEmpty, isLastScene: next == nil))
+        let giriLine = GiriSpeech.completion(.scene(scene: scene.speechName, hadWrong: !quizWrong.isEmpty, isLastScene: next == nil))
         CompletionLayout(giriLine: giriLine, level: .strong) {
             Text(L.sceneDone(scene.name)).font(.title2.bold())
             Text(L.sceneSummary(scene.kana.count, script: library.title(of: scene.script))).font(.body).foregroundStyle(Color.inkSecondary)

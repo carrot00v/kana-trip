@@ -61,8 +61,8 @@ struct KatakanaDataTests {
                 #expect(library.kana(unit.kana) != nil || library.derivedKana(.katakana)[unit.kana] != nil, "\(word.text) \(unit.kana)")
                 #expect(unit.isLong == (unit.kana == "ー"))
             }
-            // 그림·소리·기리 설명은 아직 없다.
-            #expect(word.art == nil && word.giri == nil)
+            // 그림·소리는 아직 없다. 기리 설명은 giri-lines.md 12.4에서 옮겼다.
+            #expect(word.art == nil && !(word.giri ?? "").isEmpty)
         }
         let toast = try? #require(words.first { $0.text == "トースト" })
         #expect(toast?.units.map(\.romaji) == ["to", "ō", "su", "to"])

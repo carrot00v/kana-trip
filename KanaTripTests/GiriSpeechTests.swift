@@ -58,8 +58,11 @@ struct GiriDataTests {
     }
 
     /// 쓰기 포인트는 44자 이하: 96pt 기리 옆 4줄 = 11자 × 4 (giri-companion.md 2.3, 2026-11-15에 48자에서 낮춤).
+    /// 히라가나와 가타카나(katakana-tips.md 2번) 모두.
     @Test func writingTipsFitFourLinesBesideGiri() {
-        let over = library.steps(.hiragana).flatMap(\.kana).compactMap { char -> String? in
+        let chars = library.steps.flatMap(\.kana)
+        #expect(chars.count == 92)
+        let over = chars.compactMap { char -> String? in
             guard let tip = library.kana(char)?.tip, tip.count > 44 else { return nil }
             return "\(char) \(tip.count)자"
         }
@@ -77,7 +80,8 @@ struct GiriDataTests {
         #expect(library.kana(forRomaji: "n") == "ん")
     }
 
-    /// 고정 대사(Strings.swift)를 실제 데이터로 채워 상한 안인지 센다 (giri-lines.md 맨 위 표).
+    /// 고정 대사(Strings.swift)를 실제 데이터로 채워 상한 안인지 센다 (giri-lines.md 맨 위 표, 12.3).
+    /// 히라가나·가타카나 16장면 모두. 장면·단계 이름은 대사용 이름(`speechName`, 12.1)으로 채운다.
     /// 자리별 상한은 모두 지킨다. 한 문장 22자는 designer 고정 대사 일부(하던 중, 장면 이름이 긴 경우)가 넘어
     /// 알려진 문제로 남겨 둔다. 문구를 고치면 이 표시가 실패로 바뀐다.
     @Test func fixedLinesFitLimits() {
@@ -92,39 +96,67 @@ struct GiriDataTests {
                 if n > 22 { longSentences.append("문장 \(n) \(part)") }
             }
         }
-        for scene in library.scenes(.hiragana) {
-            let a = scene.steps[0].name, b = scene.steps[1].name
-            check(L.giriHomeFirst(scene.name), 26)
-            check(L.giriHomeNewScene(scene: scene.name, step: a), 26)
-            check(L.giriHomeStepB(scene: scene.name, step: b), 26)
-            check(L.giriHomeQuiz(scene.name), 26)
+        #expect(library.scenes.count == 16)
+        for scene in library.scenes {
+            let name = scene.speechName
+            let a = scene.steps[0].speechName, b = scene.steps[1].speechName
+            check(L.giriHomeFirst(name), 26)
+            check(L.giriHomeNewScene(scene: name, step: a), 26)
+            check(L.giriHomeStepB(scene: name, step: b), 26)
+            check(L.giriHomeQuiz(name), 26)
             for session in [a, b, L.quizSessionName] {
-                check(L.giriHomeResume(scene: scene.name, session: session), 26)
+                check(L.giriHomeResume(scene: name, session: session), 26)
                 check(L.giriSceneResume(session), 26)
             }
-            check(L.giriSceneStepA(scene: scene.name, step: a), 26)
+            check(L.giriSceneStepA(scene: name, step: a), 26)
             check(L.giriSceneStepB(b), 26)
-            check(L.giriSceneDone(scene.name), 26)
+            check(L.giriSceneDone(name), 26)
             check(L.giriReread(a), 28)
-            check(L.giriQuizIntro(scene.name), 36)
+            check(L.giriQuizIntro(name), 36)
             check(L.giriDoneStepA(step: a, next: b), 30)
-            check(L.giriDoneScene(scene.name), 30)
+            check(L.giriDoneScene(name), 30)
         }
         for text in [L.giriSceneQuiz, L.giriComingSoon, L.giriAllDone] { check(text, 26) }
         for text in [L.giriReadAloud, L.giriKanjiWord, L.giriFirstRuby] { check(text, 28) }
         for text in [L.giriAskKana, L.giriAskWord, L.giriAskWrite, L.giriPartWord, L.giriPartWrite,
-                     L.giriRetryRead, L.giriRetryWrite, L.giriGuideNoTip] { check(text, 28) }
+                     L.giriRetryRead, L.giriRetryWrite, L.giriGuideNoTip, L.giriAskRomaji,
+                     L.giriAskListenKana, L.giriAskListenWord, L.giriListenStart, L.giriRetryListen,
+                     L.giriListenLongDropped] { check(text, 28) }
+        for small in ["っ", "ッ"] {
+            check(L.giriListenSokuonDropped(small), 28)
+            check(L.giriListenSokuonBig(small), 28)
+        }
         for text in [L.giriDoneStepB, L.giriDoneStepReplay, L.giriDoneQuizReplay, L.giriDoneSceneWrong, L.giriDoneAll] {
             check(text, 30)
         }
-        // 오답 틀 문구: 46자의 모든 짝으로 채워 본다.
-        let all = library.steps(.hiragana).flatMap(\.kana)
-        for c in all {
-            for k in all where k != c {
-                let rk = library.kana(k)!.romaji, rc = library.kana(c)!.romaji
-                check(L.giriWrongKana(picked: rk, pickedKana: k, correct: c, correctRomaji: rc), 28)
+        // 오답 틀 문구: 문자마다 46자의 모든 짝으로 채워 본다.
+        for script in KanaScript.allCases {
+            let all = library.steps(script).flatMap(\.kana)
+            for c in all {
+                for k in all where k != c {
+                    let rk = library.kana(k)!.romaji, rc = library.kana(c)!.romaji
+                    check(L.giriWrongKana(picked: rk, pickedKana: k, correct: c, correctRomaji: rc), 28)
+                }
+                check(L.giriWrongWord(kana: c, romaji: library.kana(c)!.romaji), 28)
             }
-            check(L.giriWrongWord(kana: c, romaji: library.kana(c)!.romaji), 28)
+        }
+        // 듣기 오답 (quiz-rules.md 13.8): 들려줄 수 있는 모든 글자(파생 글자 포함)와, 그 글자와 바탕이 이어진 글자를
+        // 고른 경우(탁점·반탁점 짝)와 이어지지 않은 아무 글자(그 밖)를 고른 경우.
+        let chars = Set(library.steps.flatMap(\.kana)).union(library.derivedKana.keys)
+        for c in chars {
+            guard let r = library.romaji(of: c) else { continue }
+            let base = library.derivedKana[c]?.base
+            let related = chars.filter { k in
+                k != c && (k == base || library.derivedKana[k]?.base == c || (base != nil && library.derivedKana[k]?.base == base))
+            }
+            for k in related + ["ノ"] where k != c {
+                let item = QuizItem(id: 1, kind: .listenKana, kana: c, word: nil, answer: c,
+                                    wrongs: [.init(romaji: k, changedIndex: nil, original: nil, replacement: k)], isReview: false)
+                if let line = GiriSpeech.wrongAnswer(item: item, picked: k, word: nil, lookup: library) { check(line, 28) }
+                if let sound = GiriSpeech.soundPairLine(heard: c, picked: k, lookup: library) {
+                    check("\(L.giriWasKana(c, romaji: r)). \(sound)", 28)
+                }
+            }
         }
         #expect(over.isEmpty, "\(over)")
         withKnownIssue("giri-companion.md 3.11 고정 대사 일부가 한 문장 22자를 넘음 (designer·planner 확인)") {

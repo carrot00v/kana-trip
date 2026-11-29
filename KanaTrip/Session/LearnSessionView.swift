@@ -173,8 +173,16 @@ struct LearnSessionView: View {
 
     private func traceBody(_ kana: Kana, round: Int, area: CGSize) -> some View {
         let tip = GiriSpeech.writingTip(kana.tip)
+        let library = ContentLibrary.shared
+        // 다른 글자를 쓴 것 같으면 쓰기 포인트 대신 그 안내 (katakana-tips.md 5번). 다음 획을 그으면 돌아온다.
+        let hint = GiriSpeech.writingHint(char: kana.char, strokeCount: kana.strokes.count, feedback: attempt.feedback,
+                                          rival: KanaStrokeStore.rivalChar(of: kana, at: attempt.lookedLike), lookup: library)
+        // 말풍선 크기는 글자 안에서 바뀌지 않게 쓰기 포인트와 나올 수 있는 안내 가운데 긴 것으로 잡는다.
+        let rivals = KanaStrokeStore.rivals(of: kana).indices.compactMap { KanaStrokeStore.rivalChar(of: kana, at: $0) }
+        let longest = ([tip] + GiriSpeech.possibleWritingHints(char: kana.char, lookup: library, rivals: rivals))
+            .max { $0.count < $1.count } ?? tip
         // 쓰기 화면은 글자 크기가 accessibility1에서 멈춘다(아래 `.dynamicTypeSize`).
-        let giri = Self.traceGiri(tip: tip, in: area, isSmallScreen: isSmallScreen, typeSize: min(typeSize, .accessibility1))
+        let giri = Self.traceGiri(tip: longest, in: area, isSmallScreen: isSmallScreen, typeSize: min(typeSize, .accessibility1))
         return VStack(spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -196,7 +204,7 @@ struct LearnSessionView: View {
             let finished = attempt.isFinished(strokeCount: kana.strokes.count)
             GiriSpeechRow(
                 pose: finished ? .happy : .talk,
-                text: tip,
+                text: hint ?? tip,
                 size: giri.size,
                 maxLines: giri.lines,
                 breathes: false,

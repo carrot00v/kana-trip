@@ -21,6 +21,9 @@ struct WritingAttempt: Equatable {
     var missedLoop: CGPoint?
     /// 맞게 쓴 획(사용자가 그은 점). 다음 획을 닮은 글자와 가릴 때 글자 위치·크기를 맞추는 데 쓴다.
     var accepted: [[CGPoint]] = []
+    /// 방금 틀린 획이 닮은 글자 쪽에 더 가까웠으면 그 닮은 글자의 자리(`submit`에 넘긴 `rivals`의 번호).
+    /// 다음 획을 판정할 때 바뀐다. 기리의 다른 글자 안내(katakana-tips.md 5번)에 쓴다.
+    var lookedLike: Int?
 
     func isFinished(strokeCount: Int) -> Bool {
         doneCount >= strokeCount
@@ -31,8 +34,10 @@ struct WritingAttempt: Equatable {
     mutating func submit(_ points: [CGPoint], strokes: [[CGPoint]], tolerance: JudgeTolerance,
                          rivals: [[[CGPoint]]] = []) -> StrokeVerdict? {
         guard doneCount < strokes.count else { return nil }
-        let verdict = StrokeJudge.judge(drawn: points, strokes: strokes, index: doneCount, tolerance: tolerance,
-                                        previous: accepted, rivals: rivals)
+        let judgement = StrokeJudge.evaluate(drawn: points, strokes: strokes, index: doneCount, tolerance: tolerance,
+                                             previous: accepted, rivals: rivals)
+        let verdict = judgement.verdict
+        lookedLike = judgement.rival
         if verdict == .correct {
             accepted.append(points)
             doneCount += 1

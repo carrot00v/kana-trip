@@ -40,7 +40,11 @@ struct QuizSessionView: View {
         let nextTitle = quiz.isFinished ? L.done : L.next
         let library = ContentLibrary.shared
         // 질문은 기리가 한다 (giri-companion.md 3.8, 3.11).
-        let giriQuestion = GiriSpeech.question(kind: item.kind, isPartStart: header.isPartStart, isRetry: header.isRetry)
+        // 부 안에서 앞 문항이 듣기가 아니고 이 문항이 듣기면 "이번엔 소리만 듣고 골라요" (quiz-rules.md 13.8).
+        let position = part.items.firstIndex { $0.id == item.id } ?? 0
+        let isListenStart = item.kind.isListening && position > 0 && !part.items[position - 1].kind.isListening
+        let giriQuestion = GiriSpeech.question(kind: item.kind, isPartStart: header.isPartStart, isRetry: header.isRetry,
+                                               isListenStart: isListenStart)
         let notice = soundlessNotice ? L.soundlessQuiz : nil
         switch item.kind {
         case .readingChoice:
@@ -458,11 +462,18 @@ struct RecallWriteView: View {
     /// 답하는 동안 생각. 가이드가 켜지면 말하기 + 쓰기 포인트. 완성하면 말풍선이 사라지고, 가이드 없이 썼으면 웃으며 깡충 (3.8).
     private var giriPose: GiriPose {
         if finished { return guideOn ? .normal : .happy }
-        return guideOn ? .talk : .think
+        return guideOn || writingHint != nil ? .talk : .think
+    }
+
+    /// 다른 글자를 쓴 것 같을 때의 말 (katakana-tips.md 5번). 다음 획을 그으면 사라진다.
+    private var writingHint: String? {
+        GiriSpeech.writingHint(char: kana.char, strokeCount: kana.strokes.count, feedback: attempt.feedback,
+                               rival: KanaStrokeStore.rivalChar(of: kana, at: attempt.lookedLike), lookup: ContentLibrary.shared)
     }
 
     private var giriText: String? {
         if finished { return nil }
+        if let writingHint { return writingHint }
         return guideOn ? GiriSpeech.guideTip(kana.tip) : giriQuestion
     }
 

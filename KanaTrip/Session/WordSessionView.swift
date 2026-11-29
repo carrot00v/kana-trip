@@ -74,28 +74,20 @@ struct WordSessionView: View {
     private func beforeLine(_ word: TripWord) -> String {
         let isReread = run.rereadWord?.text == word.text
         let firstRuby = words.first(where: hasRuby)?.text == word.text
-        let ruleFirst = words.first(where: usesStepRule)?.text == word.text
+        // 규칙이 처음 쓰인 단어: 카드의 첫 단어 안내 (giri-lines.md 13번).
+        let ruleCard = run.step.flatMap { ContentLibrary.shared.ruleFirstCard(for: word, in: $0) }
         return GiriSpeech.beforeReading(GiriSpeech.readingContext(
             isReread: isReread,
-            previousStep: run.scene.steps.first?.name,
-            isRuleFirst: ruleFirst,
+            previousStep: run.scene.steps.first?.speechName,
+            isRuleFirst: ruleCard != nil,
+            ruleLine: ruleCard?.giriWord,
             isFirstRuby: firstRuby,
             hasKanji: word.units.contains(where: \.isKanji)
         ))
     }
 
-    /// 이 단계에서 배운 규칙으로 읽히는 칸이 있는 단어인지 (rule-cards.md 2.6).
-    private func usesStepRule(_ word: TripWord) -> Bool {
-        let library = ContentLibrary.shared
-        guard let step = run.step else { return false }
-        let rules = Set(library.ruleCards(in: step).map(\.rule))
-        return word.kanaUnits.contains { unit in
-            learned.contains(unit.kana) && library.derivedKana[unit.kana].map { rules.contains($0.rule) } == true
-        }
-    }
-
     private func explanation(_ word: TripWord) -> String {
-        GiriSpeech.afterReading(word.giri, scene: run.scene.name, step: run.step?.name ?? "")
+        GiriSpeech.afterReading(word.giri, scene: run.scene.speechName, step: run.step?.speechName ?? "")
     }
 
     private func content(_ word: TripWord) -> some View {

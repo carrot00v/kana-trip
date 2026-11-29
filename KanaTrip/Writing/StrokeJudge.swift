@@ -83,11 +83,31 @@ enum StrokeJudge {
         previous: [[CGPoint]] = [],
         rivals: [[[CGPoint]]] = []
     ) -> StrokeVerdict {
-        guard strokes.indices.contains(index), !drawn.isEmpty else { return .offTarget }
+        evaluate(drawn: drawn, strokes: strokes, index: index, tolerance: tolerance, previous: previous, rivals: rivals).verdict
+    }
+
+    /// 판정 결과와, 닮은 글자 쪽에 더 가까워 떨어뜨렸을 때 그 닮은 글자의 자리(`rivals`의 번호).
+    /// 다른 글자를 쓴 것 같다는 기리 안내(katakana-tips.md 5번)가 이 자리로 글자를 찾는다.
+    struct Judgement: Equatable {
+        let verdict: StrokeVerdict
+        /// `verdict`가 `.offTarget`이고 닮은 글자의 획에 더 가까웠을 때만 값이 있다.
+        let rival: Int?
+    }
+
+    static func evaluate(
+        drawn: [CGPoint],
+        strokes: [[CGPoint]],
+        index: Int,
+        tolerance: JudgeTolerance,
+        previous: [[CGPoint]] = [],
+        rivals: [[[CGPoint]]] = []
+    ) -> Judgement {
+        func plain(_ verdict: StrokeVerdict) -> Judgement { Judgement(verdict: verdict, rival: nil) }
+        guard strokes.indices.contains(index), !drawn.isEmpty else { return plain(.offTarget) }
         let target = strokes[index]
 
         if isClosedMark(target) {
-            return closedMarkVerdict(drawn: drawn, target: target, tolerance: tolerance)
+            return plain(closedMarkVerdict(drawn: drawn, target: target, tolerance: tolerance))
         }
 
         let forward = compare(drawn, target)
@@ -95,37 +115,37 @@ enum StrokeJudge {
 
         // 정방향과 역방향 중 기준 획에 더 가까운 쪽을 사용자가 의도한 방향으로 본다.
         if backward.meanDistance < forward.meanDistance, backward.passes(tolerance) {
-            return .reversed
+            return plain(.reversed)
         }
         if forward.passes(tolerance) {
             // 닮은 글자의 획에 더 가까우면(コ 자리에 ユ의 긴 가로획) 맞은 획으로 치지 않는다.
-            if rivals.contains(where: { looksLikeRival(drawn: drawn, index: index, previous: previous,
-                                                       target: strokes, rival: $0, tolerance: tolerance) }) {
-                return .offTarget
+            if let rival = rivals.firstIndex(where: { looksLikeRival(drawn: drawn, index: index, previous: previous,
+                                                                     target: strokes, rival: $0, tolerance: tolerance) }) {
+                return Judgement(verdict: .offTarget, rival: rival)
             }
-            return loopVerdict(drawn: drawn, target: target, tolerance: tolerance) ?? .correct
+            return plain(loopVerdict(drawn: drawn, target: target, tolerance: tolerance) ?? .correct)
         }
 
         // 뒤 획과 그대로 맞으면 고리보다 획순이 먼저다. 뒤 획 자체에 고리가 있을 수 있어서다.
         for other in strokes.indices where other > index {
             if compare(drawn, strokes[other]).passes(tolerance) {
-                return .wrongOrder(drawn: other)
+                return plain(.wrongOrder(drawn: other))
             }
         }
 
         // 기준 획의 앞부분만 긋고 멈춘 것은 고리를 빼먹은 것이 아니다.
         // 큰 고리를 건너뛴 획도 짧아지지만, 그때는 끝점이 기준 획의 끝에 닿아 있다.
         if forward.lengthRatio < tolerance.minLengthRatio, forward.endDistance > tolerance.endpoint {
-            return .tooShort
+            return plain(.tooShort)
         }
 
         // 시작점은 맞는데 모양이 어긋났다면, 고리를 빼먹거나 더 만든 것이 원인인지 본다.
         // 고리 하나가 빠지면 획 길이가 달라져 모양 비교도 함께 어긋나기 때문이다.
         if forward.startDistance <= tolerance.endpoint,
            let verdict = loopVerdict(drawn: drawn, target: target, tolerance: tolerance) {
-            return verdict
+            return plain(verdict)
         }
-        return forward.lengthRatio < tolerance.minLengthRatio ? .tooShort : .offTarget
+        return plain(forward.lengthRatio < tolerance.minLengthRatio ? .tooShort : .offTarget)
     }
 
     // MARK: - 닫힌 작은 획 (반탁점 ゜)

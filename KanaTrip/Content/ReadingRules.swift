@@ -53,7 +53,11 @@ struct RuleCard: Decodable, Identifiable, Hashable {
     let examples: [Example]
     let footnote: String?
     let check: Check
+    /// 규칙 카드 화면의 기리 대사 (giri-lines.md 13번).
     let giri: String?
+    /// 단어 읽기에서 이 카드의 규칙이 처음 쓰인 단어의 읽기 전 안내 (giri-lines.md 13번, rule-cards.md 2.6).
+    /// 없으면 `L.giriRuleFirst`.
+    let giriWord: String?
 
     /// 세션 진행(`SessionProgress.learnDone`)에 저장하는 키. 글자와 겹치지 않는다 (rule-cards.md 1.1).
     var itemKey: String { RuleCard.itemKeyPrefix + id }
