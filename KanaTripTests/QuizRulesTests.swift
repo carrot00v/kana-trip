@@ -132,6 +132,7 @@ struct QuizRulesTests {
             case .readingChoice: return item.kana == "こ" ? .some(nil) : nil
             case .wordReading: return item.word == "いか" ? .some(item.wrongs.first { $0.romaji == "koka" }) : nil
             case .recallWrite: return item.kana == "す" ? .some(nil) : nil
+            default: return nil
             }
         }
         // 처음 문항 15 + 다시 낸 문항 3.
@@ -148,25 +149,30 @@ struct QuizRulesTests {
         var waiting: [String: Int] = [:]
         ReviewQueue.update(&waiting, review: [], wrong: recorded, sceneOrder: 1)
         #expect(waiting == ["す": 1, "い": 1, "こ": 1])
-        #expect(ReviewQueue.pick(from: waiting, sceneOrder: 2, learnOrder: library.learnOrder(of:)) == ["す", "い", "こ"])
+        // 복습 글자 상한 2자 (13.5): こ는 남아 다음 장면 후보가 된다.
+        #expect(ReviewQueue.pick(from: waiting, sceneOrder: 2, learnOrder: library.learnOrder(of:)) == ["す", "い"])
     }
 
-    // MARK: 8.2 장면 3 소바·우동집 (복습 3자)
+    // MARK: 8.2 장면 3 소바·우동집 (8.2 예시의 복습 3자. 상한은 13.5로 2자가 되었다)
 
     @Test func scene3ReviewPickAndPlacement() throws {
         let waiting = ["し": 2, "お": 2, "ひ": 2, "れ": 2]
-        let review = ReviewQueue.pick(from: waiting, sceneOrder: 3, learnOrder: library.learnOrder(of:))
-        #expect(review == ["し", "お", "ひ"])
+        // 복습 글자 상한 2자 (15번 선택 4): ひ, れ는 남아 다음 장면 후보가 된다.
+        #expect(ReviewQueue.pick(from: waiting, sceneOrder: 3, learnOrder: library.learnOrder(of:)) == ["し", "お"])
+        let review = ["し", "お", "ひ"]
 
         var rng = SeededGenerator(seed: 3)
         let b = builder("soba", review: review)
         let quiz = b.make(using: &rng)
-        #expect(quiz.parts.map(\.items.count) == [9, 3, 9])
-        #expect(quiz.totalCount == 21)
-        // 복습 글자는 새 글자 1, 3, 4개 뒤 → 2, 5, 7번째 문항 (첫·마지막 문항이 아님).
+        // 1부 = N 6 + D 2(ど び) + R 3, 3부 = N 6 + R 3 (ど는 획 데이터가 없어 W로 내지 않는다).
+        #expect(b.ruleKana == ["ど", "び"])
+        #expect(b.ruleWrite == nil)
+        #expect(quiz.parts.map(\.items.count) == [11, 3, 9])
+        #expect(quiz.totalCount == 23)
+        // 1부: n + d = 8 기준으로 2, 4, 6개 뒤. 3부: 새 글자 1, 3, 4개 뒤 (첫·마지막 문항이 아님).
+        #expect(quiz.parts[0].items.enumerated().filter(\.element.isReview).map(\.offset) == [2, 5, 8])
+        #expect(quiz.parts[2].items.enumerated().filter(\.element.isReview).map(\.offset) == [1, 4, 6])
         for part in [quiz.parts[0], quiz.parts[2]] {
-            let reviewPositions = part.items.enumerated().filter(\.element.isReview).map(\.offset)
-            #expect(reviewPositions == [1, 4, 6])
             #expect(Set(part.items.filter(\.isReview).compactMap(\.kana)) == Set(review))
         }
         #expect(quiz.parts[1].items.map(\.word) == ["きつね", "うどん", "ひれかつ"])
@@ -210,19 +216,24 @@ struct QuizRulesTests {
             case .readingChoice: return item.kana == "ね" ? .some(nil) : nil
             case .wordReading: return item.word == "きつね" ? .some(item.wrongs.first { $0.romaji == "kishine" }) : nil
             case .recallWrite: return item.kana == "お" ? .some(nil) : nil
+            default: return nil
             }
         }
-        #expect(order.count == 24)
-        #expect(order.enumerated().filter(\.element.retry).map(\.offset) == [9, 13, 23])
+        // 1부 11(N 6 + D 2 + R 3), 2부 3, 3부 9 + 다시 낸 문항 3.
+        #expect(order.count == 26)
+        #expect(order.enumerated().filter(\.element.retry).map(\.offset) == [11, 15, 25])
         #expect(Set(recorded) == ["ね", "つ", "お"])
 
         var waiting = ["し": 2, "お": 2, "ひ": 2, "れ": 2]
         ReviewQueue.update(&waiting, review: ["し", "お", "ひ"], wrong: recorded, sceneOrder: 3)
         #expect(waiting == ["れ": 2, "つ": 3, "お": 3, "ね": 3])
         let review4 = ReviewQueue.pick(from: waiting, sceneOrder: 4, learnOrder: library.learnOrder(of:))
-        #expect(review4 == ["れ", "つ", "お"])
-        // 장면 4의 2부 (2)는 R을 담은 장면 3 단어 가운데 (1)에서 안 쓴 おかめ.
-        #expect(builder("station", review: review4).selectedWords().map(\.text) == ["のりかえ", "こちら", "おかめ"])
+        // 상한 2자: お, ね는 남는다.
+        #expect(review4 == ["れ", "つ"])
+        // 8.2의 R(れ つ お)이면 장면 4의 2부 (2)는 R을 담은 장면 3 단어 가운데 (1)에서 안 쓴 おかめ.
+        #expect(builder("station", review: ["れ", "つ", "お"]).selectedWords().map(\.text) == ["のりかえ", "こちら", "おかめ"])
+        // 상한 2자의 R(れ つ)이면 つ를 담은 きつね.
+        #expect(builder("station", review: review4).selectedWords().map(\.text) == ["のりかえ", "こちら", "きつね"])
     }
 
     // MARK: 4.3 제약

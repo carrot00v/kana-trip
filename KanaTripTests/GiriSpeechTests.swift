@@ -229,7 +229,8 @@ struct GiriSpeechTests {
             for item in part.items {
                 for wrong in item.wrongs {
                     #expect(wrong.replacement != nil)
-                    if part.kind == .readingChoice, let s = wrong.replacement {
+                    // 듣기 문항(바)의 보기는 가나라 로마자 비교에서 뺀다.
+                    if item.kind == .readingChoice, let s = wrong.replacement {
                         #expect(library.kana(s)?.romaji == wrong.romaji)
                     }
                 }

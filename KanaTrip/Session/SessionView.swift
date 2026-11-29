@@ -140,6 +140,12 @@ struct QuizIntroView: View {
                                 .foregroundStyle(Color.ink)
                                 .padding(.top, 16)
                         }
+                        if quiz?.hasListening == true {
+                            Text(L.quizHasListening)
+                                .font(.footnote)
+                                .foregroundStyle(Color.inkSecondary)
+                                .padding(.top, 16)
+                        }
                         Text(L.resumeAnytime)
                             .font(.footnote)
                             .foregroundStyle(Color.inkSecondary)

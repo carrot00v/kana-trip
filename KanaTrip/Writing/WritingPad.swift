@@ -94,6 +94,8 @@ struct WritingPad: View {
 struct VerdictLine: View {
     enum Kind {
         case hint, good, bad, finished, guide
+        /// 소리를 들을 수 없을 때의 안내 (rule-cards.md 3.5): 아이콘은 흐리게, 문구는 `Ink`.
+        case soundOff
 
         var icon: String? {
             switch self {
@@ -102,12 +104,13 @@ struct VerdictLine: View {
             case .bad: "xmark.circle.fill"
             case .finished: "checkmark.seal.fill"
             case .guide: "lightbulb.fill"
+            case .soundOff: "speaker.slash.fill"
             }
         }
 
         var tint: Color {
             switch self {
-            case .hint: .inkSecondary
+            case .hint, .soundOff: .inkSecondary
             case .good, .finished: .correct
             case .bad: .wrong
             case .guide: .highlightStrong
