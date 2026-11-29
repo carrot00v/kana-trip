@@ -20,19 +20,19 @@ enum KanaStrokeStore {
         load(resource: "hiragana_strokes", tips: "hiragana_tips")
     }
 
-    /// 가타카나 기본 46자(ア~ン, ヲ 포함). 쓰기 포인트 문구(`katakana_tips.json`)는 아직 없어 `tip`이 비어 있다.
+    /// 가타카나 기본 46자(ア~ン, ヲ 포함). 쓰기 포인트는 `katakana_tips.json` (docs/content/katakana-tips.md 2번).
     static func loadKatakana() -> [Kana] {
         load(resource: "katakana_strokes", tips: "katakana_tips")
     }
 
-    /// 글자 → 닮은 글자들의 기준 획 (`StrokeJudge.rivals`). 같은 문자 안에서 앱이 켜진 뒤 한 번 계산한다.
-    private static let rivalTable: [String: [[[CGPoint]]]] = {
-        var table: [String: [[[CGPoint]]]] = [:]
+    /// 글자 → 닮은 글자들 (`StrokeJudge.rivals`). 같은 문자 안에서 앱이 켜진 뒤 한 번 계산한다.
+    private static let rivalTable: [String: [Kana]] = {
+        var table: [String: [Kana]] = [:]
         for group in [loadHiragana() + loadHiraganaVoiced(), loadKatakana() + loadKatakanaVoiced()] {
             let candidates = group.map(\.strokes)
             for kana in group {
                 let found = StrokeJudge.rivals(of: kana.strokes, among: candidates, tolerance: JudgeTolerance())
-                if !found.isEmpty { table[kana.char] = found }
+                if !found.isEmpty { table[kana.char] = group.filter { found.contains($0.strokes) } }
             }
         }
         return table
@@ -40,7 +40,13 @@ enum KanaStrokeStore {
 
     /// 이 글자를 쓸 때 가려야 할 닮은 글자들의 기준 획. 대부분 비어 있다(지금 데이터: コ↔ユ, ソ↔リ 등).
     static func rivals(of kana: Kana) -> [[[CGPoint]]] {
-        rivalTable[kana.char] ?? []
+        (rivalTable[kana.char] ?? []).map(\.strokes)
+    }
+
+    /// `rivals(of:)`의 `index`번째 닮은 글자. `WritingAttempt.lookedLike`를 글자로 바꿀 때 쓴다.
+    static func rivalChar(of kana: Kana, at index: Int?) -> String? {
+        guard let index, let list = rivalTable[kana.char], list.indices.contains(index) else { return nil }
+        return list[index].char
     }
 
     /// 히라가나 탁음·반탁음 25자(が~ぽ, ぢ づ 포함). 기본 46자 목록과 섞지 않는다. 탁점·반탁점은 마지막 획이다.

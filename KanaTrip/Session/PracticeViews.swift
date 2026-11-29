@@ -51,14 +51,30 @@ struct PracticeSheet: View {
         .presentationDragIndicator(.visible)
     }
 
+    /// 모드 행의 설명 한 줄 (practice-modes.md 11.1, 11.2).
+    private func line(_ mode: PracticeMode, script: KanaScript, lock: TripScene?) -> String {
+        if let lock {
+            // 가타카나를 골랐는데 가타카나 조건 장면 전이면 "가타카나 쌍은 …", "가타카나 총정리는 …" (11.2).
+            if script == .katakana, lock.script == .katakana {
+                return L.practiceUnlock(mode: mode, script: library.title(of: script), scene: lock.name)
+            }
+            return L.practiceUnlock(scene: lock.name)
+        }
+        switch mode {
+        case .pairs:
+            let pairs = PracticeBuilder(library: library, input: store.practiceInput(script)).learnedPairs().count
+            return L.practicePairsLine(min(pairs, PracticeBuilder.pairCount))
+        case .pick:
+            return L.practicePickLine
+        case .review:
+            if store.practiceReviewProgress(script) != nil { return L.practiceResume }
+            return L.practiceReviewLine(waiting: store.waitingCount(script), limit: PracticeBuilder.reviewReadingCount)
+        }
+    }
+
     private func row(_ mode: PracticeMode, script: KanaScript) -> some View {
         let lock = store.practiceLock(mode, script)
-        var line = L.practiceModeLine(mode)
-        if let lock {
-            line = L.practiceUnlock(scene: lock.name)
-        } else if mode == .review {
-            line = store.practiceReviewProgress(script) != nil ? L.practiceResume : L.practiceWaiting(store.waitingCount(script))
-        }
+        let line = line(mode, script: script, lock: lock)
         return Button {
             guard lock == nil else { return }
             onChoose(PracticeRoute(mode: mode, script: script))
@@ -121,6 +137,9 @@ struct PracticeSessionView: View {
         .fadeOnChange(of: "\(run != nil)-\(done)")
         .onAppear {
             if run == nil, route.mode != .pick { run = PracticeRun(mode: route.mode, script: route.script, store: store) }
+            #if DEBUG
+            if DebugPractice.finishImmediately, let run, !done { DebugPractice.finish(run); done = true }
+            #endif
         }
     }
 
@@ -146,6 +165,7 @@ struct PickRowsView: View {
         let rows = builder.rows
         let usable = rows.filter { !builder.learnedKana(in: $0).isEmpty }
         let count = rows.filter { chosen.contains($0.id) }.flatMap(builder.learnedKana(in:)).count
+        let waiting = builder.input.reviewQueue
         VStack(spacing: 0) {
             HStack {
                 Button(action: onClose) {
@@ -174,17 +194,25 @@ struct PickRowsView: View {
                     }
                     .buttonStyle(.plain)
                     .listRowBackground(Color.cardBackground)
-                } footer: {
-                    Text(L.pickMore)
                 }
                 Section {
                     ForEach(rows) { row in
-                        rowView(row, learned: builder.learnedKana(in: row))
+                        let learned = builder.learnedKana(in: row)
+                        rowView(row, learned: learned, waiting: learned.filter { waiting[$0] != nil })
                     }
                 }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
+            // 시작 버튼 위 안내 (practice-modes.md 11.2): 아무 행도 안 고름 / 8자를 넘음.
+            if count == 0 || count > PracticeBuilder.pickLimit {
+                Text(count == 0 ? L.pickNone : L.pickOver(count, limit: PracticeBuilder.pickLimit))
+                    .font(.subheadline)
+                    .foregroundStyle(Color.inkSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+            }
             BottomBar {
                 PrimaryButton(title: L.pickStart(min(count, PracticeBuilder.pickLimit)), enabled: count > 0) {
                     var rng = SystemRandomNumberGenerator()
@@ -201,22 +229,34 @@ struct PickRowsView: View {
             .foregroundStyle(on ? AnyShapeStyle(SkinColor.accentText) : AnyShapeStyle(Color.inkSecondary))
     }
 
-    private func rowView(_ row: KanaRowGroup, learned: [String]) -> some View {
+    /// 행: "{행 이름} · {배운 수}/{전체}"와 글자들. 둘째 줄은 배운 글자가 없으면 "아직 배운 글자가 없어요",
+    /// 대기 목록 글자가 있으면 "다시 볼 글자 {k}" (practice-modes.md 11.2, 11.3).
+    private func rowView(_ row: KanaRowGroup, learned: [String], waiting: [String]) -> some View {
         let usable = !learned.isEmpty
         let on = chosen.contains(row.id)
+        let second: String? = usable ? (waiting.isEmpty ? nil : L.pickRowWaiting(waiting)) : L.pickRowEmpty
         return Button {
             guard usable else { return }
             if on { chosen.remove(row.id) } else { chosen.insert(row.id) }
         } label: {
             HStack(spacing: 12) {
-                Text(row.label)
-                    .font(.headline)
-                    .foregroundStyle(usable ? Color.ink : Color.inkSecondary)
-                    .frame(width: 56, alignment: .leading)
-                HStack(spacing: 6) {
-                    ForEach(row.kana, id: \.self) { char in
-                        KanaText(text: char, size: 24)
-                            .foregroundStyle(learned.contains(char) ? Color.ink : Color.inkSecondary.opacity(0.45))
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 12) {
+                        Text(row.label)
+                            .font(.headline)
+                            .foregroundStyle(usable ? Color.ink : Color.inkSecondary)
+                            .frame(width: 56, alignment: .leading)
+                        HStack(spacing: 6) {
+                            ForEach(row.kana, id: \.self) { char in
+                                KanaText(text: char, size: 24)
+                                    .foregroundStyle(learned.contains(char) ? Color.ink : Color.inkSecondary.opacity(0.45))
+                            }
+                        }
+                    }
+                    if let second {
+                        Text(second)
+                            .font(.footnote)
+                            .foregroundStyle(Color.inkSecondary)
                     }
                 }
                 Spacer(minLength: 0)
@@ -231,7 +271,8 @@ struct PickRowsView: View {
         .buttonStyle(.plain)
         .listRowBackground(Color.cardBackground)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(row.label) + Text(", ") + Text(L.pickCount(learned: learned.count, total: row.kana.count)))
+        .accessibilityLabel(Text(row.label) + Text(", ") + Text(L.pickCount(learned: learned.count, total: row.kana.count))
+                            + Text(second.map { ", \($0)" } ?? ""))
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -247,7 +288,8 @@ struct PracticeDoneView: View {
 
     var body: some View {
         let quiz = run.quiz
-        CompletionLayout(giriLine: L.practiceDoneGiri, level: .medium) {
+        let giriLine = L.giriPracticeDone(run.mode, waitingBefore: run.waitingBefore, waitingAfter: waitingAfter)
+        CompletionLayout(giriLine: giriLine, level: .medium) {
             Text(L.practiceDone(run.mode)).font(.title2.bold())
             Text(L.practiceDoneSummary(quiz?.totalCount ?? 0)).font(.body).foregroundStyle(Color.inkSecondary)
         } detail: {
@@ -271,9 +313,10 @@ struct PracticeDoneView: View {
                 }
             }
         } buttons: {
-            PrimaryButton(title: L.backToSceneList, action: onClose)
-            Button(action: onAgain) {
-                Text(L.practiceAgain)
+            // 주 버튼 "한 번 더", 보조 버튼 "지도로" (practice-modes.md 11.5).
+            PrimaryButton(title: L.practiceAgain, action: onAgain)
+            Button(action: onClose) {
+                Text(L.practiceToMap)
                     .font(.headline)
                     .foregroundStyle(SkinColor.accentText)
                     .padding(.horizontal, 16)
@@ -301,6 +344,19 @@ enum DebugPractice {
             script = value
         }
         return PracticeRoute(mode: mode, script: script)
+    }
+
+    /// `-debugPracticeDone`: 문항을 바로 다 풀고 완료 화면을 띄운다. 앞 두 문항은 한 번 틀린 것으로 둔다(틀린 글자 표시 확인용).
+    static var finishImmediately: Bool { ProcessInfo.processInfo.arguments.contains("-debugPracticeDone") }
+
+    static func finish(_ run: PracticeRun) {
+        var missed = 0
+        while let item = run.quiz?.currentItem {
+            let wrong = missed < 2 && item.kind != .recallWrite
+            if wrong { missed += 1 }
+            run.answerCurrent(correct: !wrong, wrongKana: wrong ? item.wrongKana(picked: item.wrongs.first?.romaji ?? "") : nil)
+        }
+        run.complete()
     }
 }
 #endif

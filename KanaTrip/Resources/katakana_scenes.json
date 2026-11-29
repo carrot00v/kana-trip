@@ -1,12 +1,13 @@
 {
   "script": "katakana",
   "title": "가타카나",
-  "comment": "가타카나 8장면 16단계 (PLAN.md 4번, docs/content/katakana-allocation.md 2·4·5번). 단어 순서는 배정 문서 5번 표 순서. 칸(units): 요음·외래어 조합(シャ, チェ)은 한 칸, ッ 칸의 로마자는 다음 칸의 첫 자음, ー 칸은 long: true이고 로마자는 앞 모음의 장음 기호. 읽기는 장음 기호(tōsuto). giri(단어 설명)·art(단어 그림)는 아직 없다. ready는 장면을 열지(home-map.md 12.3 단계 2).",
+  "comment": "가타카나 8장면 16단계 (PLAN.md 4번, docs/content/katakana-allocation.md 2·4·5번). 단어 순서는 배정 문서 5번 표 순서. 칸(units): 요음·외래어 조합(シャ, チェ)은 한 칸, ッ 칸의 로마자는 다음 칸의 첫 자음, ー 칸은 long: true이고 로마자는 앞 모음의 장음 기호. 읽기는 장음 기호(tōsuto). giri(단어 설명), giriIntro(장면 소개), giriName(대사용 짧은 이름, 있으면 기리 대사의 {장면}·{단계} 자리에 name 대신 쓴다)는 docs/content/giri-lines.md 12번에서 tools/build_giri_lines.py가 옮긴다. art(단어 그림)는 아직 없다. ready는 장면을 열지(home-map.md 12.3 단계 2).",
   "scenes": [
     {
       "id": "cafe",
       "order": 1,
       "name": "카페",
+      "giriIntro": "가타카나 첫 가게는 카페예요. 음료부터 읽어요",
       "icon": "cup.and.saucer.fill",
       "ready": true,
       "steps": [
@@ -37,7 +38,8 @@
                 }
               ],
               "reading": "kokoa",
-              "meaning": "코코아"
+              "meaning": "코코아",
+              "giri": "코코아예요. 카페 체인 음료 메뉴에 이렇게 적혀요"
             },
             {
               "text": "アイス",
@@ -56,7 +58,8 @@
                 }
               ],
               "reading": "aisu",
-              "meaning": "아이스(차가운)"
+              "meaning": "아이스(차가운)",
+              "giri": "차가운 음료라는 뜻이에요. アイスコーヒー처럼 앞에 붙어요"
             },
             {
               "text": "ラテ",
@@ -71,7 +74,8 @@
                 }
               ],
               "reading": "rate",
-              "meaning": "라테"
+              "meaning": "라테",
+              "giri": "라테예요. 카페 메뉴에 여러 가지 ラテ가 있어요"
             },
             {
               "text": "ミルク",
@@ -91,7 +95,8 @@
               ],
               "reading": "miruku",
               "meaning": "우유",
-              "note": "ロイヤルミルクティー처럼 복합어 안에서 나와요"
+              "note": "ロイヤルミルクティー처럼 복합어 안에서 나와요",
+              "giri": "우유예요. ロイヤルミルクティー의 ミルク예요"
             }
           ]
         },
@@ -125,7 +130,8 @@
                 }
               ],
               "reading": "tōsuto",
-              "meaning": "토스트"
+              "meaning": "토스트",
+              "giri": "토스트예요. 카페 아침 세트 메뉴에 있어요"
             },
             {
               "text": "トマト",
@@ -144,7 +150,8 @@
                 }
               ],
               "reading": "tomato",
-              "meaning": "토마토"
+              "meaning": "토마토",
+              "giri": "토마토예요. 샌드위치 재료 이름에 나와요"
             },
             {
               "text": "コーヒー",
@@ -169,7 +176,8 @@
                 }
               ],
               "reading": "kōhī",
-              "meaning": "커피"
+              "meaning": "커피",
+              "giri": "커피예요. ー가 두 번, kō와 hī로 길게 읽어요"
             },
             {
               "text": "ハム",
@@ -185,7 +193,8 @@
               ],
               "reading": "hamu",
               "meaning": "햄",
-              "note": "ハムタマゴサラダ처럼 복합어 안에서 나와요"
+              "note": "ハムタマゴサラダ처럼 복합어 안에서 나와요",
+              "giri": "햄이에요. ハムタマゴサラダ처럼 이름 안에 나와요"
             }
           ]
         }
@@ -195,6 +204,7 @@
       "id": "restaurant",
       "order": 2,
       "name": "식당",
+      "giriIntro": "점심은 식당이에요. 카레랑 라멘 메뉴를 읽어요",
       "icon": "fork.knife",
       "ready": true,
       "steps": [
@@ -226,7 +236,8 @@
                 }
               ],
               "reading": "karē",
-              "meaning": "카레"
+              "meaning": "카레",
+              "giri": "카레예요. 규동·카레 체인 메뉴 분류에 있어요"
             },
             {
               "text": "ライス",
@@ -245,7 +256,8 @@
                 }
               ],
               "reading": "raisu",
-              "meaning": "밥"
+              "meaning": "밥",
+              "giri": "밥이에요. 카레집과 라멘집 메뉴에 ライス로 적혀요"
             },
             {
               "text": "ヒレ",
@@ -260,7 +272,8 @@
                 }
               ],
               "reading": "hire",
-              "meaning": "안심"
+              "meaning": "안심",
+              "giri": "안심이에요. 돈카츠 메뉴에선 ひれ보다 많이 써요"
             },
             {
               "text": "ロース",
@@ -280,7 +293,8 @@
                 }
               ],
               "reading": "rōsu",
-              "meaning": "등심"
+              "meaning": "등심",
+              "giri": "등심이에요. ロースカツカレー처럼 메뉴에 붙어요"
             },
             {
               "text": "カツ",
@@ -295,7 +309,8 @@
                 }
               ],
               "reading": "katsu",
-              "meaning": "커틀릿"
+              "meaning": "커틀릿",
+              "giri": "커틀릿, 곧 돈카츠예요. カツ丼의 カツ도 이거예요"
             }
           ]
         },
@@ -329,7 +344,8 @@
                 }
               ],
               "reading": "rāmen",
-              "meaning": "라멘"
+              "meaning": "라멘",
+              "giri": "라멘이에요. らーめん으로 쓰는 체인도 있어요"
             },
             {
               "text": "メンマ",
@@ -348,7 +364,8 @@
                 }
               ],
               "reading": "menma",
-              "meaning": "죽순 절임"
+              "meaning": "죽순 절임",
+              "giri": "라멘에 얹는 죽순 절임이에요. 토핑 목록에 있어요"
             },
             {
               "text": "マヨ",
@@ -363,7 +380,8 @@
                 }
               ],
               "reading": "mayo",
-              "meaning": "마요네즈 (줄임말)"
+              "meaning": "마요네즈 (줄임말)",
+              "giri": "마요네즈 줄임말이에요. 明太マヨ처럼 뒤에 붙어요"
             },
             {
               "text": "オクラ",
@@ -382,7 +400,8 @@
                 }
               ],
               "reading": "okura",
-              "meaning": "오크라"
+              "meaning": "오크라",
+              "giri": "오크라예요. 규동집 사이드 オクラサラダ에 나와요"
             }
           ]
         }
@@ -392,6 +411,8 @@
       "id": "drinks",
       "order": 3,
       "name": "술집 음료",
+      "giriName": "술집",
+      "giriIntro": "저녁엔 술집이에요. 맥주부터 사와까지 읽어요",
       "icon": "wineglass.fill",
       "ready": true,
       "steps": [
@@ -421,7 +442,8 @@
                 }
               ],
               "reading": "wain",
-              "meaning": "와인"
+              "meaning": "와인",
+              "giri": "와인이에요. 이자카야 음료 메뉴의 분류 이름이에요"
             },
             {
               "text": "ノンアルコール",
@@ -457,7 +479,8 @@
                 }
               ],
               "reading": "non'arukōru",
-              "meaning": "무알코올"
+              "meaning": "무알코올",
+              "giri": "무알코올 음료예요. 술집 메뉴에 따로 분류돼 있어요"
             },
             {
               "text": "ビール",
@@ -477,7 +500,8 @@
                 }
               ],
               "reading": "bīru",
-              "meaning": "맥주"
+              "meaning": "맥주",
+              "giri": "맥주예요. 생맥주는 生ビール라고 써요"
             },
             {
               "text": "ハイボール",
@@ -505,7 +529,8 @@
                 }
               ],
               "reading": "haibōru",
-              "meaning": "하이볼"
+              "meaning": "하이볼",
+              "giri": "위스키에 탄산을 넣은 하이볼이에요. 술집 메뉴 분류에 있어요"
             }
           ]
         },
@@ -536,7 +561,8 @@
                 }
               ],
               "reading": "sawā",
-              "meaning": "사와 (과즙 소주 칵테일)"
+              "meaning": "사와 (과즙 소주 칵테일)",
+              "giri": "소주에 과즙과 탄산을 넣은 술이에요. 술집 메뉴에 종류가 많아요"
             },
             {
               "text": "レモンサワー",
@@ -568,7 +594,8 @@
                 }
               ],
               "reading": "remonsawā",
-              "meaning": "레몬사와"
+              "meaning": "레몬사와",
+              "giri": "레몬을 넣은 사와예요. 이자카야 체인 두 곳 메뉴에 다 있어요"
             },
             {
               "text": "カシス",
@@ -588,7 +615,8 @@
               ],
               "reading": "kashisu",
               "meaning": "카시스",
-              "note": "カシスオレンジ처럼 복합어 안에서 나와요"
+              "note": "カシスオレンジ처럼 복합어 안에서 나와요",
+              "giri": "블랙커런트 열매예요. カシスオレンジ처럼 앞에 붙어요"
             },
             {
               "text": "コーラ",
@@ -608,7 +636,8 @@
                 }
               ],
               "reading": "kōra",
-              "meaning": "콜라"
+              "meaning": "콜라",
+              "giri": "콜라예요. 술에 섞은 コーラハイ도 있어요"
             },
             {
               "text": "ウーロンハイ",
@@ -640,7 +669,8 @@
                 }
               ],
               "reading": "ūronhai",
-              "meaning": "우롱차 소주"
+              "meaning": "우롱차 소주",
+              "giri": "우롱차에 소주를 섞은 술이에요. 술집 메뉴에 이렇게 적혀요"
             }
           ]
         }
@@ -650,12 +680,14 @@
       "id": "konbini",
       "order": 4,
       "name": "편의점",
+      "giriIntro": "밤엔 편의점에 들러요. 간식이랑 계산대를 봐요",
       "icon": "cart.fill",
       "ready": true,
       "steps": [
         {
           "id": "konbini-a",
           "name": "따뜻한 간식",
+          "giriName": "간식",
           "kana": [
             "チ",
             "キ",
@@ -680,7 +712,8 @@
                 }
               ],
               "reading": "chikin",
-              "meaning": "치킨"
+              "meaning": "치킨",
+              "giri": "치킨이에요. 편의점 따뜻한 간식 이름에 많아요"
             },
             {
               "text": "フランク",
@@ -703,7 +736,8 @@
                 }
               ],
               "reading": "furanku",
-              "meaning": "프랑크소시지"
+              "meaning": "프랑크소시지",
+              "giri": "프랑크소시지예요. 편의점 따뜻한 간식으로 팔아요"
             },
             {
               "text": "コロッケ",
@@ -726,7 +760,8 @@
                 }
               ],
               "reading": "korokke",
-              "meaning": "고로케"
+              "meaning": "고로케",
+              "giri": "고로케예요. 작은 ッ는 한 박 쉬어 kke로 읽어요"
             }
           ]
         },
@@ -760,7 +795,8 @@
                 }
               ],
               "reading": "suītsu",
-              "meaning": "디저트류"
+              "meaning": "디저트류",
+              "giri": "디저트류를 묶어 부르는 말이에요. 편의점 상품 분류예요"
             },
             {
               "text": "レシート",
@@ -784,7 +820,8 @@
                 }
               ],
               "reading": "reshīto",
-              "meaning": "영수증"
+              "meaning": "영수증",
+              "giri": "계산대에서 받는 영수증이에요. 면세 환급 때도 써요"
             },
             {
               "text": "サンドイッチ",
@@ -815,7 +852,8 @@
                 }
               ],
               "reading": "sandoicchi",
-              "meaning": "샌드위치"
+              "meaning": "샌드위치",
+              "giri": "샌드위치예요. 편의점 상품 분류에 있어요"
             },
             {
               "text": "カップヌードル",
@@ -851,7 +889,8 @@
                 }
               ],
               "reading": "kappunūdoru",
-              "meaning": "컵라면 상품명"
+              "meaning": "컵라면 상품명",
+              "giri": "닛신의 컵라면 이름이에요. 컵에 담긴 국수라는 뜻이에요"
             },
             {
               "text": "レジ",
@@ -866,7 +905,8 @@
                 }
               ],
               "reading": "reji",
-              "meaning": "계산대"
+              "meaning": "계산대",
+              "giri": "계산대예요. ジ는 シ에 점 두 개, ji예요"
             }
           ]
         }
@@ -876,12 +916,14 @@
       "id": "drugstore",
       "order": 5,
       "name": "드럭스토어",
+      "giriIntro": "다음 날은 드럭스토어예요. 화장품과 약을 봐요",
       "icon": "cross.case.fill",
       "ready": true,
       "steps": [
         {
           "id": "drugstore-a",
           "name": "입구·화장품",
+          "giriName": "화장품",
           "kana": [
             "ケ",
             "ネ",
@@ -905,7 +947,8 @@
                 }
               ],
               "reading": "kosume",
-              "meaning": "화장품"
+              "meaning": "화장품",
+              "giri": "화장품이에요. 드럭스토어 상품 분류에 써요"
             },
             {
               "text": "スキンケア",
@@ -932,7 +975,8 @@
                 }
               ],
               "reading": "sukinkea",
-              "meaning": "스킨케어"
+              "meaning": "스킨케어",
+              "giri": "피부 관리 용품이에요. 화장품 상품 분류에 있어요"
             },
             {
               "text": "ネイル",
@@ -951,7 +995,8 @@
                 }
               ],
               "reading": "neiru",
-              "meaning": "네일"
+              "meaning": "네일",
+              "giri": "손톱 화장품이에요. 상품 분류에 ネイル로 있어요"
             },
             {
               "text": "ヘアカラー",
@@ -979,7 +1024,8 @@
                 }
               ],
               "reading": "heakarā",
-              "meaning": "염색약"
+              "meaning": "염색약",
+              "giri": "머리 염색약이에요. ヘア는 머리, カラー는 색이에요"
             },
             {
               "text": "ドラッグストア",
@@ -1014,7 +1060,8 @@
                 }
               ],
               "reading": "doraggusutoa",
-              "meaning": "드럭스토어"
+              "meaning": "드럭스토어",
+              "giri": "약과 화장품을 파는 가게예요. マツキヨ도 드럭스토어예요"
             }
           ]
         },
@@ -1043,7 +1090,8 @@
                 }
               ],
               "reading": "kusuri",
-              "meaning": "약"
+              "meaning": "약",
+              "giri": "약이에요. くすり를 간판에선 クスリ로도 써요"
             },
             {
               "text": "リンス",
@@ -1062,7 +1110,8 @@
                 }
               ],
               "reading": "rinsu",
-              "meaning": "린스"
+              "meaning": "린스",
+              "giri": "린스예요. シャンプー・リンス로 나란히 적혀요"
             },
             {
               "text": "マスク",
@@ -1081,7 +1130,8 @@
                 }
               ],
               "reading": "masuku",
-              "meaning": "마스크"
+              "meaning": "마스크",
+              "giri": "마스크예요. 드럭스토어 상품 분류에 있어요"
             },
             {
               "text": "マツキヨ",
@@ -1104,7 +1154,8 @@
                 }
               ],
               "reading": "matsukiyo",
-              "meaning": "마쓰모토키요시 (줄임말)"
+              "meaning": "마쓰모토키요시 (줄임말)",
+              "giri": "드럭스토어 체인의 줄임말이에요. ヨ는 큰 글자예요"
             },
             {
               "text": "シャンプー",
@@ -1128,7 +1179,8 @@
                 }
               ],
               "reading": "shanpū",
-              "meaning": "샴푸"
+              "meaning": "샴푸",
+              "giri": "샴푸예요. 상품 분류에 リンス와 나란히 있어요"
             }
           ]
         }
@@ -1138,6 +1190,7 @@
       "id": "hotel",
       "order": 6,
       "name": "호텔",
+      "giriIntro": "호텔에 왔어요. 프런트에서 객실까지 가요",
       "icon": "bed.double.fill",
       "ready": true,
       "steps": [
@@ -1170,7 +1223,8 @@
                 }
               ],
               "reading": "furonto",
-              "meaning": "프런트"
+              "meaning": "프런트",
+              "giri": "호텔 프런트예요. 비품을 フロント에서 빌리기도 해요"
             },
             {
               "text": "ルーム",
@@ -1190,7 +1244,8 @@
                 }
               ],
               "reading": "rūmu",
-              "meaning": "방"
+              "meaning": "방",
+              "giri": "방이에요. ツインルーム처럼 객실 종류에 붙어요"
             },
             {
               "text": "ツイン",
@@ -1209,7 +1264,8 @@
                 }
               ],
               "reading": "tsuin",
-              "meaning": "트윈룸"
+              "meaning": "트윈룸",
+              "giri": "침대가 두 개인 방이에요. 객실 종류에 이렇게 써요"
             },
             {
               "text": "チェックイン",
@@ -1236,7 +1292,8 @@
                 }
               ],
               "reading": "chekkuin",
-              "meaning": "체크인"
+              "meaning": "체크인",
+              "giri": "체크인이에요. 자동 체크인기에도 이렇게 적혀요"
             },
             {
               "text": "ロビー",
@@ -1256,7 +1313,8 @@
                 }
               ],
               "reading": "robī",
-              "meaning": "로비"
+              "meaning": "로비",
+              "giri": "로비예요. ビ는 ヒ에 점 두 개, bi예요"
             }
           ]
         },
@@ -1287,7 +1345,8 @@
                 }
               ],
               "reading": "taoru",
-              "meaning": "수건"
+              "meaning": "수건",
+              "giri": "수건이에요. 객실 비품 목록에 있어요"
             },
             {
               "text": "ケトル",
@@ -1306,7 +1365,8 @@
                 }
               ],
               "reading": "ketoru",
-              "meaning": "전기주전자"
+              "meaning": "전기주전자",
+              "giri": "전기주전자예요. 한자를 붙여 電気ケトル로 써요"
             },
             {
               "text": "トイレ",
@@ -1325,7 +1385,8 @@
                 }
               ],
               "reading": "toire",
-              "meaning": "화장실"
+              "meaning": "화장실",
+              "giri": "화장실이에요. 공항과 호텔 안내에 トイレ로 적혀요"
             },
             {
               "text": "ベッド",
@@ -1344,7 +1405,8 @@
                 }
               ],
               "reading": "beddo",
-              "meaning": "침대"
+              "meaning": "침대",
+              "giri": "침대예요. ッ에서 한 박 쉬고 beddo로 읽어요"
             },
             {
               "text": "ユニットバス",
@@ -1375,7 +1437,8 @@
                 }
               ],
               "reading": "yunittobasu",
-              "meaning": "일체형 욕실"
+              "meaning": "일체형 욕실",
+              "giri": "변기와 욕조가 한 칸에 든 욕실이에요. 비즈니스호텔 객실 설명에 나와요"
             }
           ]
         }
@@ -1385,12 +1448,14 @@
       "id": "rentacar",
       "order": 7,
       "name": "렌터카·주유",
+      "giriIntro": "차를 빌려 달려요. 반납 전엔 주유소도 들러요",
       "icon": "car.fill",
       "ready": true,
       "steps": [
         {
           "id": "rentacar-a",
           "name": "렌터카·주차",
+          "giriName": "렌터카",
           "kana": [
             "ヤ",
             "ホ",
@@ -1423,7 +1488,8 @@
                 }
               ],
               "reading": "rentakā",
-              "meaning": "렌터카"
+              "meaning": "렌터카",
+              "giri": "렌터카예요. 공항 시설 안내에도 이렇게 적혀요"
             },
             {
               "text": "タイヤ",
@@ -1442,7 +1508,8 @@
                 }
               ],
               "reading": "taiya",
-              "meaning": "타이어"
+              "meaning": "타이어",
+              "giri": "타이어예요. 겨울엔 スタッドレスタイヤ를 고르기도 해요"
             },
             {
               "text": "スマホ",
@@ -1461,7 +1528,8 @@
                 }
               ],
               "reading": "sumaho",
-              "meaning": "스마트폰"
+              "meaning": "스마트폰",
+              "giri": "스마트폰이에요. 주차장 정산 안내에 나와요"
             },
             {
               "text": "カーナビ",
@@ -1485,7 +1553,8 @@
                 }
               ],
               "reading": "kānabi",
-              "meaning": "내비게이션"
+              "meaning": "내비게이션",
+              "giri": "차 내비게이션이에요. 렌터카 안내에 나와요"
             }
           ]
         },
@@ -1515,7 +1584,8 @@
                 }
               ],
               "reading": "serufu",
-              "meaning": "셀프 주유소"
+              "meaning": "셀프 주유소",
+              "giri": "손님이 직접 주유하는 곳이에요. 주유소 안내에 이렇게 써요"
             },
             {
               "text": "ハイオク",
@@ -1538,7 +1608,8 @@
                 }
               ],
               "reading": "haioku",
-              "meaning": "고급휘발유"
+              "meaning": "고급휘발유",
+              "giri": "고급휘발유예요. ハイオクガソリン을 줄여 불러요"
             },
             {
               "text": "オイル",
@@ -1557,7 +1628,8 @@
                 }
               ],
               "reading": "oiru",
-              "meaning": "엔진오일"
+              "meaning": "엔진오일",
+              "giri": "엔진오일이에요. 주유소에서 갈아 주는 서비스예요"
             },
             {
               "text": "ガソリン",
@@ -1580,7 +1652,8 @@
                 }
               ],
               "reading": "gasorin",
-              "meaning": "휘발유"
+              "meaning": "휘발유",
+              "giri": "휘발유예요. ガ는 カ에 점 두 개, ga예요"
             },
             {
               "text": "カード",
@@ -1600,7 +1673,8 @@
                 }
               ],
               "reading": "kādo",
-              "meaning": "카드"
+              "meaning": "카드",
+              "giri": "카드예요. 주유소 결제 안내에 나와요"
             }
           ]
         }
@@ -1610,6 +1684,7 @@
       "id": "airport",
       "order": 8,
       "name": "공항",
+      "giriIntro": "마지막은 공항이에요. 안내판이 다 읽힐 거예요",
       "icon": "airplane",
       "ready": true,
       "steps": [
@@ -1643,7 +1718,8 @@
                 }
               ],
               "reading": "takushī",
-              "meaning": "택시"
+              "meaning": "택시",
+              "giri": "택시예요. 공항 안내판에 バス・タクシー로 적혀요"
             },
             {
               "text": "ターミナル",
@@ -1671,7 +1747,8 @@
                 }
               ],
               "reading": "tāminaru",
-              "meaning": "터미널"
+              "meaning": "터미널",
+              "giri": "공항 터미널이에요. 공항 시설 안내에 이렇게 써요"
             },
             {
               "text": "ホテル",
@@ -1690,7 +1767,8 @@
                 }
               ],
               "reading": "hoteru",
-              "meaning": "호텔"
+              "meaning": "호텔",
+              "giri": "호텔이에요. 리무진버스 행선지 안내에 나와요"
             },
             {
               "text": "モノレール",
@@ -1718,7 +1796,8 @@
                 }
               ],
               "reading": "monorēru",
-              "meaning": "모노레일"
+              "meaning": "모노레일",
+              "giri": "모노레일이에요. 하네다공항 철도 안내에 나와요"
             },
             {
               "text": "バス",
@@ -1733,7 +1812,8 @@
                 }
               ],
               "reading": "basu",
-              "meaning": "버스"
+              "meaning": "버스",
+              "giri": "버스예요. 공항 안내판에 タクシー와 함께 적혀요"
             }
           ]
         },
@@ -1772,7 +1852,8 @@
                 }
               ],
               "reading": "kauntā",
-              "meaning": "카운터"
+              "meaning": "카운터",
+              "giri": "카운터예요. 공항 시설 안내에 이렇게 나와요"
             },
             {
               "text": "エアライン",
@@ -1799,7 +1880,8 @@
                 }
               ],
               "reading": "earain",
-              "meaning": "항공사"
+              "meaning": "항공사",
+              "giri": "항공사예요. エアラインインフォメーション의 앞부분이에요"
             },
             {
               "text": "フライト",
@@ -1822,7 +1904,8 @@
                 }
               ],
               "reading": "furaito",
-              "meaning": "항공편"
+              "meaning": "항공편",
+              "giri": "항공편이에요. 운항 정보는 フライト情報라고 써요"
             },
             {
               "text": "エスカレーター",
@@ -1859,7 +1942,8 @@
                 }
               ],
               "reading": "esukarētā",
-              "meaning": "에스컬레이터"
+              "meaning": "에스컬레이터",
+              "giri": "에스컬레이터예요. 공항 길 안내에 나와요"
             },
             {
               "text": "パスポート",
@@ -1887,7 +1971,8 @@
                 }
               ],
               "reading": "pasupōto",
-              "meaning": "여권"
+              "meaning": "여권",
+              "giri": "여권이에요. 면세 환급 때 키오스크에서 보여 줘요"
             }
           ]
         }

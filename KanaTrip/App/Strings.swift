@@ -100,6 +100,11 @@ enum L {
         session.step?.name ?? quizSessionName
     }
 
+    /// 기리 대사에 넣는 세션 이름: 단계의 대사용 이름(giri-lines.md 12.1) 또는 "종합 퀴즈".
+    static func giriSessionName(_ session: TripSession) -> String {
+        session.step?.speechName ?? quizSessionName
+    }
+
     // MARK: 상단 바
     static func partName(_ part: SessionPart) -> String {
         switch part {
@@ -117,7 +122,7 @@ enum L {
     static let wordsIntroTitle = "단어 읽기"
     static func wordsIntroBody(step: String, count: Int) -> String { "\(step)에서 보는 단어 \(count)개를 읽어요" }
     static func wrongKanaReturns(_ kana: [String]) -> String {
-        let particle = kana.last == "ん" ? "은" : "는"
+        let particle = kanaHasFinalConsonant(kana.last ?? "") ? "은" : "는"
         return "\(kana.joined(separator: ", "))\(particle) 다음 장면 퀴즈에 다시 나와요"
     }
     static let wordsStart = "단어 읽기 시작"
@@ -143,7 +148,7 @@ enum L {
     static let ruleCardHeader = "읽기 규칙"
     static let nowReadableKana = "이제 읽는 글자"
     static let ruleCheckName = "확인 문제"
-    static func ruleCheckQuestion(_ prompt: String) -> String { "\(prompt)는 어떻게 읽을까요?" }
+    static func ruleCheckQuestion(_ prompt: String) -> String { "\(prompt)\(kanaTopic(prompt)) 어떻게 읽을까요?" }
     static let ruleCheckRetry = "다시 풀기"
     static let ruleGiriFallback = "예 단어를 눌러 소리로 들어 봐요"
     static let ruleChangesTo = "로 바뀌어요"
@@ -163,9 +168,10 @@ enum L {
 
     // MARK: 퀴즈
     static let choiceCorrect = "맞아요"
-    /// 로마자가 n으로 끝나면 받침으로 보고 "이에요" (scene-flow.md 13.1).
-    static func choiceAnswer(_ romaji: String) -> String {
-        romaji.hasSuffix("n") ? "정답은 \(romaji)이에요" : "정답은 \(romaji)예요"
+    /// 로마자가 n으로 끝나면 받침으로 보고 "이에요" (scene-flow.md 13.1). 듣기 문항은 정답이 가나라
+    /// ん·ン으로 끝나도 받침으로 본다 (quiz-rules.md 13.8).
+    static func choiceAnswer(_ answer: String) -> String {
+        "정답은 \(answer)\(kanaCopula(answer))"
     }
 
     // MARK: 종합 퀴즈 (scene-flow.md 12, 13번)
@@ -189,9 +195,30 @@ enum L {
     static let volumeZero = "음량이 0이에요. 음량을 올려 주세요"
     static let soundlessQuiz = "이번 퀴즈는 소리 없이 풀어요"
     static let quizHasListening = "소리를 듣는 문제가 있어요"
+    // 기리 대사 (quiz-rules.md 13.8, 28자)
     static let giriAskListenKana = "잘 듣고 골라 봐요"
     static let giriAskListenWord = "어떤 단어인지 들어 봐요"
+    /// 부 안에서 (가)·(라)에서 듣기 문항으로 바뀌는 첫 문항.
+    static let giriListenStart = "이번엔 소리만 듣고 골라요"
     static let giriRetryListen = "한 번 더 들어 봐요"
+
+    // 듣기 오답 때 짚는 말 (13.8). c = 들려준 글자, r = 그 로마자. 조사는 로마자 끝으로 고른다(n은 받침).
+    /// (바) "들린 건 ガ(ga)예요"
+    static func giriHeard(_ c: String, romaji r: String) -> String { "들린 건 \(c)(\(r))\(kanaCopula(r))" }
+    /// (사) 탁점·반탁점 칸: "ド(do)였어요"
+    static func giriWasKana(_ c: String, romaji r: String) -> String {
+        "\(c)(\(r))\(kanaHasFinalConsonant(r) ? "이었어요" : "였어요")"
+    }
+    static let giriListenVoiced = "점 두 개면 소리가 흐려요"
+    static let giriListenPlain = "점이 없어 맑은 소리예요"
+    static let giriListenSemiVoiced = "동그라미면 p 소리예요"
+    static let giriListenB = "점 두 개면 b 소리예요"
+    static let giriListenAgain = "한 번 더 들어 봐요"
+    /// (사) 작은 っ·ッ 칸을 뺀 꼴. `small`은 っ 또는 ッ.
+    static func giriListenSokuonDropped(_ small: String) -> String { "작은 \(small)에서 한 박 쉬는 소리가 있었어요" }
+    static let giriListenLongDropped = "ー에서 소리를 길게 끌었어요"
+    /// (사) 작은 ッ를 큰 ツ로 바꾼 꼴.
+    static func giriListenSokuonBig(_ small: String) -> String { "작은 \(small)\(kanaTopic(small)) tsu로 읽지 않고 쉬어요" }
     static func partStart(name: String, count: Int) -> String { "여기부터 \(name) \(count)문항" }
     static func partStartLabel(name: String, count: Int) -> String { "여기부터 \(name), \(count)문항" }
     static func retryRemaining(_ n: Int) -> String { "다시 풀기 · \(n)개 남음" }
@@ -205,7 +232,7 @@ enum L {
     static func quizRowLocked(previous: String) -> String { "\(previous)까지 끝내면 열려요" }
     static func quizAllCorrect(_ n: Int) -> String { "\(n)문항을 모두 맞혔어요" }
     static func confusedThisTime(_ kana: [String]) -> String {
-        let particle = kana.last == "ん" ? "을" : "를"
+        let particle = kanaHasFinalConsonant(kana.last ?? "") ? "을" : "를"
         return "\(kana.joined(separator: ", "))\(particle) 이번에 헷갈렸어요"
     }
     static func confusedKana(_ kana: [String]) -> String { "헷갈린 글자 \(kana.joined(separator: ", "))" }
@@ -364,7 +391,7 @@ enum L {
     // W 단어 읽기 전 (giri-lines.md 4.2)
     static let giriReadAloud = "같이 소리 내어 읽어 봐요"
     static let giriKanjiWord = "한자는 위에 쓴 발음으로 읽어요"
-    /// rule-cards.md 2.6의 기본 문구. giri-lines.md에 규칙별 대사가 생기면 바꾼다.
+    /// rule-cards.md 2.6의 기본 문구. 카드에 첫 단어 안내(`giriWord`, giri-lines.md 13번)가 없을 때만 쓴다.
     static let giriRuleFirst = "방금 배운 규칙으로 읽어 봐요"
     static let giriFirstRuby = "위에 작게 쓴 건 아직 안 배운 글자예요"
     static func giriReread(_ step: String) -> String { "\(step)에서 본 단어예요. 다시 읽어 봐요" }
@@ -376,7 +403,7 @@ enum L {
 
     // QA, QD, QC 질문
     static let giriAskKana = "이 글자, 어떻게 읽을까요?"
-    /// 연습 (가)의 (나) 발음 → 글자 (practice-modes.md 2.3). giri-lines.md에 아직 없는 임시 문구.
+    /// 연습 (가)의 (나) 발음 → 글자 (practice-modes.md 2.3, 11.4).
     static let giriAskRomaji = "이 발음은 어느 글자일까요?"
     static let giriAskWord = "이 단어, 어떻게 읽을까요?"
     static let giriAskWrite = "이 발음의 글자를 써 봐요"
@@ -410,10 +437,11 @@ enum L {
     private static func object(_ word: String) -> String { hasFinalConsonant(word) ? "을" : "를" }
     private static func topic(_ word: String) -> String { hasFinalConsonant(word) ? "은" : "는" }
 
-    // 조사 (가나, 로마자 값). 받침이 있으면 `|`의 뒤쪽 (giri-lines.md 6.1)
+    // 조사 (가나, 로마자 값). 받침이 있으면 `|`의 뒤쪽 (giri-lines.md 6.1, 12.5·12.7).
+    /// ん·ン과 로마자 n은 받침으로 본다. 그 밖의 가나는 받침이 없다("シ를", "カップ예요").
     static func kanaHasFinalConsonant(_ value: String) -> Bool {
         guard let last = value.last else { return false }
-        if last == "ん" || last == "n" || last == "N" { return true }
+        if last == "ん" || last == "ン" || last == "n" || last == "N" { return true }
         if let scalar = last.unicodeScalars.first, (0xAC00...0xD7A3).contains(scalar.value) {
             return (scalar.value - 0xAC00) % 28 != 0
         }

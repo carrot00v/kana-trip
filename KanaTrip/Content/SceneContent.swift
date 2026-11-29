@@ -88,6 +88,8 @@ struct TripStep: Decodable, Identifiable, Hashable {
     /// `{장면 id}-a`, `{장면 id}-b`. 진도 저장 키이고, 보상 브랜치의 재화 지급 키도 이 값이다.
     let id: String
     let name: String
+    /// 기리 대사의 {단계} 자리에 쓰는 짧은 이름 (giri-lines.md 12.1). 없으면 `name`.
+    let giriName: String?
     /// 새 글자. 배우는 순서다.
     let kana: [String]
     /// 단어. 데이터 순서다.
@@ -103,11 +105,13 @@ struct TripStep: Decodable, Identifiable, Hashable {
     fileprivate(set) var globalIndex = 0
 
     var hasContent: Bool { !words.isEmpty }
+    /// 기리 대사에 넣는 이름. 화면의 제목·버튼은 `name`을 쓴다 (giri-lines.md 12.1).
+    var speechName: String { giriName ?? name }
     /// VoiceOver와 아이콘에 쓰는 단계 번호(1, 2).
     var number: Int { index + 1 }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, kana, words
+        case id, name, giriName, kana, words
     }
 
     static func == (lhs: TripStep, rhs: TripStep) -> Bool { lhs.id == rhs.id }
@@ -148,6 +152,8 @@ struct TripScene: Decodable, Identifiable {
     /// 문자 안의 순서(1~8). 화면의 "{순서} {장면}"과 퀴즈 규칙(장면 1, 장면 5부터)이 이 값을 쓴다.
     let order: Int
     let name: String
+    /// 기리 대사의 {장면} 자리에 쓰는 짧은 이름 (giri-lines.md 12.1). 없으면 `name`.
+    let giriName: String?
     /// 장면 진입에서 단계 a가 할 차례일 때 기리가 하는 장면 소개 (giri-lines.md 4.1). 없으면 고정 대사.
     let giriIntro: String?
     /// SF Symbols 이름. 글자 소개의 단어 카드와 큰 글자 크기의 홈에서 쓴다.
@@ -158,8 +164,11 @@ struct TripScene: Decodable, Identifiable {
     fileprivate(set) var script = KanaScript.hiragana
 
     private enum CodingKeys: String, CodingKey {
-        case id, order, name, giriIntro, icon, ready, steps
+        case id, order, name, giriName, giriIntro, icon, ready, steps
     }
+
+    /// 기리 대사에 넣는 이름. 화면의 제목·버튼·장면 행·지도 띠는 `name`을 쓴다 (giri-lines.md 12.1).
+    var speechName: String { giriName ?? name }
 
     /// 장면의 새 글자. 단계 글자를 순서대로 이은 것이다.
     var kana: [String] { steps.flatMap(\.kana) }
@@ -199,6 +208,8 @@ final class ContentLibrary {
     private let confusable: [String: Set<String>]
     /// 쌍마다 기리가 짚는 말 (giri-lines.md 6.2). 키는 파일 순서대로 붙인 두 글자.
     private let pairLines: [String: String]
+    /// 쓰기에서 다른 글자를 쓴 것 같을 때의 말 (katakana-tips.md 5번). 키는 "써야 할 글자 + 쓴 것 같은 글자", 방향이 있다.
+    private let writeHints: [String: String]
     /// 읽기 규칙 카드. 단계 순서(히라가나 → 가타카나), 같은 단계 안에서는 `order` 순서.
     let ruleCards: [RuleCard]
     /// 파생 글자 표 (quiz-rules.md 14.2). 두 문자를 합친 것. 키가 겹치지 않는다.
@@ -209,6 +220,7 @@ final class ContentLibrary {
         let hiragana: [[String]]
         let katakana: [[String]]?
         let giri: [String: String]?
+        let writeHint: [String: String]?
     }
 
     private struct File: Decodable {
@@ -282,6 +294,7 @@ final class ContentLibrary {
 
         var pairs: [String: Set<String>] = [:]
         var lines: [String: String] = [:]
+        var hints: [String: String] = [:]
         if let url = Bundle.main.url(forResource: "confusable_pairs", withExtension: "json"),
            let data = try? Data(contentsOf: url),
            let file = try? JSONDecoder().decode(PairsFile.self, from: data) {
@@ -290,11 +303,18 @@ final class ContentLibrary {
                 pairs[pair[1], default: []].insert(pair[0])
             }
             lines = file.giri ?? [:]
+            hints = file.writeHint ?? [:]
         } else {
             assertionFailure("confusable_pairs.json을 읽지 못함")
         }
         confusable = pairs
         pairLines = lines
+        writeHints = hints
+    }
+
+    /// 다른 글자를 쓴 것 같을 때의 말 (`GiriSpeech.writingHint`).
+    func writeHint(_ key: String) -> String? {
+        writeHints[key]
     }
 
     /// 두 글자가 헷갈리는 쌍이면 기리가 짚는 말. 두 순서를 모두 찾는다.
@@ -439,6 +459,20 @@ final class ContentLibrary {
     /// 단계에 들어가는 카드. 데이터 순서.
     func ruleCards(in step: TripStep) -> [RuleCard] {
         ruleCards.filter { $0.stepID == step.id }
+    }
+
+    /// 단어 읽기에서 이 단어가 그 단계 카드의 규칙이 처음 쓰인 단어면 그 카드 (giri-lines.md 13번, rule-cards.md 2.6).
+    /// 첫 단어는 단계 단어의 데이터 순서에서 그 규칙 칸이 처음 나오는 단어다. 한 단어에 규칙 둘이 처음 나오면
+    /// `order`가 앞인 카드(きっぷうりば의 っ·ぷ → っ). 단계 b 맨 앞의 다시 읽기 단어는 단계 a 단어라 들지 않는다.
+    func ruleFirstCard(for word: TripWord, in step: TripStep) -> RuleCard? {
+        ruleCards(in: step).sorted { $0.order < $1.order }.first { card in
+            step.words.first { usesRule(card.rule, $0) }?.text == word.text
+        }
+    }
+
+    /// 단어에 이 규칙으로 읽는 칸이 있는지.
+    private func usesRule(_ rule: ReadingRule, _ word: TripWord) -> Bool {
+        word.kanaUnits.contains { derivedKana[$0.kana]?.rule == rule }
     }
 
     /// 카드가 들어가는 단계.

@@ -19,7 +19,8 @@
    ],
    "footnote": "じ는 ji로 읽어요. ぢ·づ는 じ·ず와 소리가 같고 거의 안 써요.",
    "check": { "prompt": "ど", "word": "うどん", "answer": "do", "choices": ["do", "to", "go", "ro"] },
-   "giri": "바탕 글자를 다 쓰고 점은 왼쪽부터 찍어요"
+   "giri": "바탕 글자를 다 쓰고 점 두 개를 찍어요",
+   "giriWord": "ど는 と에 점 두 개예요. do로 읽어요"
   },
   {
    "id": "hira-sokuon",
@@ -35,7 +36,8 @@
     { "from": "つ", "to": "っ", "romaji": "", "word": "きっぷうりば" }
    ],
    "check": { "prompt": "きっぷ", "answer": "kippu", "choices": ["kippu", "kitsupu", "kipu", "kiffu"] },
-   "giri": "きっぷ는 kippu예요. 쉬는 만큼 p가 겹쳐요"
+   "giri": "きっぷ는 kippu예요. 쉬는 만큼 p가 겹쳐요",
+   "giriWord": "작은 っ에서 한 박 쉬고 읽어요"
   },
   {
    "id": "hira-handakuten",
@@ -53,7 +55,8 @@
    ],
    "footnote": "きっぷ의 ぷ는 ふ에 동그라미예요. ふ는 료칸에서 배워요.",
    "check": { "prompt": "ぴ", "answer": "pi", "choices": ["pi", "hi", "bi", "ki"] },
-   "giri": "동그라미는 오른쪽 위에 작게 써요"
+   "giri": "동그라미는 오른쪽 위에 작게 써요. ぷ는 pu예요",
+   "giriWord": "ぷ는 ふ에 동그라미, pu예요"
   },
   {
    "id": "kata-chouon",
@@ -69,7 +72,8 @@
     { "from": "ト", "to": "トー", "romaji": "tō", "word": "トースト" }
    ],
    "check": { "prompt": "トースト", "answer": "tōsuto", "choices": ["tōsuto", "tosuto", "tossuto", "tōsutō"] },
-   "giri": "메뉴에서 정말 자주 보여요"
+   "giri": "トー는 to를 길게, tō로 읽어요. 메뉴에 많아요",
+   "giriWord": "ー에서 앞 소리를 길게 끌어요"
   },
   {
    "id": "kata-dakuten",
@@ -89,7 +93,8 @@
    ],
    "footnote": "ジ는 ji로 읽어요. ヂ·ヅ는 ジ·ズ와 소리가 같고 거의 안 써요.",
    "check": { "prompt": "ビ", "word": "ビール", "answer": "bi", "choices": ["bi", "hi", "ki", "ri"] },
-   "giri": "바탕 글자를 다 쓰고 점은 왼쪽부터 찍어요"
+   "giri": "점 두 개는 히라가나와 같아요. 바탕 글자 뒤에 찍어요",
+   "giriWord": "ビ는 ヒ에 점 두 개, bi예요"
   },
   {
    "id": "kata-sokuon",
@@ -105,7 +110,8 @@
     { "from": "ツ", "to": "ッ", "romaji": "", "word": "サンドイッチ" }
    ],
    "check": { "prompt": "カップ", "answer": "kappu", "choices": ["kappu", "katsupu", "kapu", "kaffu"] },
-   "giri": "カップ는 kappu예요. 쉬는 만큼 p가 겹쳐요"
+   "giri": "カップ는 kappu예요. 쉬는 만큼 p가 겹쳐요",
+   "giriWord": "작은 ッ에서 한 박 쉬고 읽어요"
   },
   {
    "id": "kata-handakuten",
@@ -122,7 +128,8 @@
     { "from": "ヒ", "to": "ピ", "romaji": "pi" }
    ],
    "check": { "prompt": "プ", "answer": "pu", "choices": ["pu", "fu", "bu", "ku"] },
-   "giri": "동그라미는 오른쪽 위에 작게 써요"
+   "giri": "동그라미는 오른쪽 위에 작게 써요. プ는 pu예요",
+   "giriWord": "プ는 フ에 동그라미, pu예요"
   },
   {
    "id": "kata-yoon",
@@ -139,7 +146,8 @@
     { "from": "ヨ", "to": "ョ", "romaji": "", "word": "マツキヨ", "note": "マツキヨ의 ヨ는 큰 글자예요" }
    ],
    "check": { "prompt": "シャ", "word": "シャンプー", "answer": "sha", "choices": ["sha", "shiya", "shi", "sa"] },
-   "giri": "シャ는 shi-ya가 아니라 sha예요"
+   "giri": "シャ는 shi-ya가 아니라 sha예요. 한 박에 읽어요",
+   "giriWord": "シャ를 sha 한 소리로 읽어요"
   },
   {
    "id": "kata-small-vowel",
@@ -156,7 +164,8 @@
     { "from": "フ", "to": "フェ", "romaji": "fe" }
    ],
    "check": { "prompt": "チェ", "word": "チェックイン", "answer": "che", "choices": ["che", "chie", "chi", "se"] },
-   "giri": "チェ는 che, ティ는 ti예요"
+   "giri": "チェ는 chie가 아니라 che예요. 한 박에 읽어요",
+   "giriWord": "チェ를 che 한 소리로 읽어요"
   }
  ]
 }
