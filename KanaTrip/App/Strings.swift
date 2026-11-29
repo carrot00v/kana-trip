@@ -127,6 +127,16 @@ enum L {
     static let rewrite = "다시 쓰기"
     static let next = "다음"
 
+    // MARK: 읽기 규칙 카드 (rule-cards.md 1번)
+    static let ruleCardHeader = "읽기 규칙"
+    static let nowReadableKana = "이제 읽는 글자"
+    static let ruleCheckName = "확인 문제"
+    static func ruleCheckQuestion(_ prompt: String) -> String { "\(prompt)는 어떻게 읽을까요?" }
+    static let ruleCheckRetry = "다시 풀기"
+    static let ruleGiriFallback = "예 단어를 눌러 소리로 들어 봐요"
+    static let ruleChangesTo = "로 바뀌어요"
+    static let ruleSmallForm = "작게 쓰면"
+
     // MARK: 획 판정
     static func verdictMessage(_ verdict: StrokeVerdict, expectedStroke: Int) -> String {
         switch verdict {
@@ -324,6 +334,8 @@ enum L {
     // W 단어 읽기 전 (giri-lines.md 4.2)
     static let giriReadAloud = "같이 소리 내어 읽어 봐요"
     static let giriKanjiWord = "한자는 위에 쓴 발음으로 읽어요"
+    /// rule-cards.md 2.6의 기본 문구. giri-lines.md에 규칙별 대사가 생기면 바꾼다.
+    static let giriRuleFirst = "방금 배운 규칙으로 읽어 봐요"
     static let giriFirstRuby = "위에 작게 쓴 건 아직 안 배운 글자예요"
     static func giriReread(_ step: String) -> String { "\(step)에서 본 단어예요. 다시 읽어 봐요" }
     static func giriWordFallback(scene: String, step: String) -> String { "\(scene) \(step)에서 볼 수 있어요" }

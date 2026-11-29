@@ -23,11 +23,12 @@ struct SceneContentTests {
         #expect(library.steps.flatMap(\.kana).count == 46)
     }
 
-    /// 3a는 전부 읽히는 단어가 없어 단어를 그대로 목표 단어로 보여 준다 (hiragana-allocation.md 8번).
-    @Test func stepWithoutReadableWordsStillShowsWords() throws {
+    /// 3a는 ゛ 카드로 うどん이 전부 읽힌다(hiragana-allocation.md 11.1). 그 전에는 목표 단어가 없어 단어를 그대로 보여 줬다.
+    @Test func dakutenCardMakesUdonGoalWord() throws {
         let step = try #require(library.step(id: "soba-a"))
-        #expect(library.wordGroups(for: step).goal.isEmpty)
-        #expect(library.shownGoalWords(for: step).map(\.text) == ["うどん", "そば"])
+        #expect(library.wordGroups(for: step).goal.map(\.text) == ["うどん"])
+        #expect(library.shownGoalWords(for: step).map(\.text) == ["うどん"])
+        #expect(library.shownRestWords(for: step).map(\.text) == ["そば"])
     }
 
     @Test func kanjiUnitsAreNeverTaughtKana() {

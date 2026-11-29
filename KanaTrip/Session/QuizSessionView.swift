@@ -60,7 +60,7 @@ struct QuizSessionView: View {
                     wrongLine: { picked in GiriSpeech.wrongAnswer(item: item, picked: picked, word: word, lookup: library) },
                     onAnswered: { picked in answer(item, picked: picked) }, onNext: loadNext
                 ) { answered in
-                    WordProblem(word: word, learned: QuizBuilder.learned(through: run.scene, library: library), answered: answered)
+                    WordProblem(word: word, learned: QuizBuilder.readable(through: run.scene, library: library), answered: answered)
                 }
             }
         case .recallWrite:

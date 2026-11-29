@@ -1,0 +1,59 @@
+{
+ "comment": "읽기 규칙 카드 (docs/content/quiz-rules.md 12, 14.1, hiragana-allocation.md 11.4, docs/design/rule-cards.md 1). stepID 단계의 마지막 따라 쓰기 뒤, 단어 읽기 앞에 order 순서로 나온다. pair는 바꿈 패널(바탕 → 결과), emphasis는 결과 로마자에서 굵게·밑줄 칠 [시작, 길이]. examples의 to는 '이제 읽는 글자' 줄, word는 예 단어 행. 요음 카드(ryokan-b, まんじゅう)는 단어 그림·소리가 준비되면 넣는다.",
+ "cards": [
+  {
+   "id": "hira-dakuten",
+   "script": "hiragana",
+   "rule": "dakuten",
+   "stepID": "soba-a",
+   "order": 1,
+   "mark": "゛",
+   "name": "점 두 개",
+   "line": "점 두 개를 붙이면 소리가 흐려져요: k→g, s→z, t→d, h→b",
+   "lineLabel": "점 두 개를 붙이면 소리가 흐려져요. k에서 g, s에서 z, t에서 d, h에서 b",
+   "pair": { "from": "と", "to": "ど", "fromRomaji": "to", "toRomaji": "do", "emphasis": [0, 1] },
+   "examples": [
+    { "from": "と", "to": "ど", "romaji": "do", "word": "うどん" },
+    { "from": "か", "to": "が", "romaji": "ga" },
+    { "from": "し", "to": "じ", "romaji": "ji", "note": "ji로 읽어요" }
+   ],
+   "footnote": "じ는 ji로 읽어요. ぢ·づ는 じ·ず와 소리가 같고 거의 안 써요.",
+   "check": { "prompt": "ど", "word": "うどん", "answer": "do", "choices": ["do", "to", "go", "ro"] },
+   "giri": "바탕 글자를 다 쓰고 점은 왼쪽부터 찍어요"
+  },
+  {
+   "id": "hira-sokuon",
+   "script": "hiragana",
+   "rule": "sokuon",
+   "stepID": "station-a",
+   "order": 1,
+   "mark": "っ",
+   "name": "작은",
+   "line": "작은 っ는 소리 없이 다음 소리 앞에서 한 박 쉬어요",
+   "pair": { "from": "つ", "to": "っ", "fromRomaji": "tsu", "toLabel": "한 박 쉼" },
+   "examples": [
+    { "from": "つ", "to": "っ", "romaji": "", "word": "きっぷうりば" }
+   ],
+   "check": { "prompt": "きっぷ", "answer": "kippu", "choices": ["kippu", "kitsupu", "kipu", "kiffu"] },
+   "giri": "きっぷ는 kippu예요. 쉬는 만큼 p가 겹쳐요"
+  },
+  {
+   "id": "hira-handakuten",
+   "script": "hiragana",
+   "rule": "handakuten",
+   "stepID": "station-a",
+   "order": 2,
+   "mark": "゜",
+   "name": "동그라미",
+   "line": "동그라미를 붙이면 h가 p가 돼요",
+   "pair": { "from": "ひ", "to": "ぴ", "fromRomaji": "hi", "toRomaji": "pi", "emphasis": [0, 1] },
+   "examples": [
+    { "from": "ひ", "to": "ぴ", "romaji": "pi" },
+    { "from": "ふ", "to": "ぷ", "romaji": "pu", "word": "きっぷうりば", "note": "ふ는 료칸에서 배워요" }
+   ],
+   "footnote": "きっぷ의 ぷ는 ふ에 동그라미예요. ふ는 료칸에서 배워요.",
+   "check": { "prompt": "ぴ", "answer": "pi", "choices": ["pi", "hi", "bi", "ki"] },
+   "giri": "동그라미는 오른쪽 위에 작게 써요"
+  }
+ ]
+}
