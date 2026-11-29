@@ -14,6 +14,7 @@
 
 처리
 - 장면 띠 그림(에셋 이름은 map_building_* 그대로): LANCZOS로 144px(@2x), 216px(@3x). 정사각 그대로(모서리·테두리는 앱이 그린다).
+  가타카나 장면은 place_scene_thumbs.py의 recolor()로 칸 바탕을 LILAC/PEACH로 칠한 뒤 줄인다(home-map.md 12.6).
 - 스티커(@3x 기준): 투명 아닌 픽셀의 경계 상자로 자름 → 긴 변 123px → 알파를 둥글게 9px(3pt) 넓혀 #FFFDF7로 칠한 테두리
   → 그 바깥 1.5px(0.5pt) #4A2219 25% 선 → 144×144px 가운데. @2x(96px)는 @3x 결과를 LANCZOS로 줄인다.
   긴 변은 캔버스 − 테두리 9×2 − 선 1.5×2로 정해 바깥 선이 잘리지 않게 한다
@@ -33,6 +34,8 @@ import sys
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageFilter
+
+from place_scene_thumbs import KATAKANA_SCENES, recolor
 
 ROOT = Path(__file__).resolve().parent.parent
 SCENE_ART = ROOT / "docs" / "design" / "scene-art" / "source"
@@ -88,6 +91,10 @@ def build_buildings(scene_ids: list[str]) -> list[str]:
             print(f"  건물 {sid}: 원본 없음, 건너뜀 (앱은 SceneThumb-{sid} 또는 SF Symbol로 대신 그린다)")
             continue
         image = Image.open(src).convert("RGB")
+        if sid in KATAKANA_SCENES:
+            # 가타카나 장면은 칸 바탕을 LILAC/PEACH 정확한 값으로 칠한 결과를 쓴다(place_scene_thumbs.py와 같은 결과)
+            cell, trapped = KATAKANA_SCENES[sid]
+            image = recolor(image, cell, trapped)[0]
         files = {}
         for scale, px in BUILDING_PX.items():
             out = OUT / f"map_building_{sid}@{scale}x.png"
