@@ -15,7 +15,11 @@
      생성 때의 바탕색을 빼고 새 칸 색을 섞어 테가 남지 않게 한다. 결과는 불투명하다.
   5. 156px, 104px로 줄인다(LANCZOS).
 
-실행: .venv/bin/python tools/place_scene_thumbs.py [--sheet 비교시트.png]
+가타카나 장면(KATAKANA_SCENES, home-map.md 12.6)은 칸 색 LILAC/PEACH로 칠하고 72pt 띠 그림
+map_building_{id}(@2x 144, @3x 216)도 같은 결과에서 낸다. 경계 카드(GATES: source/map_gate_katakana.png)는
+같은 이름의 에셋으로 120pt(@2x 240, @3x 360).
+
+실행: .venv/bin/python tools/place_scene_thumbs.py [--sheet 비교시트.png] [장면 id ...]
 필요: Pillow (tools/requirements.txt)
 """
 import argparse
@@ -46,6 +50,34 @@ SCENES = {
     "onsen": (SKY, False),
     "ryokan": (SAND, False),
 }
+
+# 가타카나 장면 (home-map.md 12.2, 12.6). 칸 바탕 LILAC/PEACH 번갈아, 카페 LILAC부터.
+# 모델이 칸 색을 정확히 못 지키므로 LILAC 칸은 외곽선에 갇힌 바탕 조각(잔 손잡이 안 등)까지 정확한 값으로 칠한다(True).
+# PEACH 칸은 생성 때의 옅은 복숭아색이 흰 접시·밥·크림색 면과 허용차 안이라 갇힌 조각을 칠하지 않는다(False).
+# 갇힌 조각은 생성 때의 복숭아색으로 남지만 PEACH와 가까워 72pt에서 구분되지 않는다.
+LILAC = (0xE6, 0xDF, 0xF2)
+PEACH = (0xF9, 0xDF, 0xCB)
+KATAKANA_SCENES = {
+    "cafe": (LILAC, True),
+    "restaurant": (PEACH, False),
+    "drinks": (LILAC, True),
+    "konbini": (PEACH, False),
+    "drugstore": (LILAC, True),
+    "hotel": (PEACH, False),
+    "rentacar": (LILAC, True),
+    "airport": (PEACH, False),
+}
+SCENES.update(KATAKANA_SCENES)
+
+# 지역 경계 카드 (home-map.md 6.4, 12.6 B). 원본 source/{name}.png → 같은 이름의 에셋, 120pt.
+GATES = {
+    "map_gate_katakana": (SKY, True),
+}
+GATE_SIZES = {"2x": 240, "3x": 360}
+
+# 가타카나 장면은 72pt 띠 그림(map_building_{id})도 칠한 결과에서 낸다.
+# tools/build_map_art.py도 이 표의 장면은 recolor()를 거쳐 같은 결과를 낸다.
+BUILDING_SIZES = {"2x": 144, "3x": 216}
 
 HARD = 40  # 이 거리 안이면 바탕
 SOFT = HARD * 1.8  # 바탕 바로 옆에서 이 거리 안이면 바탕이 섞인 가장자리
@@ -132,11 +164,11 @@ def recolor(src: Image.Image, cell: tuple, fill_trapped: bool):
     return result, bg, outer / (w * h), trapped_pieces
 
 
-def write_imageset(name: str, image: Image.Image):
+def write_imageset(name: str, image: Image.Image, sizes: dict = SIZES):
     folder = CATALOG / f"{name}.imageset"
     folder.mkdir(parents=True, exist_ok=True)
     images = [{"idiom": "universal", "scale": "1x"}]
-    for scale, size in SIZES.items():
+    for scale, size in sizes.items():
         file = f"{name}@{scale}.png"
         image.resize((size, size), Image.Resampling.LANCZOS).save(folder / file, optimize=True)
         images.append({"filename": file, "idiom": "universal", "scale": scale})
@@ -151,7 +183,9 @@ def write_imageset(name: str, image: Image.Image):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sheet", type=Path, help="156px 결과와 흑백(잠김)을 나란히 놓은 확인용 시트 경로")
+    parser.add_argument("ids", nargs="*", help="이 장면 id(또는 경계 카드 이름)만 처리. 없으면 전부")
     args = parser.parse_args()
+    only = set(args.ids)
 
     CATALOG.mkdir(exist_ok=True)
     root_contents = CATALOG / "Contents.json"
@@ -159,13 +193,22 @@ def main() -> int:
         root_contents.write_text(json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
 
     results = []
-    for sid, (cell, changed) in SCENES.items():
-        src = SOURCE / f"thumb-{sid}.png"
+    jobs = [(sid, f"thumb-{sid}.png", cell, changed) for sid, (cell, changed) in SCENES.items()]
+    jobs += [(name, f"{name}.png", cell, changed) for name, (cell, changed) in GATES.items()]
+    for sid, file, cell, changed in jobs:
+        if only and sid not in only:
+            continue
+        src = SOURCE / file
         if not src.exists():
             print(f"{sid}: {src.name} 없음, 건너뜀")
             continue
         image, bg, ratio, trapped = recolor(Image.open(src), cell, changed)
-        write_imageset(f"SceneThumb-{sid}", image)
+        if sid in GATES:
+            write_imageset(sid, image, GATE_SIZES)
+        else:
+            write_imageset(f"SceneThumb-{sid}", image)
+            if sid in KATAKANA_SCENES:
+                write_imageset(f"map_building_{sid}", image, BUILDING_SIZES)
         results.append((sid, image))
         line = f"{sid}: 생성 때 바탕 rgb({bg[0]:.0f},{bg[1]:.0f},{bg[2]:.0f}) → #{''.join(f'{v:02X}' for v in cell)}, 가장자리 바탕 {ratio * 100:.0f}%"
         if changed:
