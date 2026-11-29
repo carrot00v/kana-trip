@@ -75,7 +75,6 @@
   "しゃ": "kana_sha",
   "しょ": "kana_sho",
   "ちゃ": "kana_cha",
-  "にゃ": "kana_nya",
   "にゅ": "kana_nyu",
   "にょ": "kana_nyo",
   "ひゃ": "kana_hya",
@@ -93,41 +92,32 @@
   "ぴゃ": "kana_pya",
   "ぴゅ": "kana_pyu",
   "ぴょ": "kana_pyo",
-  "ちぇ": "kana_che",
   "ふぇ": "kana_fe",
   "てぃ": "kana_ti",
-  "うぇ": "kana_we"
+  "うぇ": "kana_we",
+  "しゅ": "kana_shu",
+  "じゅ": "kana_ju",
+  "ちゅ": "kana_chu",
+  "ひゅ": "kana_hyu",
+  "びゃ": "kana_bya",
+  "びゅ": "kana_byu",
+  "びょ": "kana_byo",
+  "ぼ": "kana_bo",
+  "にゃ": "kana_nya",
+  "ちょ": "kana_cho",
+  "ちぇ": "kana_che"
  },
  "missingKana": [
   "うぉ",
-  "しゅ",
-  "じゅ",
   "じょ",
-  "ちゅ",
-  "ちょ",
   "でぃ",
   "ぱ",
-  "ひゅ",
-  "びゃ",
-  "びゅ",
-  "びょ",
   "ぶ",
-  "ぼ",
   "ぽ"
  ],
  "missingWords": [
-  "オクラ",
-  "カツ",
-  "ケトル",
-  "スマホ",
-  "ノンアルコール",
   "ハイオク",
-  "ヒレ",
-  "フライト",
-  "ヘアカラー",
-  "ベッド",
-  "マツキヨ",
-  "マヨ"
+  "ヒレ"
  ],
  "silentKana": [
   "っ"
@@ -253,6 +243,16 @@
   "カウンター": "word_kaunta",
   "エアライン": "word_earain",
   "エスカレーター": "word_esukareta",
-  "パスポート": "word_pasupoto"
+  "パスポート": "word_pasupoto",
+  "オクラ": "word_okura",
+  "カツ": "word_katsu",
+  "ケトル": "word_ketoru",
+  "スマホ": "word_sumaho",
+  "ノンアルコール": "word_nonarukoru",
+  "フライト": "word_furaito",
+  "ヘアカラー": "word_heakara",
+  "ベッド": "word_beddo",
+  "マツキヨ": "word_matsukiyo",
+  "マヨ": "word_mayo"
  }
 }
