@@ -2,7 +2,11 @@
 """KanjiVG SVG를 앱에서 쓰는 획 좌표 JSON으로 변환한다.
 
 사용법:
-    python3 -I tools/build_kana_strokes.py <KanjiVG SVG 폴더> <출력 JSON>
+    python3 -I tools/build_kana_strokes.py <KanjiVG SVG 폴더> <출력 JSON> [hiragana|katakana]
+
+세 번째 인자를 빼면 hiragana다.
+    히라가나: KanaTrip/Resources/hiragana_strokes.json
+    가타카나: KanaTrip/Resources/katakana_strokes.json
 
 SVG 폴더에는 KanjiVG 저장소의 kanji/0XXXX.svg 파일이 있어야 한다.
     https://github.com/KanjiVG/kanjivg  (CC BY-SA 3.0)
@@ -26,6 +30,31 @@ HIRAGANA = [
     ("ら", "ra"), ("り", "ri"), ("る", "ru"), ("れ", "re"), ("ろ", "ro"),
     ("わ", "wa"), ("を", "wo"), ("ん", "n"),
 ]
+
+KATAKANA = [
+    ("ア", "a"), ("イ", "i"), ("ウ", "u"), ("エ", "e"), ("オ", "o"),
+    ("カ", "ka"), ("キ", "ki"), ("ク", "ku"), ("ケ", "ke"), ("コ", "ko"),
+    ("サ", "sa"), ("シ", "shi"), ("ス", "su"), ("セ", "se"), ("ソ", "so"),
+    ("タ", "ta"), ("チ", "chi"), ("ツ", "tsu"), ("テ", "te"), ("ト", "to"),
+    ("ナ", "na"), ("ニ", "ni"), ("ヌ", "nu"), ("ネ", "ne"), ("ノ", "no"),
+    ("ハ", "ha"), ("ヒ", "hi"), ("フ", "fu"), ("ヘ", "he"), ("ホ", "ho"),
+    ("マ", "ma"), ("ミ", "mi"), ("ム", "mu"), ("メ", "me"), ("モ", "mo"),
+    ("ヤ", "ya"), ("ユ", "yu"), ("ヨ", "yo"),
+    ("ラ", "ra"), ("リ", "ri"), ("ル", "ru"), ("レ", "re"), ("ロ", "ro"),
+    ("ワ", "wa"), ("ヲ", "wo"), ("ン", "n"),
+]
+
+# 기본 46자 밖의 표기 기호. 획 데이터만 준비해 두고, 쓰기 판정(쓰기 연습 대상)에 쓸지는 미정이다.
+# 앱 로더는 이 목록을 기본 글자 목록과 섞지 않는다(JSON의 "extras").
+KATAKANA_EXTRAS = [
+    ("ー", "-"),     # 장음 기호 (세로쓰기에서는 모양이 달라지지만 KanjiVG는 가로쓰기 모양)
+    ("ッ", "xtsu"),  # 작은 ツ (촉음)
+]
+
+SETS = {
+    "hiragana": (HIRAGANA, []),
+    "katakana": (KATAKANA, KATAKANA_EXTRAS),
+}
 
 SAMPLES_PER_CURVE = 12
 TOKEN = re.compile(r"([MmCcSsLlHhVvZz])|(-?\d*\.?\d+(?:[eE][-+]?\d+)?)")
@@ -98,24 +127,40 @@ def path_to_points(d):
     return [[round(x, 2), round(y, 2)] for x, y in pts]
 
 
-def main():
-    if len(sys.argv) != 3:
-        sys.exit(__doc__)
-    svg_dir, out_path = Path(sys.argv[1]), Path(sys.argv[2])
+def entries(svg_dir, table):
     kana = []
-    for char, romaji in HIRAGANA:
+    for char, romaji in table:
         svg = (svg_dir / ("%05x.svg" % ord(char))).read_text(encoding="utf-8")
         strokes = [path_to_points(d) for d in PATH_D.findall(svg)]
         if not strokes:
             sys.exit("획을 찾지 못함: " + char)
         kana.append({"char": char, "romaji": romaji, "strokes": strokes})
+    return kana
+
+
+def main():
+    if len(sys.argv) not in (3, 4):
+        sys.exit(__doc__)
+    svg_dir, out_path = Path(sys.argv[1]), Path(sys.argv[2])
+    set_name = sys.argv[3] if len(sys.argv) == 4 else "hiragana"
+    if set_name not in SETS:
+        sys.exit("글자 묶음은 hiragana 또는 katakana: " + set_name)
+    table, extra_table = SETS[set_name]
+    kana = entries(svg_dir, table)
     out = {
         "source": "KanjiVG (https://kanjivg.tagaini.net), CC BY-SA 3.0",
         "viewBox": 109,
         "kana": kana,
     }
+    if extra_table:
+        out["extrasNote"] = "기본 글자 밖의 표기 기호(장음 기호, 작은 글자). 쓰기 판정에 쓸지는 미정."
+        out["extras"] = entries(svg_dir, extra_table)
     out_path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print("%d자, 획 %d개 -> %s" % (len(kana), sum(len(k["strokes"]) for k in kana), out_path))
+    extras = out.get("extras", [])
+    print("%d자, 획 %d개, 기호 %d개 -> %s" % (
+        len(kana), sum(len(k["strokes"]) for k in kana), len(extras), out_path))
+    for k in kana + extras:
+        print("  %s %d" % (k["char"], len(k["strokes"])))
 
 
 if __name__ == "__main__":

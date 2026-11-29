@@ -20,6 +20,17 @@ enum KanaStrokeStore {
         load(resource: "hiragana_strokes", tips: "hiragana_tips")
     }
 
+    /// 가타카나 기본 46자(ア~ン, ヲ 포함). 아직 장면에 배정되지 않았다.
+    static func loadKatakana() -> [Kana] {
+        load(resource: "katakana_strokes", tips: "katakana_tips")
+    }
+
+    /// 가타카나 기본 글자 밖의 표기 기호(장음 기호 ー, 작은 ッ).
+    /// 획 데이터만 준비해 둔 것이고, 쓰기 판정에 쓸지는 미정이다.
+    static func loadKatakanaExtras() -> [Kana] {
+        load(resource: "katakana_strokes", tips: "katakana_tips", extras: true)
+    }
+
     private struct File: Decodable {
         struct Entry: Decodable {
             let char: String
@@ -27,9 +38,12 @@ enum KanaStrokeStore {
             let strokes: [[[Double]]]
         }
         let kana: [Entry]
+        /// 기본 글자 목록과 섞지 않는 기호. 없는 파일도 있다.
+        let extras: [Entry]?
     }
 
-    private static func load(resource: String, tips tipsResource: String) -> [Kana] {
+    /// `extras`가 참이면 파일의 기본 글자 대신 기호 목록을 읽는다.
+    private static func load(resource: String, tips tipsResource: String, extras: Bool = false) -> [Kana] {
         var tips: [String: String] = [:]
         if let url = Bundle.main.url(forResource: tipsResource, withExtension: "json"),
            let data = try? Data(contentsOf: url),
@@ -43,7 +57,8 @@ enum KanaStrokeStore {
             assertionFailure("\(resource).json을 읽지 못함")
             return []
         }
-        return file.kana.map { entry in
+        let entries = extras ? (file.extras ?? []) : file.kana
+        return entries.map { entry in
             Kana(
                 char: entry.char,
                 romaji: entry.romaji,
