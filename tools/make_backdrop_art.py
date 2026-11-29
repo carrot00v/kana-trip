@@ -9,6 +9,9 @@
                           고른 그림이 없는 항목은 opacity 0으로 둔다(앱이 칸을 만들지 않는다). 끝에 비교 시트를 만든다.
   verify                 V1~V6. 하나라도 못 넘으면 1로 끝난다.
   prompt id              7.3대로 조립한 생성 프롬프트를 출력한다(대상 문장은 SUBJECTS).
+  generate id            그 프롬프트로 후보를 만든다(gen_image.py, 1280×640, source/candidates/backdrop-{id}_{시드}.png).
+                          --seed --count, 밑그림은 --init-image 경로 --denoise 0.0~1.0(img2img, 기본 1.0 = 밑그림 없음과 같음).
+                          후보 .json 메타에 init_image와 denoise가 남는다.
   --markdown             (verify와 함께) 결과를 마크다운 표로.
 
 합성 식 (sRGB 부호화 값 0~1, 채널마다. B 바탕, A 그림, a 그림 알파, o 불투명도):
@@ -645,17 +648,31 @@ def verify(markdown: bool) -> int:
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["check", "build", "verify", "prompt"])
+    p.add_argument("command", choices=["check", "build", "verify", "prompt", "generate"])
     p.add_argument("files", nargs="*", type=Path)
     p.add_argument("--markdown", action="store_true")
     p.add_argument("--sheet", type=Path)
     p.add_argument("--scene")
     p.add_argument("--verdict", type=Path, help="눈 검사 판정 JSON {시드: {eye, fails, picked}}")
     p.add_argument("--json", type=Path, help="check 수치를 JSON으로 저장")
+    p.add_argument("--seed", type=int, help="generate: 첫 시드 (없으면 무작위, 이후 +1씩)")
+    p.add_argument("--count", type=int, default=1, help="generate: 몇 장")
+    p.add_argument("--init-image", type=Path, help="generate: 밑그림(사진·스케치) 경로. 주면 img2img")
+    p.add_argument("--denoise", type=float, default=1.0, help="generate: 0.0~1.0, 낮을수록 밑그림을 더 따른다")
+    p.add_argument("--size", type=int, nargs=2, default=list(GEN_SIZE), metavar=("W", "H"),
+                   help="generate: 생성 크기 (기본 1280 640)")
+    p.add_argument("--out", type=Path, default=SOURCE / "candidates", help="generate: 출력 폴더")
     a = p.parse_args()
     if a.command == "prompt":
         # 인자는 풍경 id 하나 (예: prompt tonkatsu). gen_image.py에 그대로 넘긴다.
         print(prompt_for(str(a.files[0])))
+        return 0
+    if a.command == "generate":
+        from gen_image import run as gen_run  # tools/ 는 위에서 sys.path에 넣었다
+        bid = str(a.files[0])
+        gen_run(prompt_for(bid), name=f"backdrop-{bid}", count=a.count, seed=a.seed,
+                width=a.size[0], height=a.size[1], out=a.out,
+                init_image=a.init_image, denoise=a.denoise)
         return 0
     if a.command == "build":
         return build()
