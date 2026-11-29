@@ -213,7 +213,10 @@
             {"from": "restaurant-b", "to": "restaurant-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "restaurant-quiz", "to": "restaurant", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "raisu", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "ramen", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "drinks", "kind": "scene", "scene": "drinks", "height": 514, "tile": null,

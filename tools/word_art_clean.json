@@ -3,6 +3,8 @@
   "ebi": {"candidate": "word-ebi_977337586", "dots": true},
   "kokoa": {"candidate": "word-kokoa_20261130", "dots": true, "rim": true, "clear": [[[809, 456], [784, 476], [773, 498], [771, 518], [768, 538], [764, 558], [761, 578], [756, 604], [764, 604], [799, 582], [822, 562], [839, 542], [856, 520], [855, 498], [853, 478], [836, 456]]], "note": "가타카나 1 카페 (스티커 겸용). 손잡이 구멍에 남은 회색 바탕을 clear로 지움"},
   "tomato": {"candidate": "word-tomato_20261130", "dots": true, "rim": true, "note": "가타카나 1 카페 (스티커 겸용)"},
+  "raisu": {"candidate": "word-raisu_20261130", "dots": true, "rim": true, "note": "가타카나 2 식당 (스티커 겸용)"},
+  "ramen": {"candidate": "word-ramen_20261130", "dots": true, "rim": true, "keep": [[497, 437, 40], [551, 430, 40], [549, 480, 40]], "note": "가타카나 2 식당 (스티커 겸용). 파 고리는 keep"},
   "manjuu": {"candidate": "word-manjuu_20261130", "dots": true, "rim": true, "note": "2026-11-30 요음 카드 예 단어. 20261131은 뒤 만주가 가려 두 개처럼 보여 뺌"},
   "eki": {"candidate": "word-eki_2070755637", "dots": true, "rim": true},
   "futon": {"candidate": "word-futon_2070755637", "dots": true, "rim": true},
