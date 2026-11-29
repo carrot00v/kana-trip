@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 배우기 구간. 단계의 새 글자마다 L1 글자 소개 → L2 따라 쓰기 2번을 반복한다.
+/// 배우기 구간. 단계의 새 글자마다 L1 글자 소개 → L2 따라 쓰기 2번을 반복하고, 마지막 글자 뒤에 그 단계의 읽기 규칙 카드(R)를 본다.
+/// 밀린 카드(끝낸 단계의 아직 안 본 카드)는 맨 앞에 나온다 (quiz-rules.md 12.2). 종합 퀴즈 세션은 밀린 카드만 이 화면으로 본다.
 struct LearnSessionView: View {
     static let traceRounds = 2
 
@@ -20,21 +21,60 @@ struct LearnSessionView: View {
         case trace(round: Int)
     }
 
-    private var kanaList: [Kana] { run.step.map { ContentLibrary.shared.kana(for: $0) } ?? [] }
+    private var library: ContentLibrary { .shared }
 
-    /// 아직 끝내지 않은 첫 글자. 하던 글자는 저장하지 않으므로 다시 들어오면 소개부터 시작한다.
-    private var current: Kana? {
-        let done = run.progress.learnDone
-        return kanaList.first { !done.contains($0.char) }
-    }
+    /// 아직 끝내지 않은 첫 항목. 하던 글자는 저장하지 않으므로 다시 들어오면 소개부터 시작한다.
+    private var current: SessionRun.LearnItem? { run.currentLearnItem }
 
+    /// 배우기 칸: (끝낸 글자 + 끝낸 카드) / (새 글자 + 카드) (rule-cards.md 1.1). 종합 퀴즈 세션은 퀴즈 막대를 비워 둔다.
     private var partProgress: PartProgress {
-        let done = run.progress.learnDone
-        return PartProgress.step(.learn, done: kanaList.count { done.contains($0.char) }, total: kanaList.count)
+        if run.session.isQuiz {
+            let parts = run.progress.quiz?.parts ?? []
+            return .quiz(partIndex: 0, partCount: parts.count, done: 0, total: parts.first?.items.count ?? 0, partName: nil)
+        }
+        let items = run.learnItems
+        return PartProgress.step(.learn, done: items.count(where: run.isDone), total: items.count)
     }
+
+    /// 이 항목이 배우기의 마지막이면 다음 할 일을 알린다 (scene-flow.md 7.3, rule-cards.md 1.9).
+    private func isLastItem(_ item: SessionRun.LearnItem) -> Bool {
+        run.learnItems.last == item
+    }
+
+    private var finishTitle: String { run.session.isQuiz ? L.quizStart : L.wordsStart }
 
     var body: some View {
-        if let kana = current {
+        switch current {
+        case .card(let card, let pending)?:
+            let item = SessionRun.LearnItem.card(card, pending: pending)
+            RuleCardView(
+                card: card,
+                readable: readable(at: card),
+                progress: partProgress,
+                doneTitle: isLastItem(item) ? finishTitle : L.next,
+                onClose: onClose
+            ) {
+                run.markCardDone(item)
+                if run.currentLearnItem == nil { onFinished() }
+            }
+            .id(card.id)
+        case .kana(let char)?:
+            if let kana = library.kana(char) {
+                kanaBody(kana)
+            }
+        case nil:
+            Color.clear.skinBackground(SkinPolicy.learningLevel)
+        }
+    }
+
+    /// 카드를 볼 때 읽히는 칸: 카드 단계까지의 글자와 카드(이 카드 포함).
+    private func readable(at card: RuleCard) -> Set<String> {
+        guard let step = library.step(of: card) else { return [] }
+        return library.readableKana(through: step)
+    }
+
+    @ViewBuilder
+    private func kanaBody(_ kana: Kana) -> some View {
             switch phase {
             case .intro:
                 SessionScaffold(progress: partProgress, onClose: onClose) {
@@ -51,17 +91,14 @@ struct LearnSessionView: View {
                         SecondaryButton(title: L.rewrite, enabled: attempt.doneCount > 0 || attempt.mistakes > 0) {
                             attempt = WritingAttempt()
                         }
-                        // 마지막 글자의 마지막 따라 쓰기에서는 다음 할 일을 알린다 (scene-flow.md 7.3).
-                        let isLast = round == Self.traceRounds && kana.char == kanaList.last?.char
+                        // 마지막 글자의 마지막 따라 쓰기에서는 다음 할 일을 알린다 (scene-flow.md 7.3). 뒤에 카드가 있으면 "다음".
+                        let isLast = round == Self.traceRounds && isLastItem(.kana(kana.char))
                         PrimaryButton(title: isLast ? L.wordsStart : L.next, enabled: finished) { advance(from: kana, round: round) }
                     }
                     .allowsHitTesting(!isDrawing)
                 }
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
-        } else {
-            Color.clear.skinBackground(SkinPolicy.learningLevel)
-        }
     }
 
     // MARK: - L1 글자 소개

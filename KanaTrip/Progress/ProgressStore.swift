@@ -25,6 +25,9 @@ struct SessionProgress: Codable, Equatable {
 
     /// 끝내지 않은 세션을 하다가 나갔는지.
     var isStarted: Bool { !completed && (!learnDone.isEmpty || quiz?.touched == true || !wordsDone.isEmpty) }
+
+    /// 배우기에서 끝낸 글자. 끝낸 규칙 카드 키(`rule:…`)는 뺀다.
+    var learnedChars: [String] { learnDone.filter { !$0.hasPrefix(RuleCard.itemKeyPrefix) } }
 }
 
 struct ProgressState: Codable, Equatable {
@@ -44,13 +47,16 @@ struct ProgressState: Codable, Equatable {
     var wrongKana: [String: [String]] = [:]
     /// 복습 대기 목록: 글자 → 들어온 장면 번호 (quiz-rules.md 5.4). 히라가나만 있다.
     var reviewQueue: [String: Int] = [:]
+    /// 본 읽기 규칙 카드 id (quiz-rules.md 14.6). 규칙 글자를 배운 글자로 셀지와 밀린 카드(12.2)에 쓴다.
+    /// 카드가 생기기 전의 진도(버전 5)를 그대로 읽어야 하므로 버전을 올리지 않고 없으면 빈 목록으로 읽는다.
+    var seenRuleCards: [String] = []
     /// 엔과 아이템 (docs/content/reward-system.md 7번). 버전이 바뀌어 진도를 비워도 남긴다.
     var rewards = RewardState()
 
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case version, soundOn, sessions, wrongKana, reviewQueue, rewards
+        case version, soundOn, sessions, wrongKana, reviewQueue, seenRuleCards, rewards
     }
 
     /// 키마다 따로 읽는다. 예전 형식(버전 3 이하, `scenes` 키)도 소리 설정과 엔·아이템은 읽고 진도만 비운다.
@@ -61,6 +67,7 @@ struct ProgressState: Codable, Equatable {
         rewards = (try? c.decodeIfPresent(RewardState.self, forKey: .rewards)) ?? RewardState()
         wrongKana = (try? c.decodeIfPresent([String: [String]].self, forKey: .wrongKana)) ?? [:]
         reviewQueue = (try? c.decodeIfPresent([String: Int].self, forKey: .reviewQueue)) ?? [:]
+        seenRuleCards = (try? c.decodeIfPresent([String].self, forKey: .seenRuleCards)) ?? []
         if let sessions = try? c.decodeIfPresent([String: SessionProgress].self, forKey: .sessions) {
             self.sessions = sessions
         } else {
@@ -138,6 +145,7 @@ final class ProgressStore {
         guard loaded.version != ProgressState.currentVersion else { return loaded }
         var fresh = ProgressState()
         fresh.soundOn = loaded.soundOn
+        fresh.seenRuleCards = loaded.seenRuleCards
         fresh.rewards = loaded.rewards
         return fresh
     }
@@ -210,10 +218,36 @@ final class ProgressStore {
             if p.completed || Set(step.kana).isSubset(of: p.learnDone) {
                 learned.formUnion(step.kana)
             } else {
-                learned.formUnion(p.learnDone)
+                learned.formUnion(p.learnedChars)
             }
         }
-        return learned
+        // 규칙 글자: 이 장면까지의 카드 가운데 본 카드와 바탕 글자로 읽히는 칸 (quiz-rules.md 12.4).
+        let cards = library.ruleCards.filter { card in
+            library.step(of: card).map { $0.globalIndex <= (scene.steps.last?.globalIndex ?? -1) } == true && hasSeen(card)
+        }
+        return library.readable(basic: learned, cards: cards)
+    }
+
+    // MARK: - 읽기 규칙 카드
+
+    func hasSeen(_ card: RuleCard) -> Bool {
+        state.seenRuleCards.contains(card.id)
+    }
+
+    /// 밀린 카드 (quiz-rules.md 12.2, hiragana-allocation.md 11.9): 끝낸 단계에 들어 있지만 아직 보지 않은 카드. 단계 순서.
+    /// 그 단계를 지금 하는 세션이면(다시 하기) 카드는 제자리에 나오므로 뺀다.
+    func pendingRuleCards(for session: TripSession) -> [RuleCard] {
+        library.ruleCards.filter { card in
+            card.stepID != session.id && !hasSeen(card) && progress(for: card.stepID).completed
+        }
+    }
+
+    /// 카드를 본 것으로 저장한다. 다시 하기에서 본 카드도 저장한다(본 사실은 진행과 따로 남는다).
+    fileprivate func markSeen(_ card: RuleCard) {
+        guard !hasSeen(card) else { return }
+        var next = state
+        next.seenRuleCards.append(card.id)
+        commit(next)
     }
 
     /// 종합 퀴즈에 섞을 복습 글자(R): 복습 대기 목록에서 앞 장면에서 들어온 글자를 오래 기다린 순서로 최대 3자 (quiz-rules.md 5.4).
@@ -306,6 +340,12 @@ final class ProgressStore {
         done.completed = true
         done.quizWrong = progress.quizWrong
         next.sessions[session.id] = done
+        // 단계를 끝냈으면 그 단계의 카드도 봤다(카드는 배우기 안에 있다).
+        if let step = session.step {
+            for card in library.ruleCards(in: step) where !next.seenRuleCards.contains(card.id) {
+                next.seenRuleCards.append(card.id)
+            }
+        }
         if session.isQuiz, let scene = library.scene(of: session) {
             next.wrongKana[scene.id] = progress.quizWrong
             ReviewQueue.update(&next.reviewQueue, review: progress.quiz?.review ?? [],
@@ -332,6 +372,10 @@ final class SessionRun {
     /// 이미 끝낸 세션을 다시 하는 중인지. 진행, 완료 상태, 틀린 글자 기록, 엔을 바꾸지 않는다.
     let isReplay: Bool
     private(set) var progress: SessionProgress
+    /// 밀린 규칙 카드 (quiz-rules.md 12.2). 세션을 시작할 때 정해 진행 표시의 분모가 바뀌지 않게 한다.
+    let pendingCards: [RuleCard]
+    /// 본 카드. 저장된 값을 화면이 관찰할 수 있게 여기에도 둔다.
+    private(set) var seenCards: Set<String>
     @ObservationIgnored private let store: ProgressStore
     @ObservationIgnored private let library: ContentLibrary
 
@@ -342,9 +386,64 @@ final class SessionRun {
         self.library = library
         isReplay = store.isCompleted(session)
         progress = isReplay ? SessionProgress() : store.progress(for: session.id)
+        pendingCards = store.pendingRuleCards(for: session)
+        seenCards = Set(store.state.seenRuleCards)
     }
 
     var step: TripStep? { session.step }
+
+    // MARK: 배우기 항목
+
+    /// 배우기 구간의 항목 하나: 글자(L1 → L2 ×2) 또는 읽기 규칙 카드.
+    enum LearnItem: Hashable {
+        case kana(String)
+        /// `pending`이면 밀린 카드(끝낸 단계의 카드를 세션 맨 앞에서 한 번).
+        case card(RuleCard, pending: Bool)
+
+        var card: RuleCard? {
+            if case .card(let card, _) = self { return card }
+            return nil
+        }
+    }
+
+    /// 배우기 항목 순서: 밀린 카드 → 새 글자 → 이 단계의 카드 (quiz-rules.md 12.2).
+    /// 종합 퀴즈 세션은 밀린 카드만 있다.
+    var learnItems: [LearnItem] {
+        let pending = pendingCards.map { LearnItem.card($0, pending: true) }
+        guard let step else { return pending }
+        return pending + step.kana.map(LearnItem.kana) + library.ruleCards(in: step).map { .card($0, pending: false) }
+    }
+
+    func isDone(_ item: LearnItem) -> Bool {
+        switch item {
+        case .kana(let char): progress.learnDone.contains(char)
+        case .card(let card, let pending): pending ? seenCards.contains(card.id) : progress.learnDone.contains(card.itemKey)
+        }
+    }
+
+    /// 아직 끝내지 않은 첫 배우기 항목.
+    var currentLearnItem: LearnItem? {
+        learnItems.first { !isDone($0) }
+    }
+
+    /// 카드를 끝냈다. 이 단계의 카드는 세션 진행에, 본 사실은 진도 전체에 저장한다.
+    func markCardDone(_ item: LearnItem) {
+        guard case .card(let card, let pending) = item else { return }
+        if !pending {
+            mutate { p in
+                if !p.learnDone.contains(card.itemKey) { p.learnDone.append(card.itemKey) }
+            }
+        }
+        seenCards.insert(card.id)
+        store.markSeen(card)
+    }
+
+    /// 단어 읽기(W)의 발음 표기 기준: 이 단계까지의 글자와 본 카드로 읽히는 칸.
+    var readableKana: Set<String> {
+        guard let step else { return library.readableKana(through: scene) }
+        return library.readable(basic: library.kana(through: step),
+                                cards: library.ruleCards(through: step).filter { seenCards.contains($0.id) })
+    }
 
     // MARK: 다시 들어갈 자리 (scene-flow.md 2.5 표)
 
@@ -353,11 +452,10 @@ final class SessionRun {
     }
 
     var entry: Entry {
-        guard let step else {
+        guard step != nil else {
             return progress.quiz?.touched == true ? .quiz : .quizIntro
         }
-        guard Set(step.kana).isSubset(of: progress.learnDone) else { return .learn }
-        return .words
+        return currentLearnItem == nil ? .words : .learn
     }
 
     /// 복습 글자(R).

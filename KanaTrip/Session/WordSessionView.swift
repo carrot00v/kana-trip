@@ -62,9 +62,8 @@ struct WordSessionView: View {
         }
     }
 
-    private var learned: Set<String> {
-        run.step.map { ContentLibrary.shared.kana(through: $0) } ?? []
-    }
+    /// 이 단계까지의 글자와 본 규칙 카드로 읽히는 칸. 여기에 없는 칸에만 발음을 표기한다 (rule-cards.md 2.2).
+    private var learned: Set<String> { run.readableKana }
 
     /// 발음 표기가 붙는 단어인지: 붙여 쓴 한자나 아직 안 배운 글자가 있다 (WordBlock과 같은 기준).
     private func hasRuby(_ word: TripWord) -> Bool {
@@ -75,12 +74,24 @@ struct WordSessionView: View {
     private func beforeLine(_ word: TripWord) -> String {
         let isReread = run.rereadWord?.text == word.text
         let firstRuby = words.first(where: hasRuby)?.text == word.text
+        let ruleFirst = words.first(where: usesStepRule)?.text == word.text
         return GiriSpeech.beforeReading(GiriSpeech.readingContext(
             isReread: isReread,
             previousStep: run.scene.steps.first?.name,
+            isRuleFirst: ruleFirst,
             isFirstRuby: firstRuby,
             hasKanji: word.units.contains(where: \.isKanji)
         ))
+    }
+
+    /// 이 단계에서 배운 규칙으로 읽히는 칸이 있는 단어인지 (rule-cards.md 2.6).
+    private func usesStepRule(_ word: TripWord) -> Bool {
+        let library = ContentLibrary.shared
+        guard let step = run.step else { return false }
+        let rules = Set(library.ruleCards(in: step).map(\.rule))
+        return word.kanaUnits.contains { unit in
+            learned.contains(unit.kana) && library.derivedKana[unit.kana].map { rules.contains($0.rule) } == true
+        }
     }
 
     private func explanation(_ word: TripWord) -> String {

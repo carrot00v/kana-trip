@@ -157,8 +157,8 @@ struct CenteredFlow: Layout {
 }
 
 /// 단어 읽기(W)와 퀴즈 읽기 고르기(QD)의 단어 블록 (scene-flow.md 10번 3).
-/// 글자마다 위에 발음 표기 칸, 아래에 글자 칸을 쌓는다. `learned`에 든 글자는 위 칸을 비워 두고,
-/// 그 밖의 글자와 탁음 글자, っ, 한자에는 늘 표기를 붙인다.
+/// 글자마다 위에 발음 표기 칸, 아래에 글자 칸을 쌓는다. `learned`(읽히는 칸: 배운 글자와 규칙으로 읽히는 파생 글자)에 든 칸은
+/// 위 칸을 비워 두고, 그 밖의 칸과 한자에는 표기를 붙인다 (rule-cards.md 2.2).
 struct WordBlock: View {
     let word: TripWord
     let learned: Set<String>
@@ -180,7 +180,7 @@ struct WordBlock: View {
     }
 
     private func cell(_ unit: TripWord.Unit, compact: Bool) -> some View {
-        let ruby = !unit.isKanji && learned.contains(unit.kana) ? nil : unit.romaji
+        let ruby = Self.ruby(for: unit, learned: learned)
         return VStack(spacing: 0) {
             Text(ruby ?? " ")
                 .font(.system(size: 15))
@@ -193,6 +193,11 @@ struct WordBlock: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(KanaText.japanese(unit.kana)) + Text(ruby.map { ", \($0)" } ?? ""))
         .speaks(kana: unit.kana, enabled: soundOn && !unit.isKanji)
+    }
+
+    /// 칸 위의 발음 표기. 읽히는 칸이면 nil.
+    static func ruby(for unit: TripWord.Unit, learned: Set<String>) -> String? {
+        !unit.isKanji && learned.contains(unit.kana) ? nil : unit.romaji
     }
 
     /// 글자 번호를 낱말별로 묶는다. 읽기(`kutsu o nuide kudasai`)의 띄어 쓴 낱말과 글자 로마자를 앞에서부터 맞춘다.

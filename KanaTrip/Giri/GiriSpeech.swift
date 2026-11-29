@@ -38,6 +38,8 @@ enum GiriSpeech {
     enum ReadingContext: Equatable {
         /// 단계 b 맨 앞의 다시 읽기 단어. 값은 단계 a 이름.
         case reread(previousStep: String)
+        /// 이 단계에서 배운 읽기 규칙이 처음 쓰인 단어 (rule-cards.md 2.6).
+        case ruleFirst
         /// 이 세션에서 발음 표기가 붙은 첫 단어.
         case firstRuby
         /// 붙여 쓴 한자가 있는 단어.
@@ -45,8 +47,10 @@ enum GiriSpeech {
         case plain
     }
 
-    static func readingContext(isReread: Bool, previousStep: String?, isFirstRuby: Bool, hasKanji: Bool) -> ReadingContext {
+    static func readingContext(isReread: Bool, previousStep: String?, isRuleFirst: Bool = false,
+                               isFirstRuby: Bool, hasKanji: Bool) -> ReadingContext {
         if isReread, let previousStep { return .reread(previousStep: previousStep) }
+        if isRuleFirst { return .ruleFirst }
         if isFirstRuby { return .firstRuby }
         if hasKanji { return .kanji }
         return .plain
@@ -55,6 +59,7 @@ enum GiriSpeech {
     static func beforeReading(_ context: ReadingContext) -> String {
         switch context {
         case .reread(let previous): L.giriReread(previous)
+        case .ruleFirst: L.giriRuleFirst
         case .firstRuby: L.giriFirstRuby
         case .kanji: L.giriKanjiWord
         case .plain: L.giriReadAloud

@@ -9,8 +9,11 @@ struct QuizBuilder {
     /// 복습 글자(R). 끝낸 퀴즈를 다시 하면 비운다.
     let review: [String]
 
-    /// 이 장면까지 배운 글자(L): 앞 장면들의 새 글자 + 이 장면의 새 글자.
+    /// 이 장면까지 배운 기본 글자: 앞 장면들의 새 글자 + 이 장면의 새 글자. 오답 보기는 이 글자에서 고른다.
+    /// 규칙 글자(파생 글자)를 문제와 오답에 쓰는 것은 아직 하지 않았다 (quiz-rules.md 12.3).
     let learned: Set<String>
+    /// 이 장면까지 읽히는 칸(L, quiz-rules.md 12.4): 기본 글자 + 규칙 카드로 읽히는 파생 글자. 2부 단어의 자격과 발음 표기에 쓴다.
+    let readable: Set<String>
     /// 이 장면의 새 글자(N). 단계 순서.
     var newKana: [String] { scene.kana }
     /// 이 퀴즈의 글자(Q) = N + R.
@@ -21,11 +24,16 @@ struct QuizBuilder {
         self.scene = scene
         self.review = review
         learned = Self.learned(through: scene, library: library)
+        readable = Self.readable(through: scene, library: library)
         quizKana = Set(scene.kana + review)
     }
 
     static func learned(through scene: TripScene, library: ContentLibrary) -> Set<String> {
         library.kana(before: scene).union(scene.kana)
+    }
+
+    static func readable(through scene: TripScene, library: ContentLibrary) -> Set<String> {
+        library.readableKana(through: scene)
     }
 
     /// 단어 문항 수: 장면 1은 이 장면 3개, 그 뒤는 이 장면 2개 + 직전 장면 1개, 장면 5부터 지난 장면 1개 더 (3.1).
@@ -81,10 +89,10 @@ struct QuizBuilder {
 
     // MARK: - 2부 단어 (3.3, 3.4)
 
-    /// 자격 있는 단어: 모든 칸이 L의 기본 글자, 두 칸 이상, 칸 로마자를 이으면 읽기와 같다.
-    static func isEligible(_ word: TripWord, learned: Set<String>) -> Bool {
+    /// 자격 있는 단어: 모든 칸이 L(규칙 글자 포함, 12.6 E1)로 읽히고, 두 칸 이상, 칸 로마자를 이으면 읽기와 같다.
+    static func isEligible(_ word: TripWord, readable: Set<String>) -> Bool {
         word.units.count >= 2
-            && word.units.allSatisfy { !$0.isKanji && learned.contains($0.kana) }
+            && word.units.allSatisfy { !$0.isKanji && readable.contains($0.kana) }
             && word.units.map(\.romaji).joined() == word.reading
     }
 
@@ -102,8 +110,8 @@ struct QuizBuilder {
 
     /// (1) 이 장면 단어: 아직 고른 단어에 없는 N의 글자를 많이 담은 단어 → 데이터 순서. 복습 글자와 무관하다.
     static func thisSceneWords(_ scene: TripScene, library: ContentLibrary) -> [TripWord] {
-        let learned = learned(through: scene, library: library)
-        var candidates = scene.words.filter { isEligible($0, learned: learned) }
+        let readable = readable(through: scene, library: library)
+        var candidates = scene.words.filter { isEligible($0, readable: readable) }
         var covered: Set<String> = []
         var picked: [TripWord] = []
         let newKana = Set(scene.kana)
@@ -123,7 +131,7 @@ struct QuizBuilder {
 
     /// 자기 장면의 L로는 자격이 없었는데 지금 L로 자격이 생긴 단어인지.
     private func isNewlyReadable(_ word: TripWord, ownScene: TripScene) -> Bool {
-        !Self.isEligible(word, learned: Self.learned(through: ownScene, library: library))
+        !Self.isEligible(word, readable: Self.readable(through: ownScene, library: library))
     }
 
     /// 정렬 키를 위에서부터 비교해 가장 앞서는 후보. 키가 모두 같으면 먼저 온 후보.
@@ -136,7 +144,7 @@ struct QuizBuilder {
     /// (2) 직전 장면 단어 1개.
     private func previousSceneWord(_ previous: TripScene) -> TripWord? {
         let usedThere = Set(Self.thisSceneWords(previous, library: library).map(\.text))
-        let candidates = previous.words.filter { Self.isEligible($0, learned: learned) }.map { word in
+        let candidates = previous.words.filter { Self.isEligible($0, readable: readable) }.map { word in
             (word, [
                 -distinctCount(word, in: Set(review)),
                 -distinctCount(word, in: Set(newKana)),
@@ -153,7 +161,7 @@ struct QuizBuilder {
         var candidates: [(word: TripWord, keys: [Int])] = []
         for other in older {
             let usedThere = Set(Self.thisSceneWords(other, library: library).map(\.text))
-            for word in other.words where Self.isEligible(word, learned: learned) {
+            for word in other.words where Self.isEligible(word, readable: readable) {
                 candidates.append((word, [
                     -distinctCount(word, in: Set(review)),
                     -distinctCount(word, in: Set(newKana)),
@@ -193,8 +201,9 @@ struct QuizBuilder {
     }
 
     /// (라)의 바꿀 칸 순서: 헷갈리는 짝이 L에 있는 칸 → Q에 드는 칸 → 나머지. 같은 등급 안에서는 왼쪽부터.
+    /// 기본 글자 칸만 바꾼다. 파생 글자 칸(うどん의 ど)의 탁점 짝 오답은 규칙 글자 문항과 함께 넣는다 (quiz-rules.md 12.6).
     func changeOrder(for word: TripWord) -> [Int] {
-        let indices = Array(word.units.indices)
+        let indices = word.units.indices.filter { library.kana(word.units[$0].kana) != nil }
         let first = indices.filter { !partners(of: word.units[$0].kana).isEmpty }
         let second = indices.filter { !first.contains($0) && quizKana.contains(word.units[$0].kana) }
         let rest = indices.filter { !first.contains($0) && !second.contains($0) }

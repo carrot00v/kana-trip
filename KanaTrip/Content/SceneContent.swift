@@ -27,7 +27,7 @@ struct TripWord: Decodable, Identifiable {
     var id: String { text }
 
     /// 한자 칸을 뺀 가나 칸. 읽을 수 있는지와 채워진 정도는 이 칸들로만 계산한다.
-    /// 탁음·반탁음 글자와 っ는 46자에 들지 않으므로 늘 "못 읽는 글자"로 남는다.
+    /// 탁음·반탁음 글자와 っ는 읽기 규칙 카드와 바탕 글자를 배워야 읽힌다 (`ReadingRules`).
     var kanaUnits: [Unit] { units.filter { !$0.isKanji } }
 }
 
@@ -126,6 +126,10 @@ final class ContentLibrary {
     private let confusable: [String: Set<String>]
     /// 쌍마다 기리가 짚는 말 (giri-lines.md 6.2). 키는 파일 순서대로 붙인 두 글자.
     private let pairLines: [String: String]
+    /// 읽기 규칙 카드. 단계 순서(1a → 8b), 같은 단계 안에서는 `order` 순서.
+    let ruleCards: [RuleCard]
+    /// 히라가나 파생 글자 표 (quiz-rules.md 14.2).
+    let derivedKana: [String: DerivedKana]
 
     private struct PairsFile: Decodable {
         let hiragana: [[String]]
@@ -176,6 +180,12 @@ final class ContentLibrary {
             for char in step.kana where byKana[char] == nil { byKana[char] = step }
         }
         stepByKana = byKana
+
+        let stepIndex = Dictionary(steps.map { ($0.id, $0.globalIndex) }, uniquingKeysWith: { first, _ in first })
+        let cards = ReadingRules.loadCards().filter { stepIndex[$0.stepID] != nil }
+        ruleCards = cards.sorted { (stepIndex[$0.stepID]!, $0.order) < (stepIndex[$1.stepID]!, $1.order) }
+        derivedKana = ReadingRules.loadDerived()
+        assert(!derivedKana.isEmpty, "derived_kana.json을 읽지 못함")
 
         var pairs: [String: Set<String>] = [:]
         var lines: [String: String] = [:]
@@ -286,5 +296,44 @@ final class ContentLibrary {
     /// 이 장면보다 앞 장면들의 새 글자.
     func kana(before scene: TripScene) -> Set<String> {
         Set(scenes.filter { $0.order < scene.order }.flatMap(\.kana))
+    }
+
+    // MARK: - 읽기 규칙 카드 (quiz-rules.md 12번)
+
+    /// 단계에 들어가는 카드. 데이터 순서.
+    func ruleCards(in step: TripStep) -> [RuleCard] {
+        ruleCards.filter { $0.stepID == step.id }
+    }
+
+    /// 카드가 들어가는 단계.
+    func step(of card: RuleCard) -> TripStep? {
+        step(id: card.stepID)
+    }
+
+    /// 이 단계까지(이 단계 포함)의 카드.
+    func ruleCards(through step: TripStep) -> [RuleCard] {
+        ruleCards.filter { (self.step(of: $0)?.globalIndex ?? .max) <= step.globalIndex }
+    }
+
+    /// 기본 글자와 카드들로 읽히는 칸 (12.4).
+    func readable(basic: Set<String>, cards: [RuleCard]) -> Set<String> {
+        ReadingRules.readable(basic: basic, rules: Set(cards.map(\.rule)), derived: derivedKana)
+    }
+
+    /// 이 단계를 끝냈을 때 읽히는 칸: 이 단계까지의 글자 + 이 단계까지의 카드로 읽히는 파생 글자.
+    /// 진도를 보지 않는다(카드가 단계 안에 있으므로 단계를 끝낸 사용자는 카드도 봤다).
+    func readableKana(through step: TripStep) -> Set<String> {
+        readable(basic: kana(through: step), cards: ruleCards(through: step))
+    }
+
+    /// 이 단계를 시작할 때 읽히는 칸: 앞 단계들의 글자와 카드.
+    func readableKana(before step: TripStep) -> Set<String> {
+        readable(basic: kana(before: step), cards: ruleCards.filter { (self.step(of: $0)?.globalIndex ?? .max) < step.globalIndex })
+    }
+
+    /// 장면을 끝냈을 때 읽히는 칸 (종합 퀴즈의 L에 규칙 글자를 더한 것, 12.4).
+    func readableKana(through scene: TripScene) -> Set<String> {
+        guard let last = scene.steps.last else { return kana(before: scene) }
+        return readableKana(through: last)
     }
 }

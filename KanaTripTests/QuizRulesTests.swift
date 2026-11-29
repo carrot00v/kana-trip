@@ -51,18 +51,20 @@ struct QuizRulesTests {
         #expect(QuizBuilder.interleave(five, ["a", "b", "c"]) == ["1", "a", "2", "b", "3", "c", "4", "5"])
     }
 
-    // MARK: 3.5 단어 문항 (복습 없음)
+    // MARK: 12.7 단어 문항 (복습 없음)
 
+    /// quiz-rules.md 12.7 표: 규칙 카드로 읽히는 파생 글자가 든 단어도 자격을 얻는다(E1).
+    /// 장면 8은 `long` 표시(E3)를 아직 넣지 않아 12.7의 ようこそ 대신 おもてなし다(12.7 아래 주석과 같다).
     @Test func wordItemsMatchTableWithoutReview() {
         let expected: [String: [String]] = [
             "sushi": ["すし", "いか", "たこ"],
             "tonkatsu": ["とんかつ", "ひれかつ", "すし"],
-            "soba": ["きつね", "かけ", "とんかつ"],
-            "station": ["のりかえ", "こちら", "おかめ"],
-            "shrine": ["おまもり", "たこやき", "えき", "すし"],
-            "izakaya": ["つくね", "かわ", "おまいり", "おかわり"],
+            "soba": ["きつね", "うどん", "とんかつ"],
+            "station": ["のりかえ", "こちら", "かけ"],
+            "shrine": ["おまもり", "たこやき", "のりば", "ごはん"],
+            "izakaya": ["つくね", "かわ", "おみくじ", "おかわり"],
             "onsen": ["おんせん", "ゆかた", "やきとり", "たぬき"],
-            "ryokan": ["おふろ", "おもてなし", "ひのき", "おろし"],
+            "ryokan": ["おふろ", "おもてなし", "ひのき", "まぐろ"],
         ]
         for (id, words) in expected {
             #expect(builder(id).selectedWords().map(\.text) == words, "\(id)")
@@ -70,15 +72,15 @@ struct QuizRulesTests {
     }
 
     @Test func eligibleWordsHaveNoRubyOrKanji() {
-        let l1 = QuizBuilder.learned(through: scene("sushi"), library: library)
+        let l1 = QuizBuilder.readable(through: scene("sushi"), library: library)
         let sushi = scene("sushi")
-        #expect(sushi.words.filter { QuizBuilder.isEligible($0, learned: l1) }.map(\.text) == ["すし", "いか", "たこ"])
+        #expect(sushi.words.filter { QuizBuilder.isEligible($0, readable: l1) }.map(\.text) == ["すし", "いか", "たこ"])
         let ryokan = scene("ryokan")
-        let l8 = QuizBuilder.learned(through: ryokan, library: library)
+        let l8 = QuizBuilder.readable(through: ryokan, library: library)
         // ようこそ(장음 표기), ほうじ茶(한자)는 자격이 없다.
-        #expect(!ryokan.words.contains { ["ようこそ", "ほうじ茶"].contains($0.text) && QuizBuilder.isEligible($0, learned: l8) })
-        #expect(!QuizBuilder.isEligible(library.word(text: "ゆ")!, learned: l8))
-        #expect(!QuizBuilder.isEligible(library.word(text: "くつをぬいでください")!, learned: l8))
+        #expect(!ryokan.words.contains { ["ようこそ", "ほうじ茶"].contains($0.text) && QuizBuilder.isEligible($0, readable: l8) })
+        #expect(!QuizBuilder.isEligible(library.word(text: "ゆ")!, readable: l8))
+        #expect(!QuizBuilder.isEligible(library.word(text: "くつをぬいでください")!, readable: l8))
     }
 
     // MARK: 8.1 장면 1 스시집
@@ -167,7 +169,7 @@ struct QuizRulesTests {
             #expect(reviewPositions == [1, 4, 6])
             #expect(Set(part.items.filter(\.isReview).compactMap(\.kana)) == Set(review))
         }
-        #expect(quiz.parts[1].items.map(\.word) == ["きつね", "かけ", "ひれかつ"])
+        #expect(quiz.parts[1].items.map(\.word) == ["きつね", "うどん", "ひれかつ"])
 
         // 1부 ね: 짝 れ가 오답에. し(복습): 짝 つ가 오답에. め: 짝 ぬ는 아직 없음.
         for item in quiz.parts[0].items {
@@ -181,8 +183,11 @@ struct QuizRulesTests {
         #expect(kitsune.wrongs.map(\.changedIndex) == [1, 2, 0])
         #expect(kitsune.wrongs[0].romaji == "kishine")
         #expect(kitsune.wrongs[1].romaji == "kitsure")
-        let kake = try #require(words["かけ"])
-        #expect(kake.wrongs.map(\.changedIndex) == [1, 0, 1])
+        // うどん의 ど(파생 글자)는 바꾸지 않는다. 기록되는 글자는 늘 기본 글자다.
+        let udon = try #require(words["うどん"])
+        #expect(udon.wrongs.count == 3)
+        #expect(!udon.wrongs.contains { $0.changedIndex == 1 })
+        #expect(udon.wrongs.allSatisfy { library.kana($0.original ?? "") != nil })
         let hirekatsu = try #require(words["ひれかつ"])
         #expect(hirekatsu.wrongs.map(\.changedIndex) == [1, 3, 0])
         #expect(hirekatsu.wrongs[0].romaji == "hinekatsu")

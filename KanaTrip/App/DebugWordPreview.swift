@@ -90,4 +90,50 @@ struct DebugSceneDonePreview: View {
         }
     }
 }
+/// `-debugSession <세션 id> [-debugLearnDone そ,う]`: 그 세션 앞의 세션을 메모리 진도로 끝내고, 배우기에서 끝낸 글자를 채운 뒤
+/// 세션 화면을 띄운다. 규칙 카드(R)와 그 뒤 단어 읽기 스크린샷용 (rule-cards.md 5번).
+///
+///   xcrun simctl launch <기기> com.carrotlab.kanatrip -debugSession soba-a -debugLearnDone そ,う
+enum DebugSession {
+    static var sessionID: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let at = args.firstIndex(of: "-debugSession"), at + 1 < args.count else { return nil }
+        return args[at + 1]
+    }
+
+    static var learnDone: [String] {
+        let args = ProcessInfo.processInfo.arguments
+        guard let at = args.firstIndex(of: "-debugLearnDone"), at + 1 < args.count else { return [] }
+        return args[at + 1].split(separator: ",").map(String.init)
+    }
+}
+
+struct DebugSessionPreview: View {
+    @State private var store: ProgressStore
+    private let session: TripSession?
+
+    init(sessionID: String, library: ContentLibrary = .shared) {
+        let store = ProgressStore(storage: DebugMemoryStorage())
+        let session = library.session(id: sessionID)
+        if let session {
+            for earlier in library.sessions where earlier.globalIndex < session.globalIndex {
+                _ = SessionRun(session: earlier, store: store, library: library).complete()
+            }
+            let run = SessionRun(session: session, store: store, library: library)
+            DebugSession.learnDone.forEach(run.markLearnDone)
+        }
+        _store = State(initialValue: store)
+        self.session = session
+        SkinStore.shared.progress = store
+    }
+
+    var body: some View {
+        if let session {
+            SessionView(initialSession: session, onClose: {}, onBackToList: {}, onCustomize: {})
+                .environment(store)
+        } else {
+            Text("세션 id가 없다")
+        }
+    }
+}
 #endif

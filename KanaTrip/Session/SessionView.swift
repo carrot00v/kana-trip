@@ -47,12 +47,13 @@ struct SessionView: View {
     private func content(_ run: SessionRun, _ stage: Stage) -> some View {
         switch stage {
         case .learn:
-            // 안내 화면 없이 바로 단어 읽기로 (scene-flow.md 7.3).
-            LearnSessionView(run: run, onClose: onClose) { self.stage = .words }
+            // 안내 화면 없이 바로 단어 읽기로 (scene-flow.md 7.3). 종합 퀴즈의 밀린 카드 뒤에는 퀴즈로.
+            LearnSessionView(run: run, onClose: onClose) { self.stage = run.session.isQuiz ? .quiz : .words }
         case .words:
             WordSessionView(run: run, onClose: onClose) { finish(run) }
         case .quizIntro:
-            QuizIntroView(run: run, onClose: onClose) { self.stage = .quiz }
+            // 밀린 규칙 카드는 퀴즈 안내 다음에 한 번 (quiz-rules.md 12.2).
+            QuizIntroView(run: run, onClose: onClose) { self.stage = run.currentLearnItem == nil ? .quiz : .learn }
         case .quiz:
             QuizSessionView(run: run, onClose: onClose) { finish(run) }
         case .sessionDone(let grant):
@@ -72,7 +73,7 @@ struct SessionView: View {
         case .quizIntro:
             next.prepareQuiz()
             stage = .quizIntro
-        case .quiz: stage = .quiz
+        case .quiz: stage = next.currentLearnItem == nil ? .quiz : .learn
         }
     }
 

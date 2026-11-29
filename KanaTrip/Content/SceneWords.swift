@@ -5,7 +5,7 @@ import Foundation
 
 /// 단계의 단어 묶음.
 struct StepWordGroups {
-    /// 목표 단어: 이 단계까지의 글자만으로 읽을 수 있는 단어. 데이터 순서.
+    /// 목표 단어: 이 단계까지의 글자와 읽기 규칙만으로 읽을 수 있는 단어. 데이터 순서.
     let goal: [TripWord]
     /// 아직 못 읽는 글자가 있는 단어. 데이터 순서.
     let rest: [TripWord]
@@ -33,14 +33,14 @@ extension TripWord {
 extension ContentLibrary {
     /// 단계의 단어를 목표 단어와 나머지로 나눈다.
     func wordGroups(for step: TripStep) -> StepWordGroups {
-        let reachable = kana(through: step)
+        let reachable = readableKana(through: step)
         return StepWordGroups(
             goal: step.words.filter { $0.isReadable(with: reachable) },
             rest: step.words.filter { !$0.isReadable(with: reachable) }
         )
     }
 
-    /// 화면에 목표 단어로 보여 줄 단어. 전부 읽히는 단어가 없는 단계(3a うどん, そば)는 단어를 그대로 보여 준다
+    /// 화면에 목표 단어로 보여 줄 단어. 전부 읽히는 단어가 없는 단계는 단어를 그대로 보여 준다
     /// (hiragana-allocation.md 8번: 빈 목록이 나오지 않게 한다).
     func shownGoalWords(for step: TripStep) -> [TripWord] {
         let groups = wordGroups(for: step)
@@ -63,7 +63,8 @@ extension ContentLibrary {
     /// 아는 글자 비율이 가장 높은 단어를 고르고, 같으면 데이터에서 앞 단어. 저장된 진행은 보지 않는다.
     func introWord(for char: String, in step: TripStep) -> IntroWord? {
         guard let index = step.kana.firstIndex(of: char) else { return nil }
-        let known = kana(before: step).union(step.kana[...index])
+        // 규칙 카드는 단계의 글자를 다 배운 뒤에 나오므로 이 단계의 카드는 아직 모른다 (quiz-rules.md 12.2).
+        let known = readableKana(before: step).union(step.kana[...index])
 
         let others = scene(of: step)?.steps.filter { $0.id != step.id } ?? []
         for candidates in [[step]] + others.map({ [$0] }) {
