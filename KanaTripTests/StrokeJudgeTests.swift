@@ -52,6 +52,47 @@ struct StrokeDataTests {
             }
         }
     }
+
+    /// 가타카나 표준 획 수(교과서 기준). 표기가 갈릴 수 있는 글자는 KanjiVG 값을 기준으로 삼는다.
+    /// 2026-11-30 KanjiVG(master)로 만든 katakana_strokes.json과 이 표가 모두 일치했다.
+    private static let katakanaStrokeCounts: [(String, Int)] = [
+        ("ア", 2), ("イ", 2), ("ウ", 3), ("エ", 3), ("オ", 3),
+        ("カ", 2), ("キ", 3), ("ク", 2), ("ケ", 3), ("コ", 2),
+        ("サ", 3), ("シ", 3), ("ス", 2), ("セ", 2), ("ソ", 2),
+        ("タ", 3), ("チ", 3), ("ツ", 3), ("テ", 3), ("ト", 2),
+        ("ナ", 2), ("ニ", 2), ("ヌ", 2), ("ネ", 4), ("ノ", 1),
+        ("ハ", 2), ("ヒ", 2), ("フ", 1), ("ヘ", 1), ("ホ", 4),
+        ("マ", 2), ("ミ", 3), ("ム", 2), ("メ", 2), ("モ", 3),
+        ("ヤ", 2), ("ユ", 2), ("ヨ", 3),
+        ("ラ", 2), ("リ", 2), ("ル", 2), ("レ", 1), ("ロ", 3),
+        ("ワ", 2), ("ヲ", 3), ("ン", 2),
+    ]
+
+    @Test func loadsAll46KatakanaWithStandardStrokeCounts() {
+        let katakana = KanaStrokeStore.loadKatakana()
+        #expect(katakana.map(\.char) == Self.katakanaStrokeCounts.map(\.0), "글자 목록·순서가 다름")
+        let counts = Dictionary(uniqueKeysWithValues: katakana.map { ($0.char, $0.strokes.count) })
+        for (char, expected) in Self.katakanaStrokeCounts {
+            #expect(counts[char] == expected, "\(char) 획 수 \(counts[char] ?? 0), 표준 \(expected)")
+        }
+        for kana in katakana {
+            for (n, stroke) in kana.strokes.enumerated() {
+                #expect(stroke.count >= 2, "\(kana.char) 획\(n + 1)의 점이 너무 적음")
+                for point in stroke {
+                    #expect((0...KanaStrokeStore.viewBox).contains(point.x) && (0...KanaStrokeStore.viewBox).contains(point.y),
+                            "\(kana.char) 획\(n + 1)이 좌표계 밖: \(point)")
+                }
+            }
+        }
+    }
+
+    /// ー와 작은 ッ는 기본 목록과 따로 읽힌다(쓰기 판정에 쓸지 미정).
+    @Test func katakanaExtrasAreSeparate() {
+        let extras = KanaStrokeStore.loadKatakanaExtras()
+        #expect(extras.map(\.char) == ["ー", "ッ"])
+        #expect(extras.map(\.strokes.count) == [1, 3])
+        #expect(!KanaStrokeStore.loadKatakana().contains { $0.char == "ー" || $0.char == "ッ" })
+    }
 }
 
 @Suite("허용 오차")
