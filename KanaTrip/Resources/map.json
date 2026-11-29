@@ -267,7 +267,10 @@
             {"from": "drugstore-b", "to": "drugstore-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "drugstore-quiz", "to": "drugstore", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "masuku", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "shanpu", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "hotel", "kind": "scene", "scene": "hotel", "height": 514, "tile": null,
