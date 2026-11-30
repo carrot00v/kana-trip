@@ -240,3 +240,4 @@
 - 2026-11-30: 가타카나 장면 띠 그림 8장과 경계 카드를 그려 넣음(docs/review/katakana-thumbs.png). 공항 그림은 정면이 아니라 옆모습 비행기(정면 시안이 작은 크기에서 비행기로 안 읽힘, PM 채택)
 - 2026-11-30: 새 글자 소리 44개와 가타카나 단어 소리 71개를 Qwen3-TTS Serena(기존과 같은 설정)로 만들어 넣음. 요음·외래어 조합 글자의 길이 상한만 0.6초 → 0.85초로 늘림(PM 결정). 정규화 뒤 무음 구간 잡음 −50 dBFS 이하 검사를 더함
 - 2026-11-30: 히라가나 요음 카드를 8b에 넣고 단어 まんじゅう 추가(히라가나 단어 61개, 전부 읽힘 43개). 가타카나 단어 그림 16장(장면당 2개, 지도 스티커 겸용)을 그려 넣음(docs/review/katakana-word-art.png)
+- 2026-11-30: TestFlight 세 번째 빌드(0.1) 업로드. 이번부터 App Store Connect API 키로 올린다(키는 저장소 밖 ~/.appstoreconnect). 테스트할 내용은 tools/asc_whats_new.py로 넣음. 이슈 폴링은 맥 launchd로 옮김(tools/issue_poll_agent.sh)
