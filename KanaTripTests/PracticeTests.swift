@@ -26,6 +26,20 @@ private func store(completed n: Int, queue: [String: Int] = [:]) -> ProgressStor
     return ProgressStore(storage: storage)
 }
 
+/// 히라가나 (다) 총정리 실행을, 1부에 대기 목록 밖의 기본 글자가 있는 것이 나올 때까지 새 진도로 다시 만든다.
+/// 1부의 무작위 칸은 시드 없이 고르고, 2026-11-30 요음 카드(8b)로 요음 칸 33개가 배운 글자가 되어
+/// 드물게(약 1%) 1부가 파생 글자·요음 칸으로만 채워진다. 그런 실행은 이 테스트들이 보려는 것이 아니다.
+private func reviewRunWithBasicKana(queue: [String: Int] = [:]) -> (ProgressStore, PracticeRun) {
+    for _ in 0..<20 {
+        let s = store(completed: 24, queue: queue)
+        let run = PracticeRun(mode: .review, script: .hiragana, store: s, listen: .off)
+        if run.quiz?.kana.contains(where: { queue[$0] == nil && library.derivedKana[$0] == nil && library.kana($0) != nil }) == true {
+            return (s, run)
+        }
+    }
+    fatalError("1부에 기본 글자가 있는 총정리를 만들지 못했다")
+}
+
 /// 모든 문항을 맞힌다. `wrongOnce`에 든 글자는 처음 한 번 틀린다.
 private func play(_ run: PracticeRun, wrongOnce: Set<String> = []) {
     var missed: Set<Int> = []
@@ -182,9 +196,8 @@ struct PracticeReviewTests {
 
     /// 4.3: 통과하면 1부에 낸 대기 글자 가운데 맞힌 것은 빠지고, 틀린 글자는 9로 들어간다. 장면 틀린 글자 기록은 그대로.
     @Test func passUpdatesQueue() {
-        let s = store(completed: 24, queue: ["ぬ": 8, "け": 5])
+        let (s, run) = reviewRunWithBasicKana(queue: ["ぬ": 8, "け": 5])
         let before = s.state.wrongKana
-        let run = PracticeRun(mode: .review, script: .hiragana, store: s, listen: .off)
         let other = run.quiz!.kana.first { !["ぬ", "け"].contains($0) && library.derivedKana[$0] == nil }!
         play(run, wrongOnce: ["ぬ", other])
         run.complete()
@@ -195,8 +208,7 @@ struct PracticeReviewTests {
 
     /// 1부를 끝내면 3부 쓰기에 1부에서 틀린 글자가 들어온다(4.2 3부 ②).
     @Test func writingTakesWrongFromFirstPart() throws {
-        let s = store(completed: 24)
-        let run = PracticeRun(mode: .review, script: .hiragana, store: s, listen: .off)
+        let (_, run) = reviewRunWithBasicKana()
         let target = try #require(run.quiz!.kana.last { library.kana($0) != nil })
         while run.quiz?.currentPartIndex == 0 {
             let item = run.quiz!.currentItem!
