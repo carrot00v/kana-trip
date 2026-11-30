@@ -34,6 +34,7 @@ struct KatakanaDataTests {
         "ワイン": "wain", "レモンサワー": "remonsawa",
         "チキン": "chikin", "サンドイッチ": "sandoicchi", "マスク": "masuku", "シャンプー": "shanpu",
         "タオル": "taoru", "ベッド": "beddo",
+        "タイヤ": "taiya", "ガソリン": "gasorin",
     ]
 
     /// PLAN.md 4번 표, katakana-allocation.md 2.1·4.1.

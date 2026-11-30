@@ -1,0 +1,19 @@
+{
+  "word": "word-gasorin",
+  "kana": "ガソリン",
+  "prompt": "Flat sticker illustration of a real Japanese object, simple and clean: thick uniform dark chocolate brown outlines (#4A2219) around every shape, flat solid fills, rounded soft shapes, no gradients, no texture, no shading, no highlights, no drop shadow. Color the object in its real natural colors, slightly softened and warm, using as few colors as possible. Never rainbow or multicolor: parts of the same kind share the same color. Clean plain surfaces. Subject: One gas station fuel nozzle seen from the side: a chunky warm yellow nozzle handle with a dark gray trigger and a short curved dark gray metal spout, attached to a thick dark charcoal rubber hose that curves down and away, nothing else, no pump, no car. Single isolated object, centered, generous empty margin around it. The object is not a character: it has no face, no eyes, no mouth, no blush. No ground shadow, no floor, no character, no animal, no creature, no head under it, no hands, no text, no letters, no numbers, no logo. Plain solid flat light gray background filling the whole image.",
+  "seed": 20261131,
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16",
+  "selected": {
+    "candidate": "candidates/word-gasorin_20261131.png",
+    "cut": "tools/remove_bg.py",
+    "clean": "tools/clean_word_art.py (tools/word_art_clean.json)",
+    "date": "2026-11-30",
+    "retouch": "스티커 흰 테 지움(720px); 지키고 남긴 점 4개",
+    "note": "가타카나 7 렌터카·주유 (스티커 겸용). 방아쇠 고리 안 회색 바탕을 clear로 지움. 20261130은 손잡이·연장처럼 보여 탈락"
+  }
+}

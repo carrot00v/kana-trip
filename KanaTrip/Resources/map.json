@@ -308,7 +308,10 @@
             {"from": "rentacar-b", "to": "rentacar-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "rentacar-quiz", "to": "rentacar", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "taiya", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "gasorin", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "airport", "kind": "scene", "scene": "airport", "height": 514, "tile": null,
