@@ -84,11 +84,12 @@ struct BundledVoiceTests {
         }
     }
 
-    /// 단어 60개는 모두 번들 파일이 있거나 missingWords에 있다. 키는 화면 표기(かつ丼) 그대로다.
+    /// 단어 61개(60 + まんじゅう)는 모두 번들 파일이 있거나 missingWords에 있다. 키는 화면 표기(かつ丼) 그대로다.
     @Test func everyWordHasAFileOrIsListedMissing() throws {
         let index = try index()
         let words = library.scenes(.hiragana).flatMap(\.words)
-        #expect(words.count == 60)
+        #expect(words.count == 61)
+        #expect(index.word["まんじゅう"] == "word_manju")
         for word in words {
             if index.missingWords.contains(word.text) { continue }
             let name = try #require(index.word[word.text], "\(word.text): 목록에 없음")
@@ -211,6 +212,6 @@ struct BundledVoiceTests {
         let katakanaWords = Set(library.scenes(.katakana).flatMap(\.words).map(\.text))
         #expect(Set(index.missingWords).isSubset(of: katakanaWords))
         #expect(Set(index.missingWords).isDisjoint(with: index.word.keys))
-        #expect(index.word.count == 60 + katakanaWords.count - index.missingWords.count)
+        #expect(index.word.count == 61 + katakanaWords.count - index.missingWords.count)
     }
 }

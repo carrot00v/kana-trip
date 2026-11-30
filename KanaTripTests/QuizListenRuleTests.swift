@@ -24,11 +24,11 @@ private final class ListenMemoryStorage: ProgressStorage {
 
 @Suite("종합 퀴즈 규칙 글자")
 struct QuizRuleKanaTests {
-    /// 12.3의 장면별 D 표. 히라가나는 まんじゅう를 더하지 않아 장면 8이 ぷ, で다(표 아래 주석).
+    /// 12.3의 장면별 D 표. 히라가나 장면 8은 まんじゅう를 더해(안 A) じゅ, ぷ다.
     @Test func ruleKanaMatchTables() {
         let hiragana: [String: [String]] = [
             "sushi": [], "tonkatsu": [], "soba": ["ど", "び"], "station": ["ご", "ぴ"],
-            "shrine": ["じ", "ば"], "izakaya": ["ぎ", "ず"], "onsen": ["だ", "ぐ"], "ryokan": ["ぷ", "で"],
+            "shrine": ["じ", "ば"], "izakaya": ["ぎ", "ず"], "onsen": ["だ", "ぐ"], "ryokan": ["じゅ", "ぷ"],
         ]
         let katakana: [String: [String]] = [
             "cafe": [], "restaurant": [], "drinks": ["ビ", "ド"], "konbini": ["プ", "ジ"],
@@ -40,6 +40,7 @@ struct QuizRuleKanaTests {
     }
 
     /// 12.3의 장면별 W 표. 가타카나 장면 6은 D의 첫 글자 チェ가 쓰기 없는 칸이라 ベ.
+    /// 히라가나 장면 8도 D의 첫 글자 じゅ(요음 칸)가 쓰기 없는 칸이라 ぷ.
     static let writeTable: [String: String] = [
         "soba": "ど", "station": "ご", "shrine": "じ", "izakaya": "ぎ", "onsen": "だ", "ryokan": "ぷ",
         "drinks": "ビ", "konbini": "プ", "drugstore": "グ", "hotel": "ベ", "rentacar": "ガ", "airport": "バ",

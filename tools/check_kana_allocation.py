@@ -153,10 +153,13 @@ def doc_values(script: str) -> dict:
     # 히라가나: 11.6 단어별 갱신안, 11.7 합계
     sec = text[text.index("### 11.6"):text.index("### 11.7")]
     per_word = {}
+    added = []  # "(추가) まんじゅう"처럼 11.5에서 더한 단어(기존 칸은 —)
     for line in sec.splitlines():
-        m = re.match(r"^\| (\d[ab]) \| (\S+) \| (\d+) \| \**(\d+)\** \|", line)
+        m = re.match(r"^\| (\d[ab]) \| (?:\(추가\) )?(\S+) \| (\d+|—) \| \**(\d+)\** \|", line)
         if m:
             per_word[m.group(2)] = int(m.group(4))
+            if m.group(3) == "—":
+                added.append(m.group(2))
     sec7 = text[text.index("### 11.7"):text.index("### 11.8")]
     ruby = int(re.search(r"발음 표기 글자 합 \(60개 기준\) \| \d+ \| \*\*(\d+)\*\*", sec7).group(1))
     full = re.search(r"전부 읽히는 단어 \| \d+ / \d+ \| \*\*(\d+) / (\d+)\*\*", sec7)
@@ -164,10 +167,18 @@ def doc_values(script: str) -> dict:
     nums = [int(n) for n in re.findall(r"\d+", re.sub(r"\(\+1\)", "", steps_cell))]
     ruby_words = re.search(r"발음 표기가 남는 단어 \| \d+ \| (\d+):", sec7)
     labels = [f"{n}{x}" for n in range(1, 9) for x in "ab"]
+    words, readable = int(full.group(2)), int(full.group(1))
+    # 더한 단어가 데이터에 들어가면 11.7의 "(+ まんじゅう 시 43 / 61)"과 단계별 "(+1)"이 기댓값이다.
+    # 더한 단어는 모두 전부 읽힌다(11.6의 갱신안 0)고 적혀 있어 발음 표기 합은 그대로다.
+    if added and set(added) <= set(count(script)["per_word"]):
+        plus = re.search(r"\(\+ \S+ 시 (\d+) / (\d+)\)", sec7)
+        readable, words = int(plus.group(1)), int(plus.group(2))
+        if "(+1)" in steps_cell:
+            nums[-1] += 1
     return {
         "per_word": per_word,
-        "words": int(full.group(2)),
-        "readable": int(full.group(1)),
+        "words": words,
+        "readable": readable,
         "ruby_word_count": int(ruby_words.group(1)),
         "ruby_chars": ruby,
         "per_step": [(l, n, None) for l, n in zip(labels, nums)],

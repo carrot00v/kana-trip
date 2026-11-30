@@ -194,7 +194,10 @@
             {"from": "cafe-b", "to": "cafe-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "cafe-quiz", "to": "cafe", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "kokoa", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "tomato", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "restaurant", "kind": "scene", "scene": "restaurant", "height": 514, "tile": null,
@@ -210,7 +213,10 @@
             {"from": "restaurant-b", "to": "restaurant-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "restaurant-quiz", "to": "restaurant", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "raisu", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "ramen", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "drinks", "kind": "scene", "scene": "drinks", "height": 514, "tile": null,
@@ -226,7 +232,10 @@
             {"from": "drinks-b", "to": "drinks-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "drinks-quiz", "to": "drinks", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "wain", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "remonsawa", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "konbini", "kind": "scene", "scene": "konbini", "height": 514, "tile": null,
@@ -242,7 +251,10 @@
             {"from": "konbini-b", "to": "konbini-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "konbini-quiz", "to": "konbini", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "chikin", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "sandoicchi", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "drugstore", "kind": "scene", "scene": "drugstore", "height": 514, "tile": null,
@@ -258,7 +270,10 @@
             {"from": "drugstore-b", "to": "drugstore-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "drugstore-quiz", "to": "drugstore", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "masuku", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "shanpu", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "hotel", "kind": "scene", "scene": "hotel", "height": 514, "tile": null,
@@ -274,7 +289,10 @@
             {"from": "hotel-b", "to": "hotel-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "hotel-quiz", "to": "hotel", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "taoru", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "beddo", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "rentacar", "kind": "scene", "scene": "rentacar", "height": 514, "tile": null,
@@ -290,7 +308,10 @@
             {"from": "rentacar-b", "to": "rentacar-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "rentacar-quiz", "to": "rentacar", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "taiya", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "gasorin", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "airport", "kind": "scene", "scene": "airport", "height": 514, "tile": null,
@@ -306,7 +327,10 @@
             {"from": "airport-b", "to": "airport-quiz", "d": [[0.52, 212], [0.46, 280]]},
             {"from": "airport-quiz", "to": "airport", "d": [[0.46, 344], [0.46, 412]]}
           ],
-          "stickers": []
+          "stickers": [
+            {"slot": "a", "art": "basu", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "b", "art": "pasupoto", "x": 1, "dx": -40, "y": 466, "rotate": 6}
+          ]
         },
         {
           "id": "katakana-end", "kind": "gate", "height": 240, "tile": null,

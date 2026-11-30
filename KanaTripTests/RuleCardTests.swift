@@ -30,14 +30,28 @@ struct RuleCardTests {
     // MARK: 카드 자리 (hiragana-allocation.md 11.1)
 
     @Test func cardPlacement() {
-        #expect(library.ruleCards(.hiragana).map(\.id) == ["hira-dakuten", "hira-sokuon", "hira-handakuten"])
-        #expect(library.ruleCards(.hiragana).map(\.stepID) == ["soba-a", "station-a", "station-a"])
-        #expect(library.ruleCards(.hiragana).map(\.rule) == [.dakuten, .sokuon, .handakuten])
+        #expect(library.ruleCards(.hiragana).map(\.id) == ["hira-dakuten", "hira-sokuon", "hira-handakuten", "hira-yoon"])
+        #expect(library.ruleCards(.hiragana).map(\.stepID) == ["soba-a", "station-a", "station-a", "ryokan-b"])
+        #expect(library.ruleCards(.hiragana).map(\.rule) == [.dakuten, .sokuon, .handakuten, .yoon])
         // 한 단계에 카드 둘이면 っ → ゜ (quiz-rules.md 12.2).
         #expect(library.ruleCards(in: step("station-a")).map(\.mark) == ["っ", "゜"])
-        // 요음 카드는 まんじゅう의 그림·소리가 준비될 때까지 장면에 넣지 않는다.
-        #expect(library.ruleCards(in: step("ryokan-b")).isEmpty)
-        #expect(!library.ruleCards(.hiragana).contains { $0.rule == .yoon })
+        // 요음 카드는 8b, 예 단어 まんじゅう는 그 단계의 마지막 단어 (hiragana-allocation.md 11.5).
+        #expect(library.ruleCards(in: step("ryokan-b")).map(\.id) == ["hira-yoon"])
+        #expect(step("ryokan-b").words.map(\.text) == ["おふろ", "おへや", "ふとん", "まんじゅう"])
+    }
+
+    /// まんじゅう: 칸 じゅ(요음)와 길게 읽는 う(`long`). 8b 시점에 전부 읽히고, 칸을 이으면 manjū (12.6 E3).
+    @Test func manjuuWord() throws {
+        let word = try #require(library.word(text: "まんじゅう"))
+        #expect(word.units.map(\.kana) == ["ま", "ん", "じゅ", "う"])
+        #expect(word.units.map(\.isLong) == [false, false, false, true])
+        #expect(word.spelledReading == "manjū" && word.reading == "manjū")
+        #expect(word.art == "manjuu")
+        let readable = library.readableKana(through: step("ryokan-b"))
+        #expect(word.units.allSatisfy { readable.contains($0.kana) })
+        // 8a까지는 요음 카드 전이라 じゅ가 읽히지 않는다.
+        #expect(!library.readableKana(through: step("ryokan-a")).contains("じゅ"))
+        #expect(!library.readableKana(before: step("ryokan-b")).contains("じゅ"))
     }
 
     @Test func cardDataIsConsistent() {
@@ -120,8 +134,9 @@ struct RuleCardTests {
         #expect(card.title == "작은 ゃゅょ")
     }
 
-    /// hiragana-allocation.md 11.6·11.7: 단어 60개의 발음 표기 글자 수(한자 제외)를 실제 데이터로 센다.
-    /// 문서의 손으로 센 값은 39 → 28, 전부 읽히는 단어 35 → 42.
+    /// hiragana-allocation.md 11.6·11.7: 단어 61개(60 + まんじゅう)의 발음 표기 글자 수(한자 제외)를 실제 데이터로 센다.
+    /// 문서의 손으로 센 값은 39 → 28, 전부 읽히는 단어 35 → 42 (まんじゅう를 더하면 43 / 61).
+    /// まんじゅう는 기본 글자만으로는 じゅ 1자를 못 읽고(40), 카드를 넣으면 다 읽힌다.
     @Test func rubyCountMatchesAllocationTable() {
         var before = 0, after = 0, readableBefore = 0, readableAfter = 0
         var perWord: [String: Int] = [:]
@@ -138,11 +153,12 @@ struct RuleCardTests {
                 if a == 0 { readableAfter += 1 }
             }
         }
-        #expect(library.steps(.hiragana).flatMap(\.words).count == 60)
-        #expect(before == 39)
+        #expect(library.steps(.hiragana).flatMap(\.words).count == 61)
+        #expect(before == 40)
         #expect(after == 28)
         #expect(readableBefore == 35)
-        #expect(readableAfter == 42)
+        #expect(readableAfter == 43)
+        #expect(perWord["まんじゅう"] == 0)
         // 11.6에서 줄어든 단어들.
         for text in ["うどん", "やきそば", "はずれ", "りんごあめ", "おにぎり", "うずら", "ほうじ茶"] {
             #expect(perWord[text] == 0, "\(text)")

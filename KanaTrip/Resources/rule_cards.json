@@ -1,5 +1,5 @@
 {
- "comment": "읽기 규칙 카드 (docs/content/quiz-rules.md 12, 14.1, hiragana-allocation.md 11.4, docs/design/rule-cards.md 1). stepID 단계의 마지막 따라 쓰기 뒤, 단어 읽기 앞에 order 순서로 나온다. pair는 바꿈 패널(바탕 → 결과), emphasis는 결과 로마자에서 굵게·밑줄 칠 [시작, 길이]. examples의 to는 '이제 읽는 글자' 줄, word는 예 단어 행. 요음 카드(ryokan-b, まんじゅう)는 단어 그림·소리가 준비되면 넣는다.",
+ "comment": "읽기 규칙 카드 (docs/content/quiz-rules.md 12, 14.1, hiragana-allocation.md 11.4, docs/design/rule-cards.md 1). stepID 단계의 마지막 따라 쓰기 뒤, 단어 읽기 앞에 order 순서로 나온다. pair는 바꿈 패널(바탕 → 결과), emphasis는 결과 로마자에서 굵게·밑줄 칠 [시작, 길이]. examples의 to는 '이제 읽는 글자' 줄, word는 예 단어 행. 히라가나 요음 카드(ryokan-b)의 예 단어 まんじゅう는 2026-11-30에 단어로 더했다(hiragana-allocation.md 11.5).",
  "cards": [
   {
    "id": "hira-dakuten",
@@ -57,6 +57,26 @@
    "check": { "prompt": "ぴ", "answer": "pi", "choices": ["pi", "hi", "bi", "ki"] },
    "giri": "동그라미는 오른쪽 위에 작게 써요. ぷ는 pu예요",
    "giriWord": "ぷ는 ふ에 동그라미, pu예요"
+  },
+  {
+   "id": "hira-yoon",
+   "script": "hiragana",
+   "rule": "yoon",
+   "stepID": "ryokan-b",
+   "order": 1,
+   "mark": "ゃゅょ",
+   "name": "작은",
+   "line": "작은 ゃゅょ는 앞 글자와 붙여 한 소리로 읽어요",
+   "pair": { "from": "じ", "to": "じゅ", "fromRomaji": "ji", "toRomaji": "ju", "emphasis": [1, 1] },
+   "examples": [
+    { "from": "じ", "to": "じゅ", "romaji": "ju", "word": "まんじゅう" },
+    { "from": "き", "to": "きゃ", "romaji": "kya" },
+    { "from": "や", "to": "ゃ", "romaji": "", "note": "しや는 shiya, しゃ는 sha예요" }
+   ],
+   "footnote": "큰 や의 しや는 shiya, 작은 ゃ의 しゃ는 sha예요.",
+   "check": { "prompt": "じゅ", "word": "まんじゅう", "answer": "ju", "choices": ["ju", "jiyu", "ji", "zu"] },
+   "giri": "じゅ는 ji-yu가 아니라 ju예요. 한 박에 읽어요",
+   "giriWord": "じゅ를 ju 한 소리로 읽어요"
   },
   {
    "id": "kata-chouon",

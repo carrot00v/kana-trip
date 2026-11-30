@@ -34,6 +34,9 @@ TIPS = ROOT / "KanaTrip/Resources/hiragana_tips.json"
 WORD_ART = ROOT / "tools/word_art.json"
 
 BASIC = list("あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん")
+# 4번·6번 표 뒤에 더한 단어(hiragana-allocation.md 11.5, 요음 카드의 예). 4번·6번 표와는 대조하지 않는다.
+ADDED = {"まんじゅう": "8b"}
+SMALL_YOON = set("ゃゅょ")
 
 errors: list[str] = []
 
@@ -145,7 +148,7 @@ def check_word_art(scenes) -> int:
         if art is not None:
             count += 1
             check(re.fullmatch(r"[a-z]+", art) is not None, f"{w['text']}: art 이름은 소문자 로마자만 ({art!r})")
-    check(count == 60, f"art가 있는 단어 {count}개 (word-images.md 60개 모두)")
+    check(count == 60 + len(ADDED), f"art가 있는 단어 {count}개 (word-images.md 60개 + 더한 단어 {len(ADDED)}개)")
     return count
 
 
@@ -197,11 +200,15 @@ def main() -> int:
     report_rows = []
     for key, scene, st in json_steps:
         known = cum_by_step[key]
-        words = st["words"]
+        for text, at in ADDED.items():
+            if any(w["text"] == text for w in st["words"]):
+                check(at == key, f"{key}: 더한 단어 {text}의 자리가 {at}가 아님")
+        words = [w for w in st["words"] if w["text"] not in ADDED] + [w for w in st["words"] if w["text"] in ADDED]
         d4 = words4.get(key, [])
         d6 = words6.get(key, [])
-        check([w["text"] for w in words] == [w[0] for w in d4], f"{key}: 단어 {[w['text'] for w in words]} / 문서 4번 {[w[0] for w in d4]}")
-        check([w["text"] for w in words] == [w[0] for w in d6], f"{key}: 단어 / 문서 6번 {[w[0] for w in d6]}")
+        doc_words = [w["text"] for w in words if w["text"] not in ADDED]
+        check(doc_words == [w[0] for w in d4], f"{key}: 단어 {doc_words} / 문서 4번 {[w[0] for w in d4]}")
+        check(doc_words == [w[0] for w in d6], f"{key}: 단어 / 문서 6번 {[w[0] for w in d6]}")
         used = set()
         row = []
         for i, w in enumerate(words):
@@ -215,7 +222,10 @@ def main() -> int:
                 if u.get("kanji"):
                     check(u["kana"] not in BASIC, f"{key} {text}: 한자 칸에 가나 {u['kana']}")
                 else:
-                    check(len(u["kana"]) == 1 and "ぁ" <= u["kana"] <= "ゖ", f"{key} {text}: 히라가나가 아닌 칸 {u['kana']} (한자 표시 누락?)")
+                    is_kana = len(u["kana"]) == 1 and "ぁ" <= u["kana"] <= "ゖ"
+                    # 요음 칸은 두 글자를 한 칸으로 묶는다(じゅ, hiragana-allocation.md 11.5).
+                    is_yoon = len(u["kana"]) == 2 and u["kana"][0] in BASIC + list("ぎじびぴ") and u["kana"][1] in SMALL_YOON
+                    check(is_kana or is_yoon, f"{key} {text}: 히라가나가 아닌 칸 {u['kana']} (한자 표시 누락?)")
             used |= {u["kana"] for u in kana_units}
             unread = sum(1 for u in kana_units if u["kana"] not in known)
             unread_base = sum(1 for u in kana_units if base_kana(u["kana"]) not in known)

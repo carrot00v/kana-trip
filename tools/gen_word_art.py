@@ -61,6 +61,8 @@ PALETTE = (
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "tools" / "word_art.json"
+# 가타카나 단어 그림(스티커 겸용, home-map.md 12.6 C). 우선순위가 없어 --only로만 돌린다.
+DATA_KATAKANA = ROOT / "tools" / "word_art_katakana.json"
 SOURCE = ROOT / "docs" / "design" / "word-art" / "source"
 OUT = SOURCE / "candidates"
 CUT = OUT / "cut"
@@ -72,7 +74,13 @@ SHIFT = 3.0
 
 
 def load_words() -> list[dict]:
-    return json.loads(DATA.read_text())["words"]
+    words = json.loads(DATA.read_text())["words"]
+    if DATA_KATAKANA.exists():
+        words += json.loads(DATA_KATAKANA.read_text())["words"]
+    names = [w["name"] for w in words]
+    if len(names) != len(set(names)):
+        raise SystemExit(f"그림 이름이 겹친다: {sorted({n for n in names if names.count(n) > 1})}")
+    return words
 
 
 def file_name(word: dict) -> str:
@@ -130,7 +138,7 @@ def main() -> int:
             return 2
         targets = [by_name[x] for x in a.only]
     else:
-        targets = [w for w in words if w["priority"] == a.priority]
+        targets = [w for w in words if w.get("priority") == a.priority]
     if not targets:
         print("대상 단어가 없다")
         return 2

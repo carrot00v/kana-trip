@@ -87,6 +87,7 @@ struct KatakanaGiriDataTests {
         let expected: [(step: String, word: String, card: String)] = [
             ("soba-a", "うどん", "hira-dakuten"),
             ("station-a", "きっぷうりば", "hira-sokuon"),
+            ("ryokan-b", "まんじゅう", "hira-yoon"),
             ("cafe-b", "トースト", "kata-chouon"),
             ("drinks-a", "ビール", "kata-dakuten"),
             ("konbini-b", "サンドイッチ", "kata-sokuon"),

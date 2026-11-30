@@ -195,3 +195,44 @@ python3 .claude/skills/image-progress/progress.py --dir docs/design/word-art/sou
 - 비교 시트: `source/contact-sheet-3.png` (`tools/word_art_sheet.py --placed --only ...`, 앱에 들어간 600px 그림, 합성 글자 포함).
 - 시간 제한에 걸린 그림은 없었다. 다시 그리기 중 생성 도구를 멈춘 사이 큐에 남은 sasami 1116102는 `/history`에서 꺼냈다(json의 `harvestedFrom`).
 - 받아들인 약점: atari·hazure는 무늬 없는 카드, okawari·enmusubi·omairi는 그림만으로 뜻이 약하고, nankotsu는 가늘어 176pt에서 작다. 다시 그릴 때 omairi(둥근 스즈 + 긴 줄)부터 본다.
+
+### 5.4 まんじゅう 추가 (2026-11-30, developer)
+
+히라가나 요음 카드(8b)의 예 단어로 まんじゅう를 더했다(hiragana-allocation.md 11.5). 리워드 아이템 `manjuu`(머리, 돔 하나)의 원본은 다시 쓰지 않고 따로 그렸다: word-images.md 4.1 규칙 2·PLAN.md 3번 "아이템 그림은 단어 그림과 따로 그린다".
+
+| 파일 | 후보(시드) | 판정 | 이유와 손질 |
+|---|---|---|---|
+| word-manjuu | 20261130 | 통과 | 나무 쟁반 위 만주 셋과 반으로 가른 하나(팥소). 글자·도장·얼굴 없음. dots·rim(흰 테 25px 지움). 빵 윗면에 옅은 그러데이션이 남음 |
+| word-manjuu | 20261131 | 탈락 | 뒤 만주가 가려 두 개처럼 보인다 |
+
+- Subject는 `tools/word_art.json`의 manjuu. 한 장에 811초, 1150초(공유 큐).
+
+### 5.5 가타카나 단어 그림(스티커 겸용) (2026-11-30, developer)
+
+home-map.md 12.6 C의 장면별 스티커 후보 16개를 히라가나 단어 그림과 같은 방법(같은 STYLE·PALETTE·OBJECT_RULES, `gen_word_art.py --only`)으로 그렸다. 단어 목록과 Subject는 `tools/word_art_katakana.json`, 고른 그림 손질은 `tools/word_art_clean.json`. 시드는 단어당 20261130부터 2개까지. 글자·로고·얼굴이 나오면 탈락.
+
+넣는 순서: `clean_word_art.py {이름} --apply` → `set_katakana_art.py`(katakana_scenes.json에 `art`) → `place_word_art.py {이름}`(WordArt-) → `build_map.py`(스티커 고르기) → `build_map_art.py`(map_sticker_) → `katakana_word_art_sheet.py`(확인 시트 docs/review/katakana-word-art.png). 정지 그림만 넣었다(Lottie 움직임 없음).
+
+| 장면 | 파일 | 후보(시드) | 판정 | 이유와 손질 |
+|---|---|---|---|---|
+| 1 카페 | word-kokoa | 20261130 | 통과(손질) | 무늬 없는 흰 머그에 옅은 갈색 코코아. 손잡이 구멍에 갇힌 회색 바탕을 clear로 지움, 흰 테 지움. 커피와 색으로만 구분되는 약점 |
+| 1 카페 | word-tomato | 20261130 | 통과 | 주황빨강 토마토와 작은 꼭지(초록 작은 면 허용). 흰 테 지움 |
+| 2 식당 | word-raisu | 20261130 | 통과(약점) | 흰 접시 위 밥 돔. 밥알 표현이 없어 으깬 감자처럼도 보인다 |
+| 2 식당 | word-ramen | 20261130 | 통과 | 남색 그릇, 차슈 둘, 반숙 달걀, 김, 파 고리(keep). 흰 테 지움 |
+| 3 술집 | word-wain | 20261130 | 통과(약점) | 다리 달린 와인 잔에 짙은 와인. 와인 색이 분홍빨강 범위(약 345°)지만 아주 어둡고 면이 작다. 잔에 반사 줄 하나 |
+| 3 술집 | word-remonsawa | 20261130 | 통과(손질) | 손잡이 달린 유리잔에 옅은 레몬 사워, 레몬 조각, 얼음. 손잡이 구멍의 회색 바탕을 clear로 지움 |
+| 4 편의점 | word-chikin | 20261130 | 통과(약점) | 흰 종이 슬리브에 꽂은 튀김. 둥근 덩이라 납작한 편의점 치킨보다 쿠키·머핀처럼도 보인다. 20261131도 같은 구도라 첫 그림 유지(시드 2개 다 씀) |
+| 4 편의점 | word-chikin | 20261131 | 탈락 | 위와 같은 구도, 튀김 옷이 더 매끈함 |
+| 4 편의점 | word-sandoicchi | 20261130 | 통과 | 달걀·햄·상추 샌드위치. 세모가 아니라 네모. 상추는 keep |
+| 5 드럭스토어 | word-masuku | 20261130 | 통과(손질) | 주름 진 흰 마스크와 귀걸이 고리. 고리 안 회색 바탕 둘을 clear로 지움 |
+| 5 드럭스토어 | word-shanpu | 20261130 | 통과 | 라벨 없는 하늘색 펌프 병. 글자·로고 없음 |
+| 6 호텔 | word-taoru | 20261130 | 통과(약점) | 흰·하늘색 수건 두 장을 쌓고 위에 만 수건. 만 수건이 비누처럼도 보인다 |
+| 7 렌터카·주유 | word-taiya | 20261130 | 통과 | 짙은 회색 타이어와 은색 휠. 휠 살 모양이 조금 어색하지만 읽힌다. 흰 테 지움 |
+| 7 렌터카·주유 | word-gasorin | 20261130 | 탈락 | 회색 막대 둘과 노란 덩어리라 자전거 손잡이·연장처럼 보인다 |
+| 7 렌터카·주유 | word-gasorin | 20261131 | 통과(손질) | 노란 주유기 노즐과 검은 호스. 방아쇠 고리 안 회색 바탕을 clear로 지움, 손잡이 반사(keep). 호스가 그림 아래 끝에서 잘린다 |
+| 8 공항 | word-basu | 20261130 | 통과 | 크림색 버스와 남색 줄. 행선지 판·번호판은 비어 있다. 주황 표시등은 keep |
+| 8 공항 | word-pasupoto | 20261130 | 탈락 | 남색 판에 노란 원 하나라 여권이 아니라 납작한 카드로 보인다 |
+| 8 공항 | word-pasupoto | 20261131 | 통과(약점) | 쪽 모서리가 보이는 남색 책자와 노란 원. 글자·국화 문장을 빼서 여권임은 관습(남색 표지 + 금색 문장)에 기댄다. 시드 2개 다 씀 |
+| 6 호텔 | word-beddo | 20261130 | 통과 | 나무 틀 침대, 베개 둘, 흰 이불. word-futon(바닥 이불)과 실루엣이 다르다 |
+
+- 드럭스토어(マスク·シャンプー)와 호텔(タオル·ベッド) 후보는 둘 다 단계 b 단어라 기본 규칙(단계 a·b에서 한 장씩)으로는 한 장만 붙는다. `tools/map_layout.json`의 `stickerOverride`로 후보 두 장을 붙였다.
