@@ -6,6 +6,10 @@
   python3 tools/issue_poll.py close 12
   python3 tools/issue_poll.py list                      # 열린 결정 이슈
   python3 tools/issue_poll.py wait [--interval 60] [--hours 6]
+  python3 tools/issue_poll.py check [--quiet]           # 한 번만 확인 (맥 launchd용)
+
+맥에서 상시로 돌리려면 tools/issue_poll_agent.sh install (2분마다 check, 새 코멘트는
+build/issue-inbox.jsonl 에 쌓이고 맥 알림이 뜬다). 끄기는 tools/issue_poll_agent.sh uninstall.
 
 wait는 새 코멘트가 올 때까지 기다렸다가 JSON 한 줄씩 출력하고 끝난다(종료 코드 0).
 시간이 다 되면 "없음"을 출력하고 종료 코드 3으로 끝난다. 다시 돌리면 이어서 본다.
@@ -110,6 +114,43 @@ def cmd_wait(a) -> int:
     return 3
 
 
+INBOX = ROOT / "build" / "issue-inbox.jsonl"
+
+
+def notify(title: str, text: str) -> None:
+    # macOS 알림. 실패해도 폴링은 계속한다
+    t = text.replace("\\", " ").replace('"', "'")[:180]
+    subprocess.run(["osascript", "-e", f'display notification "{t}" with title "{title}"'],
+                   capture_output=True, timeout=10)
+
+
+def cmd_check(a) -> int:
+    """한 번만 확인한다. 맥의 launchd가 몇 분마다 부른다(tools/issue_poll_agent.sh).
+    저장소 주인의 새 코멘트는 build/issue-inbox.jsonl 에 한 줄씩 덧붙이고 맥 알림을 띄운다."""
+    s = load_state()
+    try:
+        comments = call("GET", f"{API}/issues/comments?since={s['since']}&sort=created&direction=asc&per_page=100")
+    except (OSError, http.client.HTTPException, ValueError) as e:
+        print(f"{now()} 확인 실패: {e}", file=sys.stderr, flush=True)
+        return 1
+    fresh = [c for c in comments if c["id"] not in s["seen"]]
+    mine = [c for c in fresh if c.get("author_association") == "OWNER" and not c["body"].startswith("[PM]")]
+    if fresh:
+        s["seen"] = (s["seen"] + [c["id"] for c in fresh])[-500:]
+        save_state(s)
+    if mine:
+        INBOX.parent.mkdir(parents=True, exist_ok=True)
+        with INBOX.open("a") as f:
+            for c in mine:
+                number = int(c["issue_url"].rsplit("/", 1)[1])
+                f.write(json.dumps({"issue": number, "comment_id": c["id"], "created_at": c["created_at"],
+                                    "body": c["body"]}, ensure_ascii=False) + "\n")
+                if not a.quiet:
+                    notify(f"KanaTrip 이슈 #{number}", c["body"])
+    print(f"{now()} 새 코멘트 {len(mine)}개", flush=True)
+    return 0
+
+
 def cmd_create(a) -> int:
     body = Path(a.body_file).read_text()
     r = call("POST", f"{API}/issues", {"title": a.title, "body": body, "labels": a.label or []})
@@ -145,6 +186,9 @@ def main() -> int:
     w.add_argument("--interval", type=int, default=60)
     w.add_argument("--hours", type=float, default=6)
     w.set_defaults(f=cmd_wait)
+    k = sub.add_parser("check")
+    k.add_argument("--quiet", action="store_true", help="맥 알림을 띄우지 않는다")
+    k.set_defaults(f=cmd_check)
     c = sub.add_parser("create")
     c.add_argument("--title", required=True)
     c.add_argument("--body-file", required=True)
