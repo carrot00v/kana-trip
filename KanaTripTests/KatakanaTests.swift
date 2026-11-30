@@ -28,13 +28,14 @@ struct KatakanaDataTests {
     private let steps = library.steps(.katakana)
 
     /// 그림이 들어간 가타카나 단어 → 그림 이름 (tools/word_art_katakana.json, home-map.md 12.6 C의 스티커 후보).
-    /// 장면 단위로 넣으며 늘린다. 장면 띠 스티커는 MapTests.katakanaStickers.
+    /// 16개 모두. 장면 띠 스티커는 MapTests.katakanaStickers.
     static let wordArt: [String: String] = [
         "ココア": "kokoa", "トマト": "tomato", "ライス": "raisu", "ラーメン": "ramen",
         "ワイン": "wain", "レモンサワー": "remonsawa",
         "チキン": "chikin", "サンドイッチ": "sandoicchi", "マスク": "masuku", "シャンプー": "shanpu",
         "タオル": "taoru", "ベッド": "beddo",
         "タイヤ": "taiya", "ガソリン": "gasorin",
+        "バス": "basu", "パスポート": "pasupoto",
     ]
 
     /// PLAN.md 4번 표, katakana-allocation.md 2.1·4.1.

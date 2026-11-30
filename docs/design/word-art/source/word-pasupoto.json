@@ -1,0 +1,19 @@
+{
+  "word": "word-pasupoto",
+  "kana": "パスポート",
+  "prompt": "Flat sticker illustration of a real Japanese object, simple and clean: thick uniform dark chocolate brown outlines (#4A2219) around every shape, flat solid fills, rounded soft shapes, no gradients, no texture, no shading, no highlights, no drop shadow. Color the object in its real natural colors, slightly softened and warm, using as few colors as possible. Never rainbow or multicolor: parts of the same kind share the same color. Clean plain surfaces. Subject: One closed passport booklet seen from the front, slightly tilted: a small rectangular booklet with a dark indigo cover and slightly rounded corners, one plain small round warm yellow circle printed in the middle of the cover, nothing else on the cover, no letters, no flower emblem. Single isolated object, centered, generous empty margin around it. The object is not a character: it has no face, no eyes, no mouth, no blush. No ground shadow, no floor, no character, no animal, no creature, no head under it, no hands, no text, no letters, no numbers, no logo. Plain solid flat light gray background filling the whole image.",
+  "seed": 20261131,
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16",
+  "selected": {
+    "candidate": "candidates/word-pasupoto_20261131.png",
+    "cut": "tools/remove_bg.py",
+    "clean": "tools/clean_word_art.py (tools/word_art_clean.json)",
+    "date": "2026-11-30",
+    "retouch": "스티커 흰 테 지움(69430px)",
+    "note": "가타카나 8 공항 (스티커 겸용). 20261130은 책자가 아니라 납작한 카드라 탈락"
+  }
+}

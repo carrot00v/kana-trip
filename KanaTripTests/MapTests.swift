@@ -135,6 +135,7 @@ struct MapTests {
         "drinks": ["wain", "remonsawa"], "konbini": ["chikin", "sandoicchi"], "drugstore": ["masuku", "shanpu"],
         "hotel": ["taoru", "beddo"],
         "rentacar": ["taiya", "gasorin"],
+        "airport": ["basu", "pasupoto"],
     ]
 
     @Test func stickersSitAtBandRightEnd() throws {
