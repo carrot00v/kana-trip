@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import KanaTrip
 
-// 다 뗀 뒤 연습 모드 (docs/content/practice-modes.md): 문항 구성, 열리는 조건, 대기 목록 처리, 엔 없음.
+// 다 뗀 뒤 연습 모드 (docs/content/practice-modes.md): 문항 구성, 열리는 조건, 상자 처리, 엔 없음.
 
 private let library = ContentLibrary.shared
 
@@ -12,16 +12,17 @@ private final class PracticeStorage: ProgressStorage {
     func save(_ state: ProgressState) { saved = state }
 }
 
-/// 앞에서부터 `n`개 세션을 끝낸 메모리 진도. 장면 하나는 세션 3개(히라가나 장면 3 = 9, 장면 8 = 24, 가타카나 장면 1 = 27).
+/// 앞에서부터 `n`개 코스를 다 맞혀 끝낸 메모리 진도. 장면 하나는 코스 3개(히라가나 장면 3 = 9, 장면 8 = 24, 가타카나 장면 1 = 27).
+/// `queue`가 있으면 상자를 그 글자들(상자 1, 값 = 기한)만으로 바꾼다.
 private func store(completed n: Int, queue: [String: Int] = [:]) -> ProgressStore {
     let storage = PracticeStorage()
     let store = ProgressStore(storage: storage)
-    for session in library.sessions.prefix(n) {
-        _ = SessionRun(session: session, store: store).complete()
+    for course in library.courses.prefix(n) {
+        DebugCourse.complete(course, store: store)
     }
     guard !queue.isEmpty else { return store }
     var state = store.state
-    state.reviewQueue = queue
+    state.boxes = queue.mapValues { KanaBox(box: 1, due: $0, wasWrong: true) }
     storage.saved = state
     return ProgressStore(storage: storage)
 }
@@ -44,13 +45,13 @@ private func reviewRunWithBasicKana(queue: [String: Int] = [:]) -> (ProgressStor
 private func play(_ run: PracticeRun, wrongOnce: Set<String> = []) {
     var missed: Set<Int> = []
     var guard_ = 0
-    while let item = run.quiz?.currentItem, guard_ < 200 {
+    while let item = run.quiz?.currentItem, let part = run.quiz?.currentPartIndex, guard_ < 200 {
         guard_ += 1
         if let k = item.kana, wrongOnce.contains(k), !missed.contains(item.id), item.kind != .recallWrite {
             missed.insert(item.id)
-            run.answerCurrent(correct: false, wrongKana: k)
+            run.answer(part: part, correct: false, wrongKana: k)
         } else {
-            run.answerCurrent(correct: true, wrongKana: nil)
+            run.answer(part: part, correct: true, wrongKana: nil)
         }
     }
 }
@@ -100,15 +101,17 @@ struct PracticePairsTests {
     /// 2.2: 대기 목록 글자가 든 쌍 → 장면 틀린 글자 기록 → 오래 연습하지 않은 쌍 순서.
     @Test func pairOrder() {
         var input = store(completed: 24).practiceInput(.hiragana)
-        input.reviewQueue = ["ほ": 8]
+        input.boxes = ["ほ": KanaBox(box: 1, due: 25)]
         input.sceneWrong = [2: ["わ"]]
         let b = PracticeBuilder(library: library, input: input)
         let chosen = b.choosePairs().map { $0.0 + $0.1 }
         #expect(chosen.count == 4)
         #expect(Set(chosen.prefix(2)) == ["はほ", "まほ"])
         #expect(Set(chosen.dropFirst(2)) == ["ねわ", "れわ"])
-        // 연습한 쌍은 뒤로 간다.
+        // 연습한 쌍은 뒤로 간다(상자·틀린 기록이 같을 때).
         var practiced = store(completed: 24).practiceInput(.hiragana)
+        practiced.boxes = [:]
+        practiced.sceneWrong = [:]
         let first = PracticeBuilder(library: library, input: practiced).choosePairs().map { $0.0 + $0.1 }
         practiced.pairLastPracticed = Dictionary(uniqueKeysWithValues: first.map { ($0, Date()) })
         let next = PracticeBuilder(library: library, input: practiced).choosePairs().map { $0.0 + $0.1 }
@@ -132,7 +135,7 @@ struct PracticePickTests {
     /// 3.2·3.3: 8자 이하면 전부, 넘으면 대기 목록 글자 먼저. 1부 (가), 2부 쓰기가 글자마다 하나. 탁음도 쓴다.
     @Test func pickComposition() throws {
         var input = store(completed: 24).practiceInput(.hiragana)
-        input.reviewQueue = ["ぬ": 8, "ゆ": 7]
+        input.boxes = ["ぬ": KanaBox(box: 1, due: 25), "ゆ": KanaBox(box: 2, due: 25)]
         let b = PracticeBuilder(library: library, input: input)
         var rng = SeededGenerator(seed: 2)
         let rows = b.rows.filter { ["a", "na", "ya", "ga"].contains($0.id) }
@@ -167,7 +170,6 @@ struct PracticeReviewTests {
         let writableBasic = quiz.kana.count { library.isWritable($0) && library.derivedKana[$0] == nil }
         let writableDerived = quiz.kana.contains { library.isWritable($0) && library.derivedKana[$0] != nil }
         #expect(quiz.parts.map(\.items.count) == [10, 4, min(6, writableBasic + (writableDerived ? 1 : 0))])
-        #expect(quiz.parts[2].items.count == 5)
         #expect(Set(quiz.review) == ["ぬ", "ど", "け"])
         let first = quiz.parts[0].items
         #expect(Set(first.filter(\.isReview).compactMap(\.kana)) == ["ぬ", "ど", "け"])
@@ -178,7 +180,7 @@ struct PracticeReviewTests {
         #expect(writing.contains("ぬ") && writing.contains("け"))
         for item in quiz.parts[1].items {
             let word = library.word(text: item.word ?? "")!
-            #expect(QuizBuilder.isEligible(word, readable: builder(s).input.readable))
+            #expect(CourseBuilder().isEligible(word, readable: builder(s).input.readable, isCardWord: false))
             #expect(item.wrongs.count == 3)
         }
     }
@@ -194,46 +196,53 @@ struct PracticeReviewTests {
         #expect(quiz.parts[1].items.last?.kind == .listenWord || !VoiceIndex.wordSoundAvailable(quiz.parts[1].items.last?.word ?? ""))
     }
 
-    /// 4.3: 통과하면 1부에 낸 대기 글자 가운데 맞힌 것은 빠지고, 틀린 글자는 9로 들어간다. 장면 틀린 글자 기록은 그대로.
+    /// 4.3: 통과하면 글자 퀴즈에 낸 상자 글자 가운데 맞힌 것은 졸업하고, 틀린 글자는 상자 1로 들어간다. 장면 틀린 글자 기록은 그대로.
     @Test func passUpdatesQueue() {
         let (s, run) = reviewRunWithBasicKana(queue: ["ぬ": 8, "け": 5])
         let before = s.state.wrongKana
         let other = run.quiz!.kana.first { !["ぬ", "け"].contains($0) && library.derivedKana[$0] == nil }!
         play(run, wrongOnce: ["ぬ", other])
         run.complete()
-        #expect(s.state.reviewQueue == ["ぬ": PracticeBuilder.reviewSceneOrder, other: PracticeBuilder.reviewSceneOrder])
+        #expect(s.state.boxes["け"] == nil)
+        #expect(s.state.boxes["ぬ"]?.box == 1 && s.state.boxes[other]?.box == 1)
         #expect(s.state.wrongKana == before)
         #expect(s.practiceReviewProgress(.hiragana) == nil)
     }
 
     /// 1부를 끝내면 3부 쓰기에 1부에서 틀린 글자가 들어온다(4.2 3부 ②).
+    /// 쓰기 6자는 ① 쓰기 표시 ② 상자 글자가 먼저라, 상자 글자가 1부에 6자 이상 나오면 틀린 글자가 들어갈 자리가 없다.
+    /// 그래서 상자를 기한이 먼 글자 하나로 바꿔(1부에 나오지 않음) ③ 틀린 글자만 보게 한다.
     @Test func writingTakesWrongFromFirstPart() throws {
-        let (_, run) = reviewRunWithBasicKana()
-        let target = try #require(run.quiz!.kana.last { library.kana($0) != nil })
+        let (s, run) = reviewRunWithBasicKana(queue: ["ぬ": 999])
+        let target = try #require(run.quiz!.kana.last {
+            library.kana($0) != nil && library.derivedKana[$0] == nil && s.state.boxes[$0] == nil
+        })
         while run.quiz?.currentPartIndex == 0 {
             let item = run.quiz!.currentItem!
-            let wrong = item.kana == target && !run.progress.quizWrong.contains(target)
-            run.answerCurrent(correct: !wrong, wrongKana: wrong ? target : nil)
+            let wrong = item.kana == target && !run.progress.wrong.contains(target)
+            run.answer(part: 0, correct: !wrong, wrongKana: wrong ? target : nil)
         }
         #expect(run.quiz!.parts[2].items.contains { $0.kana == target })
     }
 
-    /// 9.2: 총정리는 항목마다 저장해 이어 한다. 도중에 나가면 대기 목록을 고치지 않는다.
+    /// 9.2: 총정리는 항목마다 저장해 이어 한다. 도중에 나가면 상자를 고치지 않는다.
     @Test func resumeAndLeave() {
         let s = store(completed: 24, queue: ["ぬ": 8])
         let run = PracticeRun(mode: .review, script: .hiragana, store: s, listen: .off)
-        run.answerCurrent(correct: true, wrongKana: nil)
+        run.answer(part: 0, correct: true, wrongKana: nil)
         let saved = s.practiceReviewProgress(.hiragana)
         #expect(saved?.quiz == run.quiz)
         let again = PracticeRun(mode: .review, script: .hiragana, store: s, listen: .off)
         #expect(again.quiz == run.quiz)
-        #expect(s.state.reviewQueue == ["ぬ": 8])
+        #expect(s.state.boxes == ["ぬ": KanaBox(box: 1, due: 8, wasWrong: true)])
     }
 
-    /// 4.4: 대기 목록이 비어 있어도 할 수 있다.
+    /// 4.4: 상자가 비어 있어도 할 수 있다.
     @Test func emptyQueue() {
         var rng = SeededGenerator(seed: 1)
-        let quiz = builder(store(completed: 24)).makeReview(using: &rng)
+        var input = store(completed: 24).practiceInput(.hiragana)
+        input.boxes = [:]
+        let quiz = PracticeBuilder(library: library, input: input).makeReview(using: &rng)
         #expect(quiz.parts[0].items.count == 10 && quiz.review.isEmpty)
     }
 }
@@ -262,7 +271,7 @@ struct PracticeRulesTests {
     @Test func noYen() {
         let s = store(completed: 24)
         let rewards = s.rewards
-        let sessions = s.state.sessions
+        let courses = s.state.courses
         for mode in PracticeMode.allCases {
             let kana = mode == .pick ? ["あ", "い", "う"] : []
             let run = PracticeRun(mode: mode, script: .hiragana, store: s, kana: kana, listen: .off)
@@ -272,7 +281,7 @@ struct PracticeRulesTests {
             #expect(run.isFinished)
         }
         #expect(s.rewards == rewards)
-        #expect(s.state.sessions == sessions)
+        #expect(s.state.courses == courses)
         #expect(s.state.practice.pairLastPracticed.count == 4)
         #expect(Set(s.state.practice.kanaLastPracticed.keys) == ["あ", "い", "う"])
     }
@@ -291,10 +300,10 @@ struct PracticeRulesTests {
     /// 예전 진도(연습 필드 없음)도 그대로 읽는다.
     @Test func oldStateDecodes() throws {
         var state = ProgressState()
-        state.reviewQueue = ["ぬ": 3]
+        state.boxes = ["ぬ": KanaBox(box: 1, due: 3)]
         var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(state)) as! [String: Any]
         json["practice"] = nil
         let decoded = try JSONDecoder().decode(ProgressState.self, from: JSONSerialization.data(withJSONObject: json))
-        #expect(decoded.reviewQueue == ["ぬ": 3] && decoded.practice == PracticeState())
+        #expect(decoded.boxes == ["ぬ": KanaBox(box: 1, due: 3)] && decoded.practice == PracticeState())
     }
 }

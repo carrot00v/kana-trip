@@ -90,6 +90,9 @@ def parse(text: str) -> dict[str, dict[str, str]]:
                                  "kata_names", "kata_intros", "kata_words", "kata_pairs", "card_giri", "card_word")}
     for heading, header, rows in tables(text):
         k = column(header, "키")
+        # 장면 소개 표(4.1, 12.2)는 2026-12-02부터 키 열 이름이 "장면 id"다.
+        if k is None and heading.startswith(("4.1", "12.2")):
+            k = column(header, "장면 id")
         if heading.startswith("13.") and (k := column(header, "카드 id")) is not None:
             if (say := column_like(header, "카드 대사")) is not None:
                 collect(out["card_giri"], heading, rows, k, say)

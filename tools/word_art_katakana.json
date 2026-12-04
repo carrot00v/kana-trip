@@ -128,6 +128,134 @@
       "scene": "airport",
       "step": "airport-b",
       "subject": "One closed passport booklet seen from the front, slightly tilted: a small rectangular booklet with a dark indigo cover and slightly rounded corners, one plain small round warm yellow circle printed in the middle of the cover, nothing else on the cover, no letters, no flower emblem."
+    },
+    {
+      "name": "aisu",
+      "kana": "アイス",
+      "ko": "아이스(차가운)",
+      "scene": "cafe",
+      "step": "cafe-a",
+      "subject": "One tall clear plastic cafe takeout cup with a flat clear lid and a straight warm yellow straw, packed to the top with large clear ice cubes outlined in pale sky blue, light warm brown iced coffee filling the gaps between the ice, seen from the front, the cup completely plain with no logo and no print."
+    },
+    {
+      "name": "tosuto",
+      "kana": "トースト",
+      "ko": "토스트",
+      "scene": "cafe",
+      "step": "cafe-b",
+      "subject": "One thick square slice of Japanese shokupan toast with a golden brown toasted top and pale crust edges, cut diagonally into two triangles placed side by side, a small square pat of pale yellow butter on one half, on a small round plain white plate, seen from the front and slightly above."
+    },
+    {
+      "name": "kohi",
+      "kana": "コーヒー",
+      "ko": "커피",
+      "scene": "cafe",
+      "step": "cafe-b",
+      "subject": "One white coffee cup with a small round handle on a matching white saucer, filled with very dark brown black coffee, a small plain teaspoon resting on the saucer, seen from the front and slightly above, no steam."
+    },
+    {
+      "name": "kare",
+      "kana": "カレー",
+      "ko": "카레",
+      "scene": "restaurant",
+      "step": "restaurant-a",
+      "subject": "A shallow oval plain white plate of Japanese curry rice seen from the front and slightly above: a neat mound of white rice on the left half and thick warm brown curry sauce on the right half with a few chunks of soft orange carrot and pale yellow potato, no spoon, no steam."
+    },
+    {
+      "name": "biru",
+      "kana": "ビール",
+      "ko": "맥주",
+      "scene": "drinks",
+      "step": "drinks-a",
+      "subject": "One thick clear glass beer mug with a sturdy handle, filled with golden yellow beer with a few small bubbles and topped with a thick dome of white foam rising slightly over the rim, seen from the front, the mug plain with no print, no ice."
+    },
+    {
+      "name": "haiboru",
+      "kana": "ハイボール",
+      "ko": "하이볼",
+      "scene": "drinks",
+      "step": "drinks-a",
+      "subject": "One tall slim straight clear highball glass without a handle, filled with very pale golden whisky soda with many tiny bubbles and three clear ice cubes outlined in pale sky blue, no foam on top, no fruit, no straw, seen from the front, the glass plain with no print."
+    },
+    {
+      "name": "furanku",
+      "kana": "フランク",
+      "ko": "프랑크소시지",
+      "scene": "konbini",
+      "step": "konbini-a",
+      "subject": "One thick grilled frankfurter sausage in warm orange brown with a few darker grill marks, on a straight wooden stick, upright with the bare stick end at the bottom, front view, no paper, no mustard, no ketchup."
+    },
+    {
+      "name": "korokke",
+      "kana": "コロッケ",
+      "ko": "고로케",
+      "scene": "konbini",
+      "step": "konbini-a",
+      "subject": "Two flat oval croquettes with a bumpy golden brown panko crust, one whole and one broken in half in front of it showing soft pale yellow mashed potato inside with a few tiny brown bits of minced meat, seen from the front and slightly above, no plate, no paper, no sauce."
+    },
+    {
+      "name": "kosume",
+      "kana": "コスメ",
+      "ko": "화장품",
+      "scene": "drugstore",
+      "step": "drugstore-a",
+      "subject": "A small set of makeup standing side by side: one open lipstick with a soft orange red tip in a warm yellow metal case, and one round open compact with a pale sky blue mirror in the lid and a pale peach powder cake, seen from the front and slightly above, no brand marks, no letters."
+    },
+    {
+      "name": "kusuri",
+      "kana": "クスリ",
+      "ko": "약",
+      "scene": "drugstore",
+      "step": "drugstore-b",
+      "subject": "One blister pack sheet of medicine seen from the front at a slight tilt: a flat rounded rectangle in pale sky blue silver with two rows of five round white tablets in clear bubbles, one bubble pressed open and empty, no writing on the foil."
+    },
+    {
+      "name": "furonto",
+      "kana": "フロント",
+      "ko": "프런트",
+      "scene": "hotel",
+      "step": "hotel-a",
+      "subject": "A hotel front desk counter seen straight from the front: a wide warm wood brown counter with a pale cream top, one round shiny warm yellow metal service call bell sitting on top in the middle, and a small plain dark indigo key tray beside it, no people, no sign, no letters."
+    },
+    {
+      "name": "toire",
+      "kana": "トイレ",
+      "ko": "화장실",
+      "scene": "hotel",
+      "step": "hotel-b",
+      "subject": "One western-style toilet seen from the front at a slight angle: a white bowl with the seat and lid closed, a white tank behind it, and a small pale cream control panel attached at the side of the seat with a few plain round blank buttons, no letters, no symbols."
+    },
+    {
+      "name": "rentaka",
+      "kana": "レンタカー",
+      "ko": "렌터카",
+      "scene": "rentacar",
+      "step": "rentacar-a",
+      "subject": "One small rounded compact car seen from the side: a pale cream body, pale sky blue windows, black tires with plain light silver gray wheels, no roof sign, no license plate, no logo, no letters."
+    },
+    {
+      "name": "serufu",
+      "kana": "セルフ",
+      "ko": "셀프 주유소",
+      "scene": "rentacar",
+      "step": "rentacar-b",
+      "subject": "One self-service gas station pump seen from the front: a tall boxy pale cream pump with a dark indigo top band, a blank pale sky blue touch screen in the middle, and three fuel nozzles hanging in holsters on the side, one soft orange red, one warm yellow and one dark charcoal, the pump completely blank with no letters, no numbers, no logo."
+    },
+    {
+      "name": "takushi",
+      "kana": "タクシー",
+      "ko": "택시",
+      "scene": "airport",
+      "step": "airport-a",
+      "subject": "One Japanese taxi seen from the side: a tall boxy rounded car in dark indigo with pale sky blue windows, a small blank warm yellow lamp sign standing on the roof, and black tires with plain silver gray wheels, no letters, no numbers, no logo, no checkered pattern."
+    },
+    {
+      "name": "taminaru",
+      "kana": "ターミナル",
+      "ko": "터미널",
+      "scene": "airport",
+      "step": "airport-a",
+      "subject": "A wide low modern airport terminal building seen from the front and slightly above: a long glass front in pale sky blue under a big gently curved warm off-white roof, and a slim control tower with a rounded dark indigo top at one end, no airplanes, no letters, no signs."
     }
   ]
 }

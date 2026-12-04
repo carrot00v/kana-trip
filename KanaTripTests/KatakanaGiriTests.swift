@@ -54,7 +54,7 @@ struct KatakanaGiriDataTests {
 
     @Test func lookupFindsKatakanaLines() {
         #expect(library.word(text: "コーヒー")?.giri == "커피예요. ー가 두 번, kō와 hī로 길게 읽어요")
-        #expect(library.scene(id: "airport")?.giriIntro == "마지막은 공항이에요. 안내판이 다 읽힐 거예요")
+        #expect(library.scene(id: "airport")?.giriIntro == "공항 안내판을 다 읽어 봐요")
         #expect(library.pairLine("ン", "ソ") == "ソ는 위에서 내리고, ン은 아래에서 올려요")
         #expect(library.kana("ヲ")?.tip == "を와 같은 o 소리예요. 가로획 둘 다음 3획을 길게 내려요")
         // 근거 없던 탁점 순서 대사를 13번 문구로 바꿨다.
@@ -75,11 +75,10 @@ struct KatakanaGiriDataTests {
         #expect(Set(named) == ["drinks", "konbini-a", "drugstore-a", "rentacar-a"])
         // 12.3의 예.
         let konbini = try #require(library.scene(id: "konbini"))
-        #expect(L.giriHomeNewScene(scene: konbini.speechName, step: konbini.steps[0].speechName) == "다음 여행지는 편의점이에요. 간식부터 봐요")
-        let rentacar = try #require(library.scene(id: "rentacar"))
-        #expect(L.giriHomeNewScene(scene: rentacar.speechName, step: rentacar.steps[0].speechName) == "다음 여행지는 렌터카·주유예요. 렌터카부터 봐요")
-        #expect(L.giriHomeResume(scene: rentacar.speechName, session: rentacar.steps[1].speechName) == "셀프 주유소 하던 데부터 이어서 해요")
-        #expect(L.giriHomeNewScene(scene: drinks.speechName, step: drinks.steps[0].speechName) == "다음 여행지는 술집이에요. 맥주·와인부터 봐요")
+        #expect(L.giriHomeLineNewScene(konbini.speechName) == "다음 여행지는 편의점이에요")
+        #expect(L.giriHomeLineNewScene(drinks.speechName) == "다음 여행지는 술집이에요")
+        // 장면 소개 한 줄 (giri-lines.md 12.2, 20자).
+        #expect(konbini.giriIntro == "편의점 간식과 계산대를 읽어요")
     }
 
     /// 규칙이 처음 쓰인 단어와 그 안내 (giri-lines.md 13번 표의 "첫 단어").
@@ -123,15 +122,14 @@ struct KatakanaParticleTests {
         #expect(L.giriWrongWord(kana: "ン", romaji: "n") == "이 단어의 ン은 n이에요")
         #expect(L.giriWrongWord(kana: "コ", romaji: "ko") == "이 단어의 コ는 ko예요")
         // 완료 화면과 판정 줄.
-        #expect(L.wrongKanaReturns(["シ", "ン"]) == "シ, ン은 다음 장면 퀴즈에 다시 나와요")
-        #expect(L.wrongKanaReturns(["ン", "シ"]) == "ン, シ는 다음 장면 퀴즈에 다시 나와요")
+        #expect(L.confusedReturnsNextScene(["シ", "ン"]) == "シ, ン은 다음 여행지에서 다시 나와요")
+        #expect(L.confusedReturns(["ン", "シ"]) == "ン, シ는 다음에 다시 나와요")
         #expect(L.confusedThisTime(["ン"]) == "ン을 이번에 헷갈렸어요")
         #expect(L.confusedThisTime(["ツ"]) == "ツ를 이번에 헷갈렸어요")
         #expect(L.choiceAnswer("カップ") == "정답은 カップ예요")
         #expect(L.choiceAnswer("ワイン") == "정답은 ワイン이에요")
         #expect(L.choiceAnswer("ガ") == "정답은 ガ예요")
         #expect(L.choiceAnswer("ton") == "정답은 ton이에요")
-        #expect(L.ruleCheckQuestion("ビ") == "ビ는 어떻게 읽을까요?")
         // 쌍 짚기의 "ン은"(12.5)과 다른 글자 피드백의 "ン을"(katakana-tips.md 5번)은 데이터 문구다.
         #expect(library.writeHint("ソン")?.hasPrefix("혹시 ン을") == true)
     }
@@ -172,12 +170,12 @@ struct ListenLineTests {
     }
 
     @Test func listenQuestions() {
-        #expect(GiriSpeech.question(kind: .listenKana, isPartStart: false, isRetry: false) == "잘 듣고 골라 봐요")
-        #expect(GiriSpeech.question(kind: .listenKana, isPartStart: false, isRetry: false, isListenStart: true) == "이번엔 소리만 듣고 골라요")
-        #expect(GiriSpeech.question(kind: .listenWord, isPartStart: false, isRetry: false) == "어떤 단어인지 들어 봐요")
-        #expect(GiriSpeech.question(kind: .listenWord, isPartStart: false, isRetry: false, isListenStart: true) == "이번엔 소리만 듣고 골라요")
-        #expect(GiriSpeech.question(kind: .listenWord, isPartStart: false, isRetry: true, isListenStart: true) == "한 번 더 들어 봐요")
-        #expect(GiriSpeech.question(kind: .romajiChoice, isPartStart: false, isRetry: false) == "이 발음은 어느 글자일까요?")
+        #expect(GiriSpeech.question(kind: .listenKana, chapterStart: nil, isRetry: false) == "잘 듣고 골라 봐요")
+        #expect(GiriSpeech.question(kind: .listenKana, chapterStart: nil, isRetry: false, isListenStart: true) == "이번엔 소리만 듣고 골라요")
+        #expect(GiriSpeech.question(kind: .listenWord, chapterStart: nil, isRetry: false) == "어떤 단어인지 들어 봐요")
+        #expect(GiriSpeech.question(kind: .listenWord, chapterStart: nil, isRetry: false, isListenStart: true) == "이번엔 소리만 듣고 골라요")
+        #expect(GiriSpeech.question(kind: .listenWord, chapterStart: nil, isRetry: true, isListenStart: true) == "한 번 더 들어 봐요")
+        #expect(GiriSpeech.question(kind: .romajiChoice, chapterStart: nil, isRetry: false) == "이 발음은 어느 글자일까요?")
     }
 }
 
@@ -240,7 +238,7 @@ struct WritingHintTests {
 @Suite("연습 화면 문구")
 struct PracticeLineTests {
     @Test func sheetLines() {
-        #expect(L.practiceModeName(.pairs) == "헷갈리는 쌍")
+        #expect(L.practiceModeName(.pairs) == "닮은 글자")
         #expect(L.practicePairsLine(4) == "닮은 글자 4쌍을 나란히 봐요")
         #expect(L.practiceReviewLine(waiting: 0, limit: 10) == "배운 글자를 골고루 풀어요")
         #expect(L.practiceReviewLine(waiting: 5, limit: 10) == "다시 볼 글자 5개를 먼저 풀어요")
@@ -261,7 +259,6 @@ struct PracticeLineTests {
         #expect(L.giriPracticeDone(.review, waitingBefore: 0, waitingAfter: 0) == "배운 글자를 한 번 더 훑었어요")
         #expect(L.giriPracticeDone(.review, waitingBefore: 2, waitingAfter: 3) == "배운 글자를 한 번 더 훑었어요")
         for mode in PracticeMode.allCases {
-            for waiting in [0, 3] { #expect(L.giriPracticeIntro(mode, waiting: waiting).count <= 36) }
             #expect(L.giriPracticeDone(mode, waitingBefore: 9, waitingAfter: 1).count <= 30)
         }
     }

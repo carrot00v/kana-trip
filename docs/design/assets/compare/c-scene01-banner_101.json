@@ -1,0 +1,9 @@
+{
+  "prompt": "Soft gouache and watercolor picture book illustration. Hand-painted look with gentle visible brush texture and softly blended edges. Muted calm colors: dusty indigo, pale sky blue, warm cream, soft vermilion, sand beige and pale sage. Warm late afternoon light, cozy and quiet mood, simple shapes. The artwork belongs to a gentle companion for a first trip to Japan. It captures the quiet excitement of arriving somewhere new and slowly starting to feel at home: curious, calm, welcoming and hopeful. Everyday travel moments seen at the eye level of one traveler, small and personal rather than grand or touristy. One clear idea per image, easy to take in at a glance during a short pause on the go. Wide panoramic scene. A quiet Japanese airport arrival hall in warm afternoon light. Tall glass windows on the right show a white passenger airplane parked outside under a pale sky. In the left foreground, a single cream suitcase rides on a baggage carousel. Overhead signboards are plain blank dusty indigo rectangles. No people. All important elements sit in the middle horizontal band of the image; the top and bottom edges show only ceiling, sky and floor. Pure painting with no writing anywhere: no text, no letters, no numbers, no Japanese characters, no Korean characters, no logos, no watermark, no signature. Every sign, board, curtain and lantern is completely blank. Background color fills the whole canvas, no white paper border, no photorealism, no 3D rendering, no bright pure green, no bright pure red.",
+  "seed": 101,
+  "width": 1536,
+  "height": 640,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16"
+}

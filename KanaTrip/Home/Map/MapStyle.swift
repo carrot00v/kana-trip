@@ -43,12 +43,18 @@ enum MapPalette {
 enum MapShape {
     /// 말풍선·지금 장면 띠 그림의 굵은 외곽선.
     static let outlineWidth = AppStyle.outlineWidth
-    /// 칸 안 가나 20pt, 글자 사이 4 (R2.3).
-    static let nodeKanaSize: CGFloat = 20
-    static let nodeKanaSpacing: CGFloat = 4
-    /// 칸 안 상태 아이콘 17pt, 아이콘과 가나 사이 6, 캡슐 안쪽 좌우 12.
-    static let nodeIcon: CGFloat = 17
-    static let nodeIconGap: CGFloat = 6
+    /// 코스 칸 두 줄 (home-map.md 2.1, 2026-12-02): 위 8 + 이름 18 + 2 + 글자 16 + 아래 8 = 52.
+    /// 1줄 코스 이름 15pt(고정), 2줄 가나 13pt·글자 사이 2, 상태 아이콘 13pt·아이콘과 가나 사이 4. 둘 다 0.85배까지 줄인다.
+    static let nodeNameSize: CGFloat = 15
+    static let nodeNameHeight: CGFloat = 18
+    static let nodeLineGap: CGFloat = 2
+    static let nodeKanaSize: CGFloat = 13
+    static let nodeKanaHeight: CGFloat = 16
+    static let nodeKanaSpacing: CGFloat = 2
+    static let nodeIcon: CGFloat = 13
+    static let nodeIconGap: CGFloat = 4
+    static let nodeMinScale: CGFloat = 0.85
+    /// 캡슐 안쪽 좌우.
     static let nodePadding: CGFloat = 12
     /// 띠의 가나 줄 17pt, 글자 사이 4.
     static let bandKanaSize: CGFloat = 17

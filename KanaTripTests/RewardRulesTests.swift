@@ -288,7 +288,7 @@ struct RewardItemUnitTests {
 @Suite("리워드 데이터")
 struct RewardDataTests {
     private let catalog = RewardCatalog.bundled(hiraganaScenes: ContentLibrary.shared.scenes(.hiragana).map { scene in
-        (scene.id, ContentLibrary.shared.sessions(in: scene).map(\.id))
+        (scene.id, ContentLibrary.shared.courses(in: scene).map(\.id))
     })
 
     @Test func hiraganaItemsMatchDocument() {
@@ -352,28 +352,28 @@ private final class MemoryStorage: ProgressStorage {
 struct RewardStorageTests {
     private var library: ContentLibrary { .shared }
 
-    /// 장면 1(sushi)을 세션 3개로 끝내며 엔과 아이템을 확인한다. 다시 하면 엔이 0이다.
+    /// 장면 1(sushi)을 코스 3개로 끝내며 엔과 아이템을 확인한다. 다시 하면 엔이 0이다.
     @Test func sessionCompletionPaysByIDAndReplayPaysNothing() throws {
         let storage = MemoryStorage()
         let store = ProgressStore(storage: storage)
         let start = store.rewards.coins
         let sushi = try #require(library.scene(id: "sushi"))
-        let sessions = library.sessions(in: sushi)
-        #expect(sessions.map(\.id) == ["sushi-a", "sushi-b", "sushi-quiz"])
+        let sessions = library.courses(in: sushi)
+        #expect(sessions.map(\.id) == ["sushi-a", "sushi-b", "sushi-write"])
 
-        let a = SessionRun(session: sessions[0], store: store).complete()
+        let a = DebugCourse.complete(sessions[0], store: store)
         #expect(a.coins == 100)
-        #expect(storage.saved?.sessions["sushi-a"]?.completed == true)
+        #expect(storage.saved?.courses["sushi-a"]?.completed == true)
         #expect(storage.saved?.rewards.paid.contains("sushi-a") == true)
         #expect(store.isUnlocked(sessions[1]))
         #expect(!store.isUnlocked(sessions[2]))
 
-        let replay = SessionRun(session: sessions[0], store: store)
+        let replay = CourseRun(course: sessions[0], store: store)
         #expect(replay.isReplay)
         #expect(replay.complete().coins == 0)
 
-        _ = SessionRun(session: sessions[1], store: store).complete()
-        let quiz = SessionRun(session: sessions[2], store: store).complete()
+        DebugCourse.complete(sessions[1], store: store)
+        let quiz = DebugCourse.complete(sessions[2], store: store)
         #expect(quiz.coins == 100)
         #expect(Set(quiz.unlockedItemIDs) == Set(store.rewardCatalog.items(forScene: "sushi").map(\.id)))
         #expect(store.isSceneCompleted(sushi))
@@ -392,7 +392,7 @@ struct RewardStorageTests {
         """.utf8)
         let store = ProgressStore(storage: storage)
         #expect(store.state.version == ProgressState.currentVersion)
-        #expect(store.state.sessions.isEmpty)
+        #expect(store.state.courses.isEmpty)
         #expect(store.soundOn)
         #expect(store.rewards.coins == 200)
         #expect(store.rewards.paid == ["old_scene/learn"])
@@ -401,12 +401,13 @@ struct RewardStorageTests {
     }
 
     /// 꾸미기 개편(2026-11-16) 전의 저장(리워드 버전 없음 = 1): 옛 키(hat, scarf, hand)와 목록에 없는 id는 버리고
-    /// coins·paid는 유지, 환불 없음. 장면 진도는 비우지 않는다. 남은 목록의 아이템(noren)은 그대로 쓴다 (reward-system.md 6.4).
+    /// coins·paid는 유지, 환불 없음. 남은 목록의 아이템(noren)은 그대로 쓴다 (reward-system.md 6.4).
+    /// 진도 버전 5 → 6 (learning-steps.md 10번): `-quiz` 완료 = 쓰기 코스 완료, `-quiz` 지급 키가 있으면 `-write`도 받은 것으로 본다(엔 중복 없음).
     @Test func oldSlotSaveIsCleanedOnLoad() throws {
         let storage = MemoryStorage()
         let done = #"{"completed": true, "learnDone": [], "wordsDone": [], "quizWrong": []}"#
         storage.raw = Data("""
-        {"version": \(ProgressState.currentVersion), "sessions": {
+        {"version": 5, "sessions": {
             "sushi-a": \(done), "sushi-b": \(done), "sushi-quiz": \(done),
             "tonkatsu-a": \(done), "tonkatsu-b": \(done), "tonkatsu-quiz": \(done)},
          "rewards": {"coins": 300, "paid": ["sushi-a", "sushi-b", "sushi-quiz", "scene/sushi",
@@ -416,9 +417,12 @@ struct RewardStorageTests {
         """.utf8)
         let store = ProgressStore(storage: storage)
         let catalog = store.rewardCatalog
-        #expect(store.state.sessions.count == 6)
+        #expect(store.state.courses.count == 6)
+        #expect(store.state.courses["sushi-write"]?.completed == true)
+        #expect(store.isSceneCompleted(library.scene(id: "tonkatsu")!))
         #expect(store.rewards.coins == 300)
-        #expect(store.rewards.paid.count == 8)
+        #expect(store.rewards.paid.count == 10)
+        #expect(store.rewards.paid.contains("tonkatsu-write"))
         #expect(store.rewards.owned == ["noren"])
         #expect(store.rewards.version == RewardState.currentVersion)
         // 색은 아이템 슬롯에서 `skin`으로 옮겨졌다 (app-skin.md 개정 2).
@@ -451,11 +455,11 @@ struct RewardStorageTests {
     @Test func unreadableProgressKeepsRewards() {
         let storage = MemoryStorage()
         storage.raw = Data("""
-        {"version": \(ProgressState.currentVersion), "sessions": {"sushi-a": {"completed": "broken"}},
+        {"version": \(ProgressState.currentVersion), "courses": {"sushi-a": {"completed": "broken"}},
          "rewards": {"version": 2, "coins": 500, "paid": [], "owned": [], "equipped": {"top": "chef_hat"}}}
         """.utf8)
         let store = ProgressStore(storage: storage)
-        #expect(store.state.sessions.isEmpty)
+        #expect(store.state.courses.isEmpty)
         #expect(store.rewards.coins == 500)
         #expect(store.rewards.equipped == RewardState.defaultOutfit)
     }

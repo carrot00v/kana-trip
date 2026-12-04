@@ -18,7 +18,7 @@ struct MapTests {
 
     /// 앞에서부터 n개 세션을 끝낸 진도.
     private func completed(_ n: Int) -> Set<String> {
-        Set(library.sessions.prefix(n).map(\.id))
+        Set(library.courses.prefix(n).map(\.id))
     }
 
     // MARK: map.json 해석
@@ -27,7 +27,9 @@ struct MapTests {
         let map = try definition()
         #expect(map.schema == 2)
         #expect(map.metrics.columns == ["a": 0.4, "b": 0.52, "quiz": 0.46])
-        #expect(map.metrics.nodeWidth == 152 && map.metrics.nodeHeight == 52 && map.metrics.nodeWidthRatio == 0.38)
+        // 2026-12-02 코스 칸 폭 min(160, 0.41W), 연습 칸은 min(152, 0.38W) 그대로 (home-map.md 2.1).
+        #expect(map.metrics.nodeWidth == 160 && map.metrics.nodeHeight == 52 && map.metrics.nodeWidthRatio == 0.41)
+        #expect(map.metrics.practiceWidth == 152 && map.metrics.practiceWidthRatio == 0.38)
         #expect(map.metrics.band == 96 && map.metrics.bandArt == 72 && map.metrics.sticker == 48)
         #expect(map.metrics.giri == 72 && map.metrics.hopLift == 24 && map.metrics.bubbleHeight == 40)
         #expect(map.metrics.restAnchor == 0.7)
@@ -67,11 +69,12 @@ struct MapTests {
         var turns: [GiriSpeech.HomeTurn] = [.allDone, .comingSoon, .katakanaStart(scene: "카페")]
         for scene in library.scenes {
             turns.append(.first(scene: scene.name))
-            turns.append(.quiz(scene: scene.name))
+            turns.append(.writing(scene: scene.name))
+            if let intro = scene.giriIntro { turns.append(.sceneIntro(intro)) }
             for step in scene.steps {
                 turns.append(.newScene(scene: scene.name, step: step.name))
                 turns.append(.stepB(scene: scene.name, step: step.name))
-                turns.append(.resume(scene: scene.name, session: step.name))
+                turns.append(.resume(scene: scene.name, course: step.name))
             }
         }
         let available: CGFloat = 375 - 32 - MapShape.bubblePadding * 2
@@ -85,8 +88,8 @@ struct MapTests {
         #expect(GiriSpeech.homeLine(.first(scene: "스시집")) == "첫 여행지는 스시집이에요")
         #expect(GiriSpeech.homeLine(.newScene(scene: "돈카츠집", step: "간판")) == "다음 여행지는 돈카츠집이에요")
         #expect(GiriSpeech.homeLine(.stepB(scene: "돈카츠집", step: "메뉴")) == "메뉴 읽으러 가요")
-        #expect(GiriSpeech.homeLine(.quiz(scene: "스시집")) == "읽은 걸 같이 확인해 봐요")
-        #expect(GiriSpeech.homeLine(.resume(scene: "스시집", session: "간판")) == "하던 데부터 이어서 해요")
+        #expect(GiriSpeech.homeLine(.writing(scene: "스시집")) == "이제 손으로 써 봐요")
+        #expect(GiriSpeech.homeLine(.resume(scene: "스시집", course: "간판 읽기")) == "하던 데부터 이어서 해요")
         // 가타카나 지역 (home-map.md 12.4).
         #expect(GiriSpeech.homeLine(.katakanaStart(scene: "카페")) == "가타카나 여행을 시작해요")
         #expect(GiriSpeech.homeLine(.allDone) == "가타카나 여행도 다 마쳤어요")
@@ -101,7 +104,7 @@ struct MapTests {
 
     @Test func sessionNodesFollowContentOrder() throws {
         let route = try route()
-        #expect(route.sessionNodes.map(\.id) == library.sessions.map(\.id))
+        #expect(route.sessionNodes.map(\.id) == library.courses.map(\.id))
         #expect(route.count == 48)
         #expect(route.gateID == "katakana-end")
         // 히라가나 끝 표지는 가타카나 출발을 겸하는 경계다. 순서는 바로 다음 칸(카페 a)과 같다.
@@ -116,7 +119,7 @@ struct MapTests {
             let byKind = Dictionary(grouping: section.nodes, by: \.kind)
             let a = try #require(byKind[.step]?.first)
             let b = try #require(byKind[.step]?.last)
-            let quiz = try #require(byKind[.quiz]?.first)
+            let quiz = try #require(byKind[.write]?.first)
             let band = try #require(byKind[.band]?.first)
             #expect([a.x, b.x, quiz.x] == [0.4, 0.52, 0.46], "\(section.id)")
             #expect([a.y, b.y, quiz.y] == [48, 180, 312])
@@ -142,8 +145,9 @@ struct MapTests {
         let region = try #require(definition().regions.first)
         let arts = region.sections.flatMap(\.stickers).map(\.art)
         // 스시집은 장면 그림이 단어 그림 すし가 되어 스티커를 붙이지 않는다(2026-11-21 사용자 지시, 이슈 #8).
+        // 신사 a의 첫 단어가 おまいり가 되어(2026-11-30 배정) 스티커도 omairi. 지도 스티커 에셋은 build_map_art.py로 다시 내보낸다.
         #expect(arts == ["tonkatsu", "hirekatsu", "udon", "kitsune", "eki", "norikae",
-                         "omamori", "takoyaki", "yakitori", "sasami", "yu", "nuruyu", "youkoso", "ofuro"])
+                         "omairi", "takoyaki", "yakitori", "sasami", "yu", "nuruyu", "youkoso", "ofuro"])
         // 가타카나 장면: 그림이 들어간 장면은 두 장(home-map.md 12.6 C), 아직 없는 장면은 자리를 비운다(12.5).
         let katakana = try #require(definition().regions.last)
         for section in katakana.sections where section.kind == .scene {
@@ -179,22 +183,24 @@ struct MapTests {
         let boundary = try #require(layout.center(of: "hiragana-end"))
         #expect(boundary.y < (layout.front(of: "ryokan")?.y ?? 0) && boundary.y > (layout.center(of: "cafe-a")?.y ?? .infinity))
         let region = try #require(map.regions.first)
-        #expect(layout.nodeWidth == 152)
+        #expect(layout.nodeWidth == 160)
         let start = try #require(layout.center(of: "hiragana-start"))
         #expect(abs(start.y - (layout.contentHeight - 54.6 - 48)) < 0.001)
         #expect(start.x == 201)
         let sushiA = try #require(layout.center(of: "sushi-a"))
         #expect(abs(sushiA.y - (layout.contentHeight - 54.6 - 96 - 48)) < 0.001)
         #expect(abs(sushiA.x - 402 * 0.4) < 0.001)
-        // 기리: 칸 오른쪽 변 + 8, 아래 끝 = 칸 가운데 + 30. 402에서 a x 245~317 (R2.3).
+        // 기리: 칸 오른쪽 변 + 8, 아래 끝 = 칸 가운데 + 30. 402에서 a x 249~321 (2.4, 칸 폭 160).
         let giri = try #require(layout.giriCenter(atNode: "sushi-a"))
-        #expect(abs((giri.x - 36) - 244.8) < 0.001)
+        #expect(abs((giri.x - 36) - 248.8) < 0.001)
         #expect(abs((giri.y + 36) - (sushiA.y + 30)) < 0.001)
         // 띠 가운데(장면을 넘는 깡충의 중간 자리).
         let band = try #require(layout.front(of: "sushi"))
         #expect(abs(band.y - (layout.contentHeight - 54.6 - 96 - 466)) < 0.001)
-        // 360dp: 칸 폭 136.
-        #expect(MapLayout(region: region, metrics: map.metrics, width: 360, viewportHeight: 600).nodeWidth == 136)
+        // 360dp: 칸 폭 0.41 × 360 = 147.6 → 147(내림), 375: 153.
+        #expect(MapLayout(region: region, metrics: map.metrics, width: 360, viewportHeight: 600).nodeWidth == 147)
+        #expect(MapLayout(region: region, metrics: map.metrics, width: 375, viewportHeight: 600).nodeWidth == 153)
+        #expect(map.metrics.practiceWidth(in: 360) == 136 && map.metrics.practiceWidth(in: 402) == 152)
         let small = MapLayout(region: region, metrics: map.metrics, width: 375, viewportHeight: 300)
         #expect(small.topMargin == 0)
     }
@@ -204,7 +210,7 @@ struct MapTests {
         let viewport: CGFloat = 662
         let layout = MapLayout(sections: try route().sections, metrics: map.metrics, width: 402, viewportHeight: viewport)
         // 첫 칸과 마지막 퀴즈 칸 모두 여백 덕분에 쉼 자리(위에서 70%)에 온다.
-        for id in ["sushi-a", "ryokan-quiz", "tonkatsu-b", "cafe-a", "airport-quiz"] {
+        for id in ["sushi-a", "ryokan-write", "tonkatsu-b", "cafe-a", "airport-write"] {
             let c = try #require(layout.center(of: id))
             let offset = layout.restOffset(forContentY: c.y, viewportHeight: viewport, restAnchor: 0.7)
             #expect(abs((c.y - offset) - viewport * 0.7) < 0.001, "\(id)")
@@ -256,6 +262,29 @@ struct MapTests {
         }
     }
 
+    /// 코스 칸 두 줄이 가장 좁은 360pt 칸(글 폭 = 칸 − 좌우 12)에 0.85배 안으로 들어간다 (home-map.md 2.1, 11번).
+    /// 실패하면 이름을 줄이지 말고 planner에게 단계 이름을 줄여 달라고 한다.
+    @Test @MainActor func courseLabelsFitNarrowestCapsule() throws {
+        let map = try definition()
+        let room = map.metrics.nodeWidth(in: 360) - MapShape.nodePadding * 2
+        let nameFont = UIFont.systemFont(ofSize: MapShape.nodeNameSize, weight: .bold)
+        let rounded = nameFont.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: MapShape.nodeNameSize) } ?? nameFont
+        let kanaFont = UIFont.systemFont(ofSize: MapShape.nodeKanaSize)
+        var widest: (String, CGFloat) = ("", 0)
+        for course in library.courses {
+            guard let scene = library.scene(of: course) else { continue }
+            let name = L.courseName(course)
+            let w = (name as NSString).size(withAttributes: [.font: rounded]).width
+            if w > widest.1 { widest = (name, w) }
+            #expect(w * MapShape.nodeMinScale <= room, "\(course.id) \(name): \(w)pt, 칸 글 폭 \(room)")
+            let kana = (course.step?.kana ?? scene.kana).joined()
+            let kanaWidth = (kana as NSString).size(withAttributes: [.font: kanaFont, .kern: MapShape.nodeKanaSpacing]).width
+            let line = kanaWidth + MapShape.nodeIcon + MapShape.nodeIconGap
+            #expect(line * MapShape.nodeMinScale <= room, "\(course.id) 글자 줄 \(line)pt")
+        }
+        print("가장 긴 코스 이름: \(widest.0) \(widest.1)pt, 360pt 칸 글 폭 \(room)")
+    }
+
     @Test func dotsAreEvenlySpaced() {
         let dots = MapSectionView.dotCenters(from: CGPoint(x: 0, y: 0), to: CGPoint(x: 0, y: 68), spacing: 12)
         #expect(dots.count == 6)
@@ -272,9 +301,9 @@ struct MapTests {
         #expect(route.currentNodeID(completed: []) == "sushi-a")
         #expect(route.currentNodeID(completed: completed(1)) == "sushi-b")
         #expect(route.currentNodeID(completed: completed(3)) == "tonkatsu-a")
-        #expect(route.currentNodeID(completed: completed(23)) == "ryokan-quiz")
+        #expect(route.currentNodeID(completed: completed(23)) == "ryokan-write")
         #expect(route.currentNodeID(completed: completed(24)) == "cafe-a")
-        #expect(route.currentNodeID(completed: completed(47)) == "airport-quiz")
+        #expect(route.currentNodeID(completed: completed(47)) == "airport-write")
         #expect(route.currentNodeID(completed: completed(48)) == "katakana-end")
     }
 
@@ -283,12 +312,12 @@ struct MapTests {
         for n in [0, 1, 2, 3, 7, 12, 23] {
             let store = ProgressStore(storage: MapMemoryStorage(completed: completed(n)))
             let target = try #require(store.homeTarget())
-            #expect(route.currentNodeID(completed: store.state.completedSessionIDs) == target.session.id)
-            #expect(store.mapCurrentNodeID(route: route) == target.session.id)
+            #expect(route.currentNodeID(completed: store.state.completedCourseIDs) == target.course.id)
+            #expect(store.mapCurrentNodeID(route: route) == target.course.id)
         }
         // 히라가나 장면 8을 끝내면 가타카나 장면 1 단계 a가 열린다.
         let hiraganaDone = ProgressStore(storage: MapMemoryStorage(completed: completed(24)))
-        #expect(hiraganaDone.homeTarget()?.session.id == "cafe-a")
+        #expect(hiraganaDone.homeTarget()?.course.id == "cafe-a")
         #expect(hiraganaDone.mapCurrentNodeID(route: route) == "cafe-a")
         let done = ProgressStore(storage: MapMemoryStorage(completed: completed(48)))
         #expect(done.homeTarget() == nil)
@@ -304,7 +333,7 @@ struct MapTests {
         #expect(route.state(ofSession: "sushi-a", display: display) == .completed)
         #expect(route.state(ofSession: "tonkatsu-a", display: display) == .completed)
         #expect(route.state(ofSession: "tonkatsu-b", display: display) == .current)
-        #expect(route.state(ofSession: "tonkatsu-quiz", display: display) == .locked)
+        #expect(route.state(ofSession: "tonkatsu-write", display: display) == .locked)
         #expect(route.state(ofSession: "soba-a", display: display) == .locked)
         #expect(route.state(ofBand: "sushi", display: display, completed: done) == .completed)
         #expect(route.state(ofBand: "tonkatsu", display: display, completed: done) == .open)
@@ -345,22 +374,22 @@ struct MapTests {
     @Test func oneStepHop() throws {
         let route = try route()
         #expect(route.transition(from: "sushi-a", to: "sushi-b", maxChain: 3) == .hops([MapHop(to: .node("sushi-b"), kind: .step)]))
-        #expect(route.transition(from: "sushi-b", to: "sushi-quiz", maxChain: 3) == .hops([MapHop(to: .node("sushi-quiz"), kind: .step)]))
+        #expect(route.transition(from: "sushi-b", to: "sushi-write", maxChain: 3) == .hops([MapHop(to: .node("sushi-write"), kind: .step)]))
     }
 
     @Test func sceneCrossingGoesThroughFinishedBand() throws {
         let route = try route()
-        #expect(route.transition(from: "sushi-quiz", to: "tonkatsu-a", maxChain: 3) == .hops([
+        #expect(route.transition(from: "sushi-write", to: "tonkatsu-a", maxChain: 3) == .hops([
             MapHop(to: .front("sushi"), kind: .scene),
             MapHop(to: .node("tonkatsu-a"), kind: .scene),
         ]))
         // 지역을 넘을 때: 료칸 띠 → 경계 표지 → 카페 a (home-map.md 12.4).
-        #expect(route.transition(from: "ryokan-quiz", to: "cafe-a", maxChain: 3) == .hops([
+        #expect(route.transition(from: "ryokan-write", to: "cafe-a", maxChain: 3) == .hops([
             MapHop(to: .front("ryokan"), kind: .scene),
             MapHop(to: .node("hiragana-end"), kind: .scene),
             MapHop(to: .node("cafe-a"), kind: .scene),
         ]))
-        #expect(route.transition(from: "airport-quiz", to: "katakana-end", maxChain: 3) == .hops([
+        #expect(route.transition(from: "airport-write", to: "katakana-end", maxChain: 3) == .hops([
             MapHop(to: .front("airport"), kind: .scene),
             MapHop(to: .node("katakana-end"), kind: .scene),
         ]))
@@ -379,7 +408,7 @@ struct MapTests {
         // a → b → 퀴즈 → 띠 → 다음 a (가장 긴 경우).
         #expect(route.transition(from: "sushi-a", to: "tonkatsu-a", maxChain: 3) == .hops([
             MapHop(to: .node("sushi-b"), kind: .step),
-            MapHop(to: .node("sushi-quiz"), kind: .step),
+            MapHop(to: .node("sushi-write"), kind: .step),
             MapHop(to: .front("sushi"), kind: .scene),
             MapHop(to: .node("tonkatsu-a"), kind: .scene),
         ]))
@@ -411,9 +440,9 @@ private final class MapMemoryStorage: ProgressStorage {
     init(completed: Set<String>) {
         var state = ProgressState()
         for id in completed {
-            var progress = SessionProgress()
+            var progress = CourseProgress()
             progress.completed = true
-            state.sessions[id] = progress
+            state.courses[id] = progress
         }
         self.state = state
     }

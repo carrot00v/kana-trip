@@ -3,7 +3,7 @@
 - 작성일: 2026-11-21 (designer)
 - 상태: **확정 사양** (화면·그림·데이터). 기획 결정이 필요한 곳은 0.2에 모았고, 결정 전에는 0.2의 "결정 전 임시 동작"으로 구현한다
 - 근거: 이슈 #7 사용자 답 "3안으로, 스킨, 그냥 다 열리게"(2026-11-21). PM 해석: 배경은 안 3(장면마다 넓은 풍경을 모아 홈 바탕으로 고름), 탭 이름은 "스킨" 그대로, 색 5개는 처음부터 모두 열림
-- 기준 문서: [app-skin.md](app-skin.md)(색 스킨, 2.4 대비 기준, 5번 K 스킨 탭), [home-map.md](home-map.md) "2026-11-21 재구성안" 안 A와 끝의 "구현 메모", [visual-rules.md](visual-rules.md) 1.4·6.2·8.4, [scene-art/brief.md](scene-art/brief.md) 3·4·6번, [reward-flow.md](reward-flow.md) 3.2·3.5·6.2, `docs/content/reward-system.md` 2.3·7번, `PLAN.md` 3·4번, CLAUDE.md "그림 생성"
+- 기준 문서: [app-skin.md](app-skin.md)(색 스킨, 2.4 대비 기준, 5번 K 스킨 탭), [home-map.md](home-map.md) 1~5번(안 A)과 11번(구현 메모), [visual-rules.md](visual-rules.md) 1.4·6.2·8.4, [scene-art/brief.md](scene-art/brief.md) 3·4·6번, [reward-flow.md](reward-flow.md) 3.2·3.5·6.2, `docs/content/reward-system.md` 2.3·7번, `PLAN.md` 3·4번, CLAUDE.md "그림 생성"
 - 이 문서만 보고 (1) 풍경 8장 생성과 선별, (2) 홈 바탕 구현, (3) K에서 고르기를 할 수 있게 썼다. 색 전부 열기는 app-skin.md "2026-11-21 개정 2"
 
 수치는 pt다(안드로이드는 같은 숫자를 dp로). 기준 화면은 402×874pt(iPhone 17), 함께 360·375·393·440pt 폭을 센다. 화면 기호는 app-skin.md와 같다(H 홈, K 기리 꾸미기, C2 장면 완료).
@@ -19,10 +19,10 @@
 | 장면 그림과의 겹침 | 자리(위 띠 vs 스크롤되는 72pt), 세기(씻긴 판화 vs 원래 색), 테(띠 그림 밑 4pt 받침), 내용(바깥 장소 vs 대표 물건, 같은 대상 금지)으로 가른다 | 2.5 |
 | 색 스킨과 | 바탕색은 그대로 보이고 풍경이 그 위에 찍힌다(곱하기·스크린이라 풍경이 없는 곳은 정확히 그 색). 한 그림이 5색 × 2모드에 맞게 불투명도를 정한다 | 2.6 |
 | 다크 | **따로 그리지 않는다.** 같은 그림을 스크린으로 옅게 | 2.7 |
-| 고르는 곳 | K "스킨" 탭 안, 색 줄 아래 "홈 바탕" 줄(없음 + 8칸, 3열, 아이템 칸 규격) | 4 |
+| 고르는 곳 | K "스킨" 탭 안, 색 줄 아래 "홈 바탕" 줄(없음 + 장면 칸, 3열, 아이템 칸 규격. 가타카나가 들어오면 최대 17칸 6행) | 4 |
 | 얻는 법 (추천, 기획 결정) | 장면을 처음 끝내면 그 장면 풍경이 열린다. 값 없음, 자동으로 바꾸지 않음 | 3 |
 | 저장 | `RewardState.backdrop` = 장면 id (없으면 없음) | 6.2 |
-| 그림 | 히라가나 8장, 1280×640 생성, 장면당 후보 4장 | 7 |
+| 그림 | 히라가나 8장 + 가타카나 8장(7.10), 1280×640 생성, 장면당 후보 4장 | 7 |
 | 연출 | 새로 더하지 않는다 | 5 |
 | 규모 | 그림 약 3~4시간(생성 2시간 남짓 + 고르기), 코드 약 2~2.5일 | 9 |
 
@@ -35,7 +35,7 @@ app-skin.md B1은 안 3을 "스크롤되는 칸 뒤 그림이라 덮개가 필�
 | **눈에 겹침**: 72pt 장면 그림(굵은 외곽선, 원래 색) 밑에 같은 화풍의 그림이 깔리면 그림 위 그림이 되고, 홈이 다시 "난잡"해진다(2026-11-18 피드백) | ① 풍경은 뷰포트 위쪽 띠(높이의 30~35%)에만 있고 가운데·아래는 비어 있다. ② 풍경은 씻긴 판화처럼 옅게(라이트 가장 진한 곳도 휘도 0.55 이상) 찍혀 원래 색의 장면 그림과 위계가 갈린다. ③ 장면 그림 밑에 바탕색 받침 4pt를 깔아 그림 가장자리가 풍경에 닿지 않는다(스티커의 크림 테와 같은 생각) | 2.2, 2.3, 2.4 |
 | **뜻이 겹침**: 바탕이 스시집 풍경인데 띠는 돈카츠집이면 "지금 어디인가"가 흐려진다. 같은 물건(초밥, 도리이)이 두 번 나오면 같은 그림이 되풀이된다 | ④ 풍경은 그 장면의 **바깥 장소**(항구, 상점가, 신사 숲)이고, 장면 그림은 **대표 물건**(초밥, 가츠동, 도리이)이다. 풍경에 그 장면 그림의 대상을 넣지 않는다(7.4 검사 B4). ⑤ 바탕은 사용자가 고른 벽지라 지금 장면을 따라 바뀌지 않는다. "지금 어디"는 바 제목과 노랑 칸이 말한다 | 1.2, 7.3 |
 
-home-map.md 6.2·6.3의 "장면 바탕 띠"(구간마다 한 장씩 스크롤되는 풍경, 2단계 계획)는 이 문서로 **대신한다.** 구간마다 풍경이 바뀌면 띠 그림과 뜻이 겹치고 장수도 10장이 든다.
+home-map.md의 옛 "장면 바탕 띠"(구간마다 한 장씩 스크롤되는 풍경, 2단계 계획, 2026-12-02 그 문서에서 지움)는 이 문서로 **대신한다**(home-map.md 6.2). 구간마다 풍경이 바뀌면 띠 그림과 뜻이 겹치고 장수도 10장이 든다.
 
 ### 0.2 기획 결정이 필요한 것 (직접 정하지 않았다)
 
@@ -121,7 +121,7 @@ home-map.md 6.2·6.3의 "장면 바탕 띠"(구간마다 한 장씩 스크롤되
 - 곱하기와 스크린을 고른 이유: 그림의 투명한 곳(하늘, 뷰포트 아래)은 **바탕색이 정확히 그대로** 남는다. 보통 섞기(opacity)로 하면 그림의 색이 화면 전체 바탕을 물들여 색 스킨이 탁해진다. 라이트는 곱하기라 풍경이 바탕색 종이에 찍힌 판화처럼 보이고, 다크는 스크린이라 어두운 바탕 위에 풍경의 밝은 면만 은은하게 떠오른다(외곽선은 거의 보이지 않는다).
 - 구현: `ZStack { 바탕색; 풍경 Image.blendMode(…).opacity(o) }.compositingGroup()`으로 묶어 이 둘끼리만 섞이게 한다. 지도 내용은 보통으로 위에 얹는다.
 - **식 맞추기**: 개발자는 기본 색 라이트·다크에서 시뮬레이터 화면의 풍경 픽셀 몇 개를 위 식과 비교한다(차이 3/255 이하). 다르면(합성이 선형 공간에서 일어나는 등) 검사 도구의 식을 앱에 맞추고 불투명도를 다시 계산한다.
-- 0.55의 뜻: 가장 진한 풍경 선도 회색으로 치면 `#C4C4C4` 정도다. 색 스킨의 점선 색 `PathEdge`(휘도 0.55~0.69)보다 진해지지 않게 잡았다. 점선보다 풍경이 눈에 먼저 들어오면 위계가 뒤집힌다(home-map.md 2026-11-18 진단).
+- 0.55의 뜻: 가장 진한 풍경 선도 회색으로 치면 `#C4C4C4` 정도다. 색 스킨의 점선 색 `PathEdge`(휘도 0.55~0.69)보다 진해지지 않게 잡았다. 점선보다 풍경이 눈에 먼저 들어오면 위계가 뒤집힌다(home-map.md 2.7).
 - 0.06의 뜻: 다크 바탕(휘도 0.009~0.014)보다 조금 밝고, 다크 `PathEdge`(0.047~0.061) 언저리다. 2.4대로 지도 요소가 풍경에 직접 닿지 않으므로 대비 기준이 아니라 눈부심·조용함의 기준이다. 처음 값 0.045에서는 다크에서 풍경이 거의 보이지 않아(구현 메모) 2.7의 상한 0.06까지 올렸다.
 - 예상 값은 손 계산이다. 라이트: 그림의 가장 진한 픽셀을 휘도 0.18로 들어 올린 뒤(7.5) 기본 색에서 o ≈ 0.37, 가장 어두운 바탕인 보라에서 o ≈ 0.28이라 한 값은 약 0.28이다. 다크: 흰 면이 가장 밝은 바탕인 청록을 묶어 o ≈ 0.13. 최종 값은 도구가 낸다.
 
@@ -143,8 +143,8 @@ home-map.md 6.2·6.3의 "장면 바탕 띠"(구간마다 한 장씩 스크롤되
 | 바, 아래 고정 영역 | 불투명 `ground` | 없음 | – |
 
 - 테는 **풍경을 쓰는 동안에만** 그린다(권장). 풍경이 없으면 테가 바탕과 같은 색이라 보이지 않지만, 그리지 않으면 지금 화면과 픽셀 단위로 같음을 보장할 수 있다.
-- 테는 굵은 외곽선이 아니다. 바탕색이라 테두리로 보이지 않고 풍경 쪽에서 "비켜 난 자리"로 보인다. 한 화면 예산(home-map.md R2.3: 요소 종류 11, `Outline` 2pt 2개, 노랑 면 1, 진한 면 1)은 바뀌지 않는다.
-- 연출 중 기리가 띠 위를 지나갈 때(0.3초)와 말풍선이 점선 몇 개를 덮는 것(home-map.md 구현 메모)은 지금과 같다.
+- 테는 굵은 외곽선이 아니다. 바탕색이라 테두리로 보이지 않고 풍경 쪽에서 "비켜 난 자리"로 보인다. 한 화면 예산(home-map.md 2.7: 요소 종류 11, `Outline` 2pt 2개, 노랑 면 1, 진한 면 1)은 바뀌지 않는다.
+- 연출 중 기리가 띠 위를 지나갈 때(0.3초)와 말풍선이 점선 몇 개를 덮는 것(home-map.md 2.4, 2.7)은 지금과 같다.
 - 나중에 지도에 요소를 더할 때도 이 규칙을 따른다: 면이 없는 글자·선을 풍경 자리에 놓으려면 글자 테를 준다.
 
 **대비 계산 확인** (기준 수치):
@@ -158,7 +158,7 @@ home-map.md 6.2·6.3의 "장면 바탕 띠"(구간마다 한 장씩 스크롤되
 
 ### 2.5 장면 띠 그림과 겹쳐 보이지 않게 (0.1의 해법을 구현으로)
 
-1. 자리: 풍경은 뷰포트 위 30~35%에만 있다. 장면 띠가 위쪽에 올 때(A-1, A-3 상태, home-map.md R2.2)만 띠 그림과 풍경이 같은 높이에 온다.
+1. 자리: 풍경은 뷰포트 위 30~35%에만 있다. 장면 띠가 위쪽에 올 때(A-1, A-3 상태, home-map.md 5.2)만 띠 그림과 풍경이 같은 높이에 온다.
 2. 받침: 그때 띠 그림 둘레 4pt가 바탕색이라 그림 가장자리가 풍경 선과 이어지지 않는다(2.4).
 3. 세기: 풍경 선은 휘도 0.55 이상(옅은 회갈색), 장면 그림 외곽선은 `#4A2219` 원래 굵기와 색이다. 크기도 풍경 선이 가늘다(그림 폭의 약 0.5%, 7.2 → 402pt에서 약 2pt, 씻겨서 더 가늘게 보임).
 4. 내용: 풍경에 장면 그림의 대상(1.2 표)을 넣지 않는다. 고를 때 검사한다(7.4 B4).
@@ -194,13 +194,13 @@ home-map.md 6.2·6.3의 "장면 바탕 띠"(구간마다 한 장씩 스크롤되
 
 | 항목 | 규칙 |
 |---|---|
-| 열림 | 장면 X의 풍경은 X의 종합 퀴즈를 처음 통과하면 열린다. 판단은 `rewards.paid`에 `"{X}-quiz"`가 있는지(저장하지 않고 계산). `paid`는 진도 초기화에도 남는다(reward-system.md 6.3) |
+| 열림 | 장면 X의 풍경은 X의 쓰기 코스를 처음 끝내면 열린다. 판단은 `rewards.paid`에 `"{X}-write"`(예전 `"{X}-quiz"`도 받은 것으로 봄, reward-system.md의 지급 키 규칙과 learning-steps.md 10번)가 있는지(저장하지 않고 계산). `paid`는 진도 초기화에도 남는다(reward-system.md 6.3) |
 | 값 | 없음. 엔을 쓰지 않는다 |
 | 처음 상태 | "없음" = 지금의 단색 바탕. 앱을 새로 깐 사람, 아무 장면도 끝내지 않은 사람 모두 |
 | 열릴 때 | 바탕을 바꾸지 않는다(D2 가). C2가 알린다(D3 가, 5.2) |
 | 되돌리기 | K에서 다른 풍경이나 "없음"을 누르면 바로 바뀐다. 확인 창 없음(되돌릴 수 있는 조작, reward-flow.md 3.7의 "바꾸기"와 같음) |
 | "기본 차림으로" | 건드리지 않는다(스킨과 같은 이유, app-skin.md 5.5) |
-| 가타카나 | 장면이 정해지면 같은 규칙으로 8장 더. K 칸이 3행 늘어난다 |
+| 가타카나 | 8장면(`cafe`, `restaurant`, `drinks`, `konbini`, `drugstore`, `hotel`, `rentacar`, `airport`)에 같은 규칙으로 8장 더. 열림·값·되돌리기 모두 위와 같다(그 장면의 쓰기 코스를 처음 끝내면 열림). 그림 주문은 7.10, K 칸은 4.1 "가타카나가 들어온 뒤" |
 
 ## 4. 고르는 곳: K "스킨" 탭의 "홈 바탕" 줄
 
@@ -246,6 +246,17 @@ reward-flow.md 3.2 표의 9번 "아이템 격자" 자리에 스킨 탭일 때 �
 | 402×874 | 340 (y 492~832) | 색 줄 전부 + "홈 바탕" 첫 행(없음, 스시집, 돈카츠집) 전부 + 둘째 행 위 32pt |
 | 375×667 | 269 | 색 줄 전부 + 첫 행 위 95pt (칸 이름 줄까지 보임) |
 
+**가타카나가 들어온 뒤** (2026-12-05, 7.10): 격자는 **하나 그대로** 두고 칸만 늘린다. 칸 순서는 없음 → 히라가나 장면 순서(스시집 … 료칸) → 가타카나 장면 순서(카페, 식당, 술집 음료, 편의점, 드럭스토어, 호텔, 렌터카·주유, 공항). `backdrops.json`의 순서가 곧 칸 순서다(6.1). 그림이 없는 장면은 칸이 없다(지금 료칸).
+
+| 칸 수 | 행 (3열) | 격자 높이 | 스크롤 내용 전체 | 접근성 크기 (2열) |
+|---|---|---|---|---|
+| 없음 + 7 + 8 = 16 (료칸 없음) | 6 | 126 × 6 + 8 × 5 = 796 | 12 + 26 + 90 + 20 + 26 + 796 + 8 = **978pt** | 8행, 격자 1,064pt |
+| 없음 + 8 + 8 = 17 (료칸 들어옴) | 6 | 796 | 978pt | 9행, 격자 1,198pt |
+
+- 처음에 보이는 것(위 표)은 바뀌지 않는다. 첫 행은 여전히 없음, 스시집, 돈카츠집이다.
+- 히라가나·가타카나 사이에 섹션 머리나 구분선을 두지 않는다. 칸마다 장면 이름이 있어 구분되고, 머리를 더하면 스킨 탭 안 섹션이 셋이 되어 "앱 색"과 "홈 바탕"의 두 갈래가 흐려진다. 칸 수가 늘어 찾기 어렵다는 피드백이 나오면 그때 "히라가나 여행"·"가타카나 여행" 소제목(`.caption` `InkSecondary`, 높이 16 + 아래 4)을 검토한다.
+- 새 사용자는 잠긴 칸 15~16개를 보게 된다. 잠긴 칸도 그림을 보이는 이유(4.2 끝)는 그대로다.
+
 - 스킨 탭을 고르면 스크롤은 맨 위에서 시작한다.
 - 접근성 크기(`accessibility1` 이상): 색 견본 3열(app-skin.md 5.2), 홈 바탕 2열(reward-flow.md의 접근성 격자와 같음).
 - 탭을 하나 더 만들지 않은 이유: 꾸미기 탭은 4개로 정해져 있고(PLAN.md 3번), 색과 바탕은 둘 다 "앱이 입는 것"이라 "스킨" 한 탭에 묶인다. 색 줄이 한 줄이라 바탕 줄이 첫 화면 안에 들어온다.
@@ -260,7 +271,7 @@ reward-flow.md 3.2 표의 9번 "아이템 격자" 자리에 스킨 탭일 때 �
 | 썸네일 자리 | 60 | 가운데에 **썸네일 100×50** (`BackdropThumb-{id}`, 풍경 띠 전체를 줄인 것, 모서리 8, 안쪽 테 1pt `Ink` 15%). 칸 바탕 위에 바로(그림의 투명한 하늘은 `CardBackground`로 보임). 칸 폭 375에서 109, 402에서 118이라 들어간다 |
 | 간격 | 4 | |
 | 발음 표기 줄 | 12 | 비움 (가나 이름이 없다) |
-| 이름 줄 | 20 | 장면 이름 한국어(`scene.name`: 스시집, 돈카츠집, 소바·우동집, 역, 신사·축제, 이자카야, 온천, 료칸), `.subheadline`(15pt), `lineLimit(1)`, `minimumScaleFactor(0.8)` |
+| 이름 줄 | 20 | 장면 이름 한국어(`scene.name`: 스시집, 돈카츠집, 소바·우동집, 역, 신사·축제, 이자카야, 온천, 료칸 / 카페, 식당, 술집 음료, 편의점, 드럭스토어, 호텔, 렌터카·주유, 공항), `.subheadline`(15pt), `lineLimit(1)`, `minimumScaleFactor(0.8)`. 가장 긴 "렌터카·주유"·"소바·우동집"(6자, 약 88pt)도 375pt의 칸 폭 109pt 안에 든다 |
 | 간격 | 2 | |
 | 상태 줄 | 16 | 아래 표 |
 | 아래 안쪽 여백 | 6 | |
@@ -350,10 +361,20 @@ iOS는 번들에서, 안드로이드는 같은 파일을 `assets/`로 복사해 
     { "id": "shrine",   "sceneID": "shrine",   "opacity": { "light": 0.0, "dark": 0.0 } },
     { "id": "izakaya",  "sceneID": "izakaya",  "opacity": { "light": 0.0, "dark": 0.0 } },
     { "id": "onsen",    "sceneID": "onsen",    "opacity": { "light": 0.0, "dark": 0.0 } },
-    { "id": "ryokan",   "sceneID": "ryokan",   "opacity": { "light": 0.0, "dark": 0.0 } }
+    { "id": "ryokan",   "sceneID": "ryokan",   "opacity": { "light": 0.0, "dark": 0.0 } },
+    { "id": "cafe",       "sceneID": "cafe",       "opacity": { "light": 0.0, "dark": 0.0 } },
+    { "id": "restaurant", "sceneID": "restaurant", "opacity": { "light": 0.0, "dark": 0.0 } },
+    { "id": "drinks",     "sceneID": "drinks",     "opacity": { "light": 0.0, "dark": 0.0 } },
+    { "id": "konbini",    "sceneID": "konbini",    "opacity": { "light": 0.0, "dark": 0.0 } },
+    { "id": "drugstore",  "sceneID": "drugstore",  "opacity": { "light": 0.0, "dark": 0.0 } },
+    { "id": "hotel",      "sceneID": "hotel",      "opacity": { "light": 0.0, "dark": 0.0 } },
+    { "id": "rentacar",   "sceneID": "rentacar",   "opacity": { "light": 0.0, "dark": 0.0 } },
+    { "id": "airport",    "sceneID": "airport",    "opacity": { "light": 0.0, "dark": 0.0 } }
   ]
 }
 ```
+
+(가타카나 8항목은 2026-12-05에 더함, 7.10.5. 지금 파일의 `unlock` 키는 구현 메모 참고.)
 
 읽기 규칙:
 
@@ -463,6 +484,7 @@ iOS는 번들에서, 안드로이드는 같은 파일을 `assets/`로 복사해 
 
 - 이웃 장면끼리 가장 크게 보이는 것을 다르게 했다: 물(1), 카운터 위 돈카츠 접시(2, 5차), 밭(3), 구조물과 선(4), 숲과 초롱 줄(5), 골목(6), 언덕과 김(7), 정원과 연못(8).
 - 넓은 면에 쓰지 않는 색: 초록(색상 125°~160°, 채도 25% 이상)과 분홍빨강(330°~359°). scene-art/brief.md 3.1과 같다. 언덕과 나무는 **muted olive**(색상 약 75°)로 그린다.
+- 가타카나 8장면(순서 9~16)은 7.10.1.
 
 ### 7.2 규격
 
@@ -476,7 +498,7 @@ iOS는 번들에서, 안드로이드는 같은 파일을 `assets/`로 복사해 
 | 구도 | 7.3의 LAYOUT. 위 1/8 비움(하늘 자리), 양끝이 높고 가운데 1/3이 낮고 성김, 맨 아래 땅 띠 |
 | 기리, 사람, 동물, 얼굴, 글자 | 넣지 않는다 |
 
-**왜 세로 화면용인데 가로 띠로 그리나**: 세로 그림(예 768×1280)에 "아래 3분의 2는 비워라"고 하면 모델이 빈 곳을 채우려 하고(home-map.md 8.2의 "가운데를 비우라는 지시를 모델이 어기기 쉽다"), 비운 곳이 바탕 지우기의 가장자리와 이어지지 않으면 지워지지 않는다. 보통의 넓은 풍경을 그리게 하고 도구가 뷰포트 위에 놓으면 빈 곳은 구도가 아니라 배치로 생긴다. 화면 폭이 360~440pt 어디든 띠를 자르지 않고 폭에 맞춰 줄이기만 하면 된다.
+**왜 세로 화면용인데 가로 띠로 그리나**: 세로 그림(예 768×1280)에 "아래 3분의 2는 비워라"고 하면 모델이 빈 곳을 채우려 하고(가운데를 비우라는 지시를 모델이 어기기 쉽다. home-map.md의 옛 2단계 띠 초안에서 본 문제), 비운 곳이 바탕 지우기의 가장자리와 이어지지 않으면 지워지지 않는다. 보통의 넓은 풍경을 그리게 하고 도구가 뷰포트 위에 놓으면 빈 곳은 구도가 아니라 배치로 생긴다. 화면 폭이 360~440pt 어디든 띠를 자르지 않고 폭에 맞춰 줄이기만 하면 된다.
 
 ### 7.3 프롬프트
 
@@ -516,7 +538,7 @@ A wide, calm landscape panorama seen straight from the front at eye level, like 
 | `ryokan` | `A traditional inn garden. On the left, a long low wooden inn building with a dark gray tiled roof and a wooden veranda. On the right, a round trimmed pine tree in muted olive and a gray stone lantern. In the middle, a small calm pale sky blue pond with stepping stones and a low trimmed hedge. The ground strip is pale raked gravel.` |
 
 - 장면 그림의 대상(초밥, 그릇, 전철, 도리이, 꼬치, 목욕통, 찻주전자)은 **이름을 쓰지 않는다.** 금지어로 적어도 모델이 그려 넣는다(scene-art/brief.md 5.2의 표, "이름을 적으면 오히려 그려 넣으므로").
-- 바탕을 "pale sand beige"로 둔 이유: 지난 지도 띠 초안(home-map.md 6.4)과 장면 그림의 SAND와 같아 모델이 잘 따르고, `remove_bg.py`가 가장자리부터 지운다. 하늘을 하늘색으로 그리게 하면 물(하늘색)과 하늘 사이에 외곽선이 없을 때 물까지 지워진다.
+- 바탕을 "pale sand beige"로 둔 이유: 지난 지도 띠 초안(home-map.md의 옛 2단계 프롬프트, 2026-12-02 지움)과 장면 그림의 SAND와 같아 모델이 잘 따르고, `remove_bg.py`가 가장자리부터 지운다. 하늘을 하늘색으로 그리게 하면 물(하늘색)과 하늘 사이에 외곽선이 없을 때 물까지 지워진다.
 
 **명령** (예: `sushi`, 저장소 루트에서):
 
@@ -831,7 +853,7 @@ A Japanese tonkatsu restaurant entrance, shown as one big plate of sliced Japane
 | T12 | 가츠동과 구별 (B4) | 깊은 그릇, 흰 밥, 달걀, 젓가락이 없음. 띠 그림 72pt 가츠동과 나란히 두었을 때 다른 그림으로 보임 | – |
 
 4. 여럿 통과하면: T1이 가장 빠른 것(판정자 둘 이상이면 다수) → 접시가 더 큰 것 → 7.4 순서(B4, N3, N8).
-5. 4차와 같은 비교 시트를 `docs/review/backdrop-tonkatsu-r5.png`로 만든다(위 칸 원본, 아래 칸 홈 합성 + T1~T12 표). 고른 후보로 홈 스크린샷 `backdrop-tonkatsu-light.png`·`-dark.png`를 다시 찍는다. 장면 띠가 바탕 높이를 지나가는 상태(home-map.md A-1)도 한 장 찍어 스티커가 접시를 얼마나 덮는지 본다. PM이 이슈 #7에 **이름 없이 홈 합성본을 먼저** 올려 "어느 가게로 보이는지" 묻는다.
+5. 4차와 같은 비교 시트를 `docs/review/backdrop-tonkatsu-r5.png`로 만든다(위 칸 원본, 아래 칸 홈 합성 + T1~T12 표). 고른 후보로 홈 스크린샷 `backdrop-tonkatsu-light.png`·`-dark.png`를 다시 찍는다. 장면 띠가 바탕 높이를 지나가는 상태(home-map.md 5.2 A-1)도 한 장 찍어 스티커가 접시를 얼마나 덮는지 본다. PM이 이슈 #7에 **이름 없이 홈 합성본을 먼저** 올려 "어느 가게로 보이는지" 묻는다.
 6. 판정은 `verdicts.json`에 T 번호로 적는다(예: "B11 탈락: T2·T6").
 
 #### 7.9.6 안 될 때
@@ -845,12 +867,220 @@ A Japanese tonkatsu restaurant entrance, shown as one big plate of sliced Japane
 | E N4 7% | 7.8.1 끝의 장면 단위 완화 | PM |
 | F 돈카츠집 바탕 없음 | 지금처럼 칸을 비워 둔다 | PM |
 
+### 7.10 가타카나 8장면 주문 (2026-12-05, designer)
+
+홈 바탕 그림은 히라가나 7장(료칸 없음)뿐이라, 가타카나 장면을 끝내도 열릴 풍경이 없다. 이 절만 보고 8장면 × 후보 4장을 그리고 판정한다. 그대로 쓰는 것: BACKDROP_STYLE·PALETTE·BACKDROP_LAYOUT(7.3), 생성 크기와 명령 인자(7.2), 수치 검사 N1~N8과 눈 검사 B1~B11(7.4), 넣는 방법(7.5). 더하는 것: 공통 조건 K1~K9(7.10.0), 상표 검사 B12(7.10.2), 장면별 B11 체크(7.10.4).
+
+료칸은 이 절에서 다루지 않는다(이슈 #7에서 사용자 답을 기다린다).
+
+#### 7.10.0 히라가나에서 실패한 것 → 공통 조건 K1~K9
+
+| # | 실패 (어디서) | 조건 | 대상 문장에 넣은 말 |
+|---|---|---|---|
+| K1 | **얼굴** (B3): 료칸 301·302·303·306·308의 정면 대칭 "창-문-창", 스시집 301의 배 창 두 개, 돈카츠집 316의 양배추 곡선 | 건물 앞면을 정면 대칭으로 세우지 않는다. 창은 **이어진 넓은 유리 띠 하나**이거나 없다. 문은 가장자리에 두거나 유리·천으로 덮는다. **같은 크기의 작고 진한 구멍 두 개를 나란히 두지 않는다**(창, 손잡이, 화면, 걸쇠, 버튼) | "one long continuous plain flat pale sky blue glass front with nothing visible inside", "no latches", 문은 "at its far left edge" |
+| K2 | **선이 굵고 많음** (N4·B7): 료칸 305~307 N4 6.3~8.4%, 돈카츠집 1·2·4차. 건물이 화면 폭에서 차지하는 몫이 크면 창살·지붕 줄 같은 작은 선이 늘어난다 | 선 길이 합 **≤ 5,500px**(7.9.3 예산, 굵기 8px에서 N4 약 5.4%). 격자를 그리지 않는다: 창살·창틀, 미닫이 칸, 기와 줄, 선반, 상자 칸막이, 바퀴살, 차선, 상품 라벨, 버튼 줄, 가격표 | 공통 끝 문장(아래 KATA_GUARD) |
+| K3 | **진한 면** (N4): 돈카츠집 314 가게 안의 진한 회갈색, dark indigo 면 하나가 N4를 1~3% 먹음 | 외곽선 말고는 진한 면이 없다. 남색은 **medium indigo blue**, 지붕은 **pale gray**. 유리는 안이 비치지 않는 하늘색 단색. 열린 문간(안이 어두움)을 두지 않는다 | "No black, dark brown or dark gray filled areas", "nothing visible inside" |
+| K4 | **초록** (N5): 료칸 1차 생울타리·덤불 8.4~18.4% | 식물을 넣지 않는다. 넣어야 하면 muted olive 하나, 작게 | 식물 낱말 없음 |
+| K5 | **땅 띠가 지워짐** (N1·B8): 료칸 304·306·308, 돈카츠집 310 | 땅 띠를 바탕(pale sand beige)과 **다른 색 이름**으로, 그림 폭 전체에, 무늬 없이 | "The ground strip is plain pale gray …" |
+| K6 | **단서가 씻김에 묻힘** (B11 b, T8): 돈카츠집 315·316(벽 선반), 317~320(접시가 카운터 앞면으로 내려옴). 모델은 풍경을 그림 아래 40~50%에 그린다(구현 메모) | 주 단서는 **땅 띠 위에 바로 서 있는 키 큰 물건** 하나. 꼭대기가 그림 위에서 약 1/4(y ≈ 140~200px), 단서를 알아보게 하는 부분이 y 416px(0.65H)보다 위. "무엇 위에 얹힌 물건"(카운터 위 접시)으로 짜지 않는다 | "its top is about one quarter of the way down from the top of the image" |
+| K7 | **아무 가게로 읽힘** (B11 c, T1): 돈카츠집 309(차양 가게 두 채와 나무), 4차(빵 덩이) | 단서는 **그 장소에만 있는 물건의 실루엣** 하나. 차양·화분·창·간판 틀 같은 가게 일반은 단서로 치지 않는다 | 장면마다 7.10.1 "주 단서" |
+| K8 | **이름을 적으면 그려 넣음** (7.3 끝, 역 1차 전철, 신사 1차 도리이) | 장면 그림의 대상(7.10.1 "넣지 않는 것")은 이름을 쓰지 않는다. 장소 낱말이 대상을 부를 위험은 7.10.4에 적고 7.10.6에서 그 낱말을 뺀다 | – |
+| K9 | (새) **실제 상표를 닮음** | 간판 띠, 천막 가장자리, 캐노피 가장자리, 통·상자는 **한 색 단색, 줄무늬 없음, 도형 없음**. 장면별로 피할 색 조합은 7.10.2 | "with nothing on it", "no stripes" |
+
+**KATA_GUARD** (모든 가타카나 대상 문장의 끝에 그대로 붙인다. 7.9.3의 선 대책 문장에 격자·라벨·버튼을 더했다):
+
+```
+Large simple shapes with few small details. Very few lines: no dots, no texture, no stripes, no grids, no window bars, no tile lines, no shelves, no labels, no rows of buttons. No black, dark brown or dark gray filled areas; the only dark color is the thin outline. The outline stays equally thin around big shapes. All lines are thin.
+```
+
+#### 7.10.1 무엇을 그리나
+
+| 순서 | id | 장면 (`scene.name`) | 풍경 | 주 단서 (B11, 오른쪽 1/3) | 보조 (왼쪽, 낮게) | 넣지 않는 것 | 주된 색 |
+|---|---|---|---|---|---|---|---|
+| 9 | `cafe` | 카페 | 동네 카페의 바깥 자리(테라스) | 큰 둥근 파라솔 하나 + 그 아래 작은 둥근 탁자와 의자 둘 | 낮은 가게 앞면(넓은 유리창 하나), 비어 있는 입간판 | **잔·받침·컵**(장면 그림), 코코아·토마토(스티커), 케이크·음식, 탁자 위 물건 | 크림(파라솔), 나무색, 하늘색 유리, 옅은 회색 땅 |
+| 10 | `restaurant` | 식당 | 조용한 뒷골목의 나무 포장마차(야타이)를 옆에서 | 바퀴 둘 달린 나무 수레 + 작은 지붕 + 짧은 노렌 세 폭 + 큰 냄비와 김 | 창 없는 낮은 벽과 나무 벤치 | **카레라이스·접시·밥**(장면 그림), 그릇 안의 면(스티커 ラーメン), 초롱(이자카야 바탕과 겹침), 글자 있는 노렌 | 나무색, 중간 남색(노렌), 옅은 회색(냄비·지붕), 흰 김 |
+| 11 | `drinks` | 술집 음료 | 서서 마시는 작은 술집의 뒷문 앞 | 은색 맥주 통(케그) 세 개를 쌓은 더미 | 나무 술통 하나를 세워 만든 작은 선술 탁자 | **맥주잔·잔**(장면 그림), 병·와인잔·레몬(스티커 ワイン·レモンサワー), 초롱·노렌(이자카야 바탕), 상자 더미(드럭스토어와 겹침) | 옅은 회색(통), 나무색, 크림 벽 |
+| 12 | `konbini` | 편의점 | 길모퉁이의 상표 없는 편의점 | 넓은 유리 앞면의 낮은 상자 건물 + 간판 띠 + 오른쪽 끝 기둥 간판 | 키 큰 자동판매기 하나 | **컵라면·젓가락**(장면 그림), 치킨·샌드위치(스티커), 상품이 보이는 진열창, 주차선, 자동차 | 크림 벽, 따뜻한 노랑(간판 띠 한 색), 하늘색 유리, 옅은 회색 |
+| 13 | `drugstore` | 드럭스토어 | 상점가의 상표 없는 드럭스토어 앞 | 가게 앞 계단식 나무 진열대 위 파스텔 상자 더미(키 큼) | 장바구니 더미, 비어 있는 입간판 | **흰 약병·남색 뚜껑**(장면 그림), 마스크·펌프 병(스티커 マスク·シャンプー), 가격표, 노랑 간판 | 옅은 분홍, 하늘색, 크림, 나무색 |
+| 14 | `hotel` | 호텔 | 작은 도시 호텔의 로비 안 (실내, 1.1 예외) | 황동 짐수레(위가 아치) + 수레 위 여행가방 둘 | 낮은 프런트 데스크와 그 위 작은 둥근 호출 벨 | **열쇠·열쇠패**(장면 그림), 수건·침대(스티커), 시계(숫자), 액자, 선반, 창 | 따뜻한 노랑(수레), 주황빨강·하늘색(가방), 나무색, 옅은 회색 바닥 |
+| 15 | `rentacar` | 렌터카·주유 | 길가의 상표 없는 셀프 주유소 | 넓은 평지붕 캐노피 + 그 아래 키 큰 주유기 둘 | 주차장 차단기(기계 상자 + 흰 막대), 작은 원뿔 셋 | **자동차·탈것**(장면 그림), 타이어 더미(스티커 タイヤ), 가격 기둥 간판(숫자), 차선, 색 띠 캐노피 | 크림·옅은 회색(캐노피·주유기), 하늘색 화면, 주황빨강 조금(원뿔) |
+| 16 | `airport` | 공항 | 작은 공항을 바깥에서 | 관제탑 하나(가는 기둥 + 훨씬 넓은 유리 관제실) | 둥근 지붕의 낮은 터미널, 작은 바람자루 | **비행기**(장면 그림), 버스·여권(스티커 バス·パスポート), 여행가방(호텔 바탕과 겹침), 활주로 원근, 안내판 | 크림(탑), 하늘색 유리, 옅은 회색, 주황빨강 조금(바람자루) |
+
+- 이웃 장면끼리 가장 크게 보이는 것의 모양을 다르게 했다: 둥근 우산(9), 바퀴 수레와 지붕(10), 둥근 통 더미(11), 유리 상자와 기둥 간판(12), 상자 피라미드(13), 아치 수레와 가방(14), 평지붕 캐노피(15), 높은 탑(16).
+- 히라가나 풍경과 헷갈릴 짝은 검사에서 따로 본다: 공항 관제탑 ↔ 스시집 등대, 주유소 캐노피 ↔ 역 승강장 지붕, 포장마차 노렌 ↔ 돈카츠집 노렌. 7.10.4의 "아니오가 되는 말"에 넣었다.
+- 호텔은 바깥(여러 층 건물 앞면)을 그리면 창이 격자로 늘어나 료칸과 같은 이유(K1·K2)로 떨어질 가능성이 커서 로비 안으로 했다. 1.1의 "바깥 모습으로 그 장소를 알아보기 어려운 장면은 가게 실내를 그려도 된다"(2026-11-27 사용자 결정) 안이다.
+
+#### 7.10.2 자리, 크기, 상표
+
+원본 1280×640 기준. 괄호는 402×201pt 띠에서의 값(× 0.314). 왜 이 자리인지는 7.9.2의 "지도 요소에 가리지 않는 자리" 표와 같다.
+
+| 요소 | 자리 | 크기 | 비고 |
+|---|---|---|---|
+| 주 단서 | 오른쪽 1/3, x 853~1260 (268~396pt) | 폭 ≥ 200px (63pt), 꼭대기 y 140~200px (44~63pt). 공항 탑만 꼭대기 y ≥ 90px(N2 80px 아래) | 땅 띠 위에 바로 선다. 알아보게 하는 부분(파라솔 지붕, 수레 지붕·노렌, 통 더미 윗단, 간판 띠·기둥 간판, 상자 더미 윗단, 수레 아치·가방, 캐노피·주유기 윗부분, 관제실)이 y 416px(131pt)보다 위 |
+| 보조 | 왼쪽 1/3, x 20~420 | 꼭대기 y ≥ 230px (72pt) | 왼쪽 위(x < 300, y < 230)는 장면 띠 그림 72pt와 받침이 지나가는 자리라 비운다. 편의점 자판기만 y 230 언저리까지 |
+| 가운데 1/3 | x 427~853 | 땅 띠와 작은 것 하나까지 | N3 ≤ 0.85. 공항은 터미널 지붕 끝이 조금 들어와도 된다(낮게) |
+| 땅 띠 | 그림 폭 전체 | 아래 끝까지 | 바탕과 다른 색, 무늬 없음(K5). 아래 30%는 도구가 씻긴다 |
+
+**상표 (B12, 새 눈 검사)**: 이름을 가리고 본 사람이 **특정 체인·회사**를 떠올리면 탈락. 간판 띠·천막·캐노피 가장자리·통·상자에 두 색 이상의 줄무늬, 둥근 엠블럼, 로고 같은 도형이 있으면 탈락. 장면별로 피할 모양:
+
+| id | 닮으면 안 되는 예 | 그래서 정한 색 |
+|---|---|---|
+| `konbini` | 흰 바탕에 세 색 줄무늬(세븐일레븐), 흰 바탕에 파랑·초록 줄무늬(패밀리마트), 파란 간판(로손) | 간판 띠는 **warm yellow 한 색**, 띠 위아래에 다른 색 줄 없음. 건물 면에 파랑·남색 없음(유리의 옅은 하늘색만) |
+| `drugstore` | 노란 간판에 진한 글자색(마쓰모토키요시), 노랑·빨강 큰 POP | 간판 띠 **pale pink 한 색**. warm yellow를 쓰지 않는다 |
+| `rentacar` | 주황빨강 캐노피 띠(ENEOS), 노랑·빨강 조개 모양(Shell), 노랑·검정(Times 주차장), 렌터카 회사 색 띠 | 캐노피 가장자리와 주유기는 **off-white·pale gray**만. 차단기 막대도 off-white 한 색(노랑·검정 줄 없음). 원뿔만 작게 soft orange red |
+| `airport` | 항공사 도장(비행기를 넣지 않으므로 생기지 않음), 공항 회사 표지 | 탑·터미널 모두 무지 |
+| `cafe` | 초록 둥근 엠블럼(스타벅스) | 초록은 팔레트에서 이미 금지. 파라솔 **pale cream 한 색**, 줄무늬 없음 |
+| `drinks` | 맥주 회사의 별·동물·글자가 찍힌 통 | 통은 무지 은색(pale gray), 술통은 무지 나무색 |
+| `restaurant`, `hotel` | (닮을 체인 모양이 없다) | 노렌·가방에 무늬 없음 |
+
+#### 7.10.3 대상 문장 (`SUBJECTS[id]`)
+
+각 문장은 KATA_GUARD까지 붙인 **완성 문장**이다. developer는 이 블록을 글자 하나 다르지 않게 `tools/make_backdrop_art.py`의 `SUBJECTS`에 넣는다(공통 끝 문장을 상수로 빼서 이어 붙여도 되지만, `prompt {id}` 출력은 이 블록과 같아야 한다). 주석: "가타카나 1차(2026-12-05, 시드 301~304), home-backdrop.md 7.10".
+
+`cafe`:
+
+```
+A small neighborhood cafe terrace seen straight from the front. On the right, one big round parasol in plain pale cream stands tall on a single thin warm wood brown pole; its top is about one quarter of the way down from the top of the image. Under the parasol stand one small round warm wood brown table with nothing on it and two simple warm wood brown chairs with solid backs. On the left, a low narrow one-story cafe front with a plain off-white wall, a flat pale gray roof and one wide plain flat pale sky blue glass window with nothing visible inside; in front of the window stands one small plain pale cream A-frame board with nothing on it. In the middle there is only the empty ground. The ground strip is plain pale gray paving. Large simple shapes with few small details. Very few lines: no dots, no texture, no stripes, no grids, no window bars, no tile lines, no shelves, no labels, no rows of buttons. No black, dark brown or dark gray filled areas; the only dark color is the thin outline. The outline stays equally thin around big shapes. All lines are thin.
+```
+
+`restaurant`:
+
+```
+A small wooden Japanese street food stall cart, a yatai, standing in a quiet back street, seen straight from the side. On the right, the stall cart: a long warm wood brown cart box on two big solid warm wood brown wheels with no spokes, a small plain pale gray roof held up by two thin wooden posts, its top about one quarter of the way down from the top of the image, and a short plain medium indigo blue noren curtain of three panels hanging from the front edge of the roof. On the cart sits one big plain pale gray cooking pot with three soft wavy pale off-white steam wisps rising from it. Two low round warm wood brown stools stand beside the cart. On the left, the side of a low one-story building with a plain off-white wall and no windows, and one short plain warm wood brown bench in front of it. In the middle there is only the empty street. The ground strip is plain pale gray paving. Large simple shapes with few small details. Very few lines: no dots, no texture, no stripes, no grids, no window bars, no tile lines, no shelves, no labels, no rows of buttons. No black, dark brown or dark gray filled areas; the only dark color is the thin outline. The outline stays equally thin around big shapes. All lines are thin.
+```
+
+`drinks`:
+
+```
+The back door of a small standing bar on a quiet lane, in daytime colors. On the right, a tall stack of three short, wide, plain pale gray metal kegs with rounded top edges, two raised rings around each keg and one small round fitting in the middle of each top: two kegs side by side at the bottom and one keg on top of them; the top of the stack is about one quarter of the way down from the top of the image. On the left, a plain off-white back wall of the bar with one plain warm wood brown door at its far left edge, and in front of the wall one big upright warm wood brown wooden barrel with two pale gray hoops, used as a small standing table, with nothing on it. In the middle there is only the empty lane. The ground strip is plain pale gray stone paving. Large simple shapes with few small details. Very few lines: no dots, no texture, no stripes, no grids, no window bars, no tile lines, no shelves, no labels, no rows of buttons. No black, dark brown or dark gray filled areas; the only dark color is the thin outline. The outline stays equally thin around big shapes. All lines are thin.
+```
+
+`konbini`:
+
+```
+A small unbranded Japanese convenience store on a quiet street corner, seen straight from the front. On the right third of the image, the store: a low wide one-story box building with a flat roof and a plain off-white wall; along the top of the front runs one plain warm yellow sign band with nothing on it, and below it one long continuous plain flat pale sky blue glass front with nothing visible inside, with a plain glass sliding door at its far left end. At the right edge of the image, one tall thin pale gray pole holds a plain square off-white sign box with nothing on it; the top of the sign box is about one quarter of the way down from the top of the image. On the left, one tall plain off-white vending machine with one plain pale sky blue front panel, a little shorter than the store. In the middle there is only an empty stretch of paved lot. The ground strip is plain pale gray asphalt with no lines. Large simple shapes with few small details. Very few lines: no dots, no texture, no stripes, no grids, no window bars, no tile lines, no shelves, no labels, no rows of buttons. No black, dark brown or dark gray filled areas; the only dark color is the thin outline. The outline stays equally thin around big shapes. All lines are thin.
+```
+
+`drugstore`:
+
+```
+The front of a small unbranded Japanese drugstore on a shopping street, seen straight from the front. On the right third of the image, a low one-story shop front with a plain off-white wall, one plain pale pink sign band with nothing on it along the top, and one long continuous plain flat pale sky blue glass front with nothing visible inside. In front of the shop, a tall tidy display stands on a low stepped warm wood brown stand: neat stacked piles of plain small boxes in pale pink, pale sky blue and pale cream, and a few small round plain pale cream jars with pale pink lids, all with nothing printed on them; the top of the display is about one quarter of the way down from the top of the image. On the left, a short stack of plain pale sky blue shopping baskets with solid sides and one small plain pale cream A-frame board with nothing on it. In the middle there is only the empty pavement. The ground strip is plain pale gray paving. Large simple shapes with few small details. Very few lines: no dots, no texture, no stripes, no grids, no window bars, no tile lines, no shelves, no labels, no rows of buttons. No black, dark brown or dark gray filled areas; the only dark color is the thin outline. The outline stays equally thin around big shapes. All lines are thin.
+```
+
+`hotel`:
+
+```
+Inside the lobby of a small city hotel, seen straight from the front. On the right, one tall brass luggage trolley: a flat warm wood brown base on four small solid wheels, two thin warm yellow side poles joined at the top by one high round warm yellow arch, its top about one quarter of the way down from the top of the image. On the base stand two plain hard suitcases, one on top of the other, one soft orange red and one pale sky blue, with smooth plain faces, one small handle each, no latches and no stickers. On the left, a long low plain warm wood brown front desk with a flat top, and on the desk one small round pale gray service bell. Behind everything there is only a plain wall with nothing on it: no shelves, no clock, no pictures, no windows. In the middle there is only the empty floor. The ground strip is a plain pale gray stone floor. Large simple shapes with few small details. Very few lines: no dots, no texture, no stripes, no grids, no window bars, no tile lines, no shelves, no labels, no rows of buttons. No black, dark brown or dark gray filled areas; the only dark color is the thin outline. The outline stays equally thin around big shapes. All lines are thin.
+```
+
+(로비 뒤 벽은 하늘이 아니라 벽이지만 "plain wall"만 쓰고 색을 주지 않았다. LAYOUT의 "everything that is not scenery is one flat solid pale sand beige color"가 벽을 바탕색으로 칠하게 해 바탕 지우기가 벽을 지운다. 벽이 다른 색으로 나오면 N1·B8로 걸리므로 그때는 7.10.6.)
+
+`rentacar`:
+
+```
+A small unbranded self-service fuel station by a quiet road, seen straight from the side. On the right, one wide flat canopy roof on two thin pale gray posts, its top about one quarter of the way down from the top of the image, with a plain off-white canopy edge with nothing on it. Under the canopy stand two fuel pumps, each a tall plain pale cream box with one plain pale sky blue panel at the top and one pale gray hose hanging in a loop on its side. On the left, a parking lot gate: one short plain pale gray machine box with one long plain off-white barrier arm, and three small soft orange red traffic cones in a row. In the middle there is only the empty paved ground. The ground strip is plain pale gray asphalt with no lines. Large simple shapes with few small details. Very few lines: no dots, no texture, no stripes, no grids, no window bars, no tile lines, no shelves, no labels, no rows of buttons. No black, dark brown or dark gray filled areas; the only dark color is the thin outline. The outline stays equally thin around big shapes. All lines are thin.
+```
+
+`airport`:
+
+```
+A small airport seen from outside, straight from the front at eye level. On the right, one tall airport control tower: a slim plain off-white round column, and on top of it a cab much wider than the column, with one continuous band of plain flat pale sky blue glass that leans outward, a flat pale gray roof and one short thin antenna; the top of the antenna is about one sixth of the way down from the top of the image. On the left, a long low terminal building with a gently curved pale gray roof and one long continuous plain flat pale sky blue glass front with nothing visible inside; its low end reaches a little into the middle. In the middle, only one small windsock on a thin pale gray pole: a plain soft orange red cone of cloth. The ground strip is plain pale gray tarmac with no lines. Large simple shapes with few small details. Very few lines: no dots, no texture, no stripes, no grids, no window bars, no tile lines, no shelves, no labels, no rows of buttons. No black, dark brown or dark gray filled areas; the only dark color is the thin outline. The outline stays equally thin around big shapes. All lines are thin.
+```
+
+쓰지 않은 말 (K8, 이름을 적으면 그려 넣는다):
+
+| id | 쓰지 않은 말 | 대신 |
+|---|---|---|
+| `cafe` | coffee, cup, mug, saucer, cake, menu | 탁자에 "with nothing on it" |
+| `restaurant` | ramen, curry, rice, bowl, plate, noodles, lantern | "street food stall cart, a yatai", "cooking pot" |
+| `drinks` | beer, glass, mug, bottle, wine, lemon, lantern, noren | "kegs", "barrel used as a small standing table" |
+| `konbini` | instant noodles, cup, chopsticks, products, car, parking lines | "convenience store"는 장소를 알리려고 썼다(7.10.6에서 뺄 수 있음) |
+| `drugstore` | medicine, pill, bottle, mask, shampoo, cosmetics, price | "boxes", "jars with pale pink lids" |
+| `hotel` | key, room key, bed, towel, room | "luggage trolley", "service bell" |
+| `rentacar` | car, vehicle, rental car, tire, price sign, gas station brand | "self-service fuel station", "fuel pumps" |
+| `airport` | airplane, plane, jet, runway, bus, passport, suitcase, departure board | "control tower", "terminal building", "windsock" |
+
+#### 7.10.4 판정 (7.4 + B12 + 장면별 B11 체크)
+
+순서: (1) `check`로 N1~N6(기준 그대로, N4 6%) → (2) 눈 검사 B1~B10, **B12** → (3) B11: 후보마다 `build`와 같은 처리 뒤 기본 색 라이트 o 0.27로 합성한 402×201pt 그림을 이름을 가리고 3초 보고 아래 표의 네 칸을 모두 본다. 하나라도 "아니오"면 탈락 → (4) 여럿 통과하면 B11 첫인상이 가장 빠른 것 → 단서가 더 큰 것 → 7.4 순서(B4, N3, N8).
+
+| id | 첫인상 통과 (떠오르는 말) | 아니오가 되는 말 (오독) | B3 얼굴로 특히 볼 곳 | B4 장면 그림과 구별 |
+|---|---|---|---|---|
+| `cafe` | 카페, 커피집, 카페 테라스 | 해변·수영장, 아이스크림 가게, 노점 | 의자 등받이 두 개 + 탁자 | 탁자·창가에 잔·받침이 없다 |
+| `restaurant` | 포장마차, 라멘집, 일본 노점 식당 | 이자카야 골목, 마차, 장난감 수레, 돈카츠집 바탕과 같은 그림 | 바퀴 두 개 + 노렌 사이 틈 | 카레 접시·밥이 없다. 냄비 안에 음식이 보이지 않는다 |
+| `drinks` | 술집, 생맥주(가게), 선술집 | 드럼통·가스통, 공장·창고, 주유소 | 통 꼭대기 둥근 꼭지 둘이 나란히 보이는 곳 | 맥주잔·잔·병이 없다 |
+| `konbini` | 편의점 | 주유소, 슈퍼, 아무 가게, **특정 체인 이름**(B12) | 자판기 판 + 유리문 | 컵라면·젓가락이 없다. 유리 안 진열이 없다 |
+| `drugstore` | 드럭스토어, 화장품 가게, 약국 | 편의점, 슈퍼, 선물·장난감 가게, **마쓰키요**(B12) | 단지 뚜껑 둘이 나란히 놓인 곳 | 흰 병에 남색 뚜껑이 없다 |
+| `hotel` | 호텔(로비) | 공항, 역, 사무실, 새장(아치) | 가방 앞면, 호출 벨 | 열쇠·열쇠패가 없다 |
+| `rentacar` | 주유소 | 역 승강장(역 바탕), 버스 정류장, 주차장만, 휴게소 | 주유기 화면 + 호스 걸이 | 자동차·탈것이 없다 |
+| `airport` | 공항, 관제탑 | **등대**(스시집 바탕), 항구, 역, 전망대 | 관제실 유리 띠가 두 칸으로 나뉜 곳 | 비행기가 없다(작게라도) |
+
+- 단서 크기·자리는 7.10.2 표로 잰다(폭 ≥ 200px, 꼭대기 y 140~200px, 알아보게 하는 부분이 y 416px 위, x ≥ 853). 5차 T7~T9와 같은 뜻이다.
+- B9(세트): 고른 히라가나 7장 옆에 놓아 선 굵기·밝기가 같은 계열인지 본다. 가타카나 풍경이 건물 앞면 위주라 히라가나 풍경(자연 위주)보다 진하면 탈락이다(N8 표준편차가 히라가나 7장의 범위 0.070~0.097를 크게 넘으면 경계로 적는다).
+- 판정은 `docs/design/backdrop-art/verdicts.json`에 장면 id 아래 시드별로(`{"eye", "fails", "picked"}`) 적는다. B11 탈락은 위 표의 열 이름으로(예: "B11 탈락: 첫인상 '드럼통'").
+
+#### 7.10.5 준비, 명령, 장수
+
+**준비 (developer, 생성 전)**:
+
+1. 7.0의 환경 확인(ComfyUI 응답, 모델 파일 셋). 하나라도 없으면 생성하지 않고 이 절을 `docs/schedule.md` 보류 작업에 올린다.
+2. `tools/make_backdrop_art.py`의 `SUBJECTS`에 7.10.3의 8문장을 더한다.
+3. `KanaTrip/Resources/backdrops.json`의 `backdrops` 끝(료칸 다음)에 6.1의 가타카나 8항목을 `opacity` 0으로 더한다. 순서가 K 칸 순서다. 0인 항목은 앱이 칸을 만들지 않으므로(6.1) 그림이 들어오기 전에 더해도 화면은 바뀌지 않는다.
+
+**생성** (저장소 루트. 한 번에 하나씩, 백그라운드로):
+
+```bash
+for id in cafe restaurant drinks konbini drugstore hotel rentacar airport; do
+  .venv/bin/python tools/make_backdrop_art.py generate "$id" --seed 301 --count 4
+done
+```
+
+결과는 `docs/design/backdrop-art/source/candidates/backdrop-{id}_{301~304}.png`와 `.json`. `--steps 8 --shift 3.0`(기본값)은 바꾸지 않는다. 다시 뽑기는 `--seed 305 --count 4`.
+
+**검사와 시트** (장면마다):
+
+```bash
+.venv/bin/python tools/make_backdrop_art.py check \
+  docs/design/backdrop-art/source/candidates/backdrop-cafe_30{1,2,3,4}.png \
+  --sheet docs/review/backdrop-candidates-cafe.png --scene cafe \
+  --verdict docs/design/backdrop-art/verdicts.json
+```
+
+**넣기**: 고른 후보를 `source/backdrop-{id}.png`·`.json`으로 복사 → `build` → `verify --markdown`(결과를 구현 메모에 붙임). 히라가나 7장 에셋은 바이트까지 그대로여야 한다(`build`가 같은 파일을 냄).
+
+**확인 화면**: 장면마다 `docs/review/backdrop-{id}-light.png`·`-dark.png`(iPhone 17 Pro, 기본 색, `-backdropDebug {id}`, 장면 띠가 풍경 띠 안에 오는 A-1 상태). K 스킨 탭 `docs/review/backdrop-skin-tab-16.png`(4.1, 맨 아래까지 스크롤한 것 한 장 더). PM이 고른 8장의 홈 합성본을 **장면 이름 없이** 한 시트로 이슈에 올려 "각각 어떤 곳으로 보이는지" 사용자에게 먼저 묻는다(7.4 끝과 같음).
+
+| 그림 | 생성 | 시간 (기준 Mac, 한 장 3.5~5분) |
+|---|---|---|
+| 8장면 × 후보 4 | 32 | 약 1.9~2.7시간 |
+| 다시 뽑기 (예상 3~4장면: 호텔·편의점·드럭스토어·공항이 위험이 크다) | 12~16 | 약 0.7~1.3시간 |
+| 검사, 시트, 넣기, 스크린샷 | | 약 1~1.5시간 |
+| 합계 | 44~48 | **약 3.6~5.5시간** |
+
+#### 7.10.6 안 될 때
+
+7.6의 규칙(4장 중 3장 이상 같은 이유 → 문장 탓, STYLE·PALETTE·LAYOUT은 두고 대상 문장만 고쳐 305~308, 같은 이유로 두 번 실패하면 PM)을 그대로 쓴다. 장면별로 먼저 고칠 곳:
+
+| id | 걸리기 쉬운 것 | 고칠 곳 (다시 뽑기 1회째) |
+|---|---|---|
+| `cafe` | B11 "해변 파라솔" | 파라솔을 "a big round cafe parasol"로, 왼쪽 가게 앞면을 조금 넓혀 "the cafe's own terrace"로 잇는다. 탁자에 잔이 나오면(B4) "cafe" 낱말을 앞 문장에서 한 번만 남긴다 |
+| `restaurant` | 초롱이 나옴(이자카야와 겹침), 노렌에 글자(B2) | 노렌을 빼고 지붕 끝을 "a short plain medium indigo blue cloth valance"로. 그래도 글자가 나오면 "yatai" 낱말을 빼고 모양만 남긴다 |
+| `drinks` | B11 "드럼통·가스통" | 통을 "beer kegs"로 바꾸고(잔이 나오면 B4로 다시 확인), 술통 탁자를 오른쪽 통 더미 옆으로 옮겨 단서를 한데 모은다 |
+| `konbini` | 체인 줄무늬(B12), 유리 안 진열(N4) | "convenience store"를 빼고 "a small twenty-four-hour corner shop"으로. 유리는 그대로 "nothing visible inside" |
+| `drugstore` | 편의점과 같아 보임(B11), 상자 칸막이 선(N4) | 상자 더미를 더 크고 더 적게("five big plain boxes"), 왼쪽 장바구니를 빼고 가게 앞면을 낮게 |
+| `hotel` | 벽이 다른 색으로 남아 N1·B8, 아치가 새장으로 읽힘 | 벽 문장을 빼고("Behind everything …" 삭제) LAYOUT의 바탕에 맡긴다. 아치를 "a tall brass hotel luggage cart"로 |
+| `rentacar` | 자동차가 나옴(B4), 가격 숫자(B2) | "fuel station"을 "a wide flat canopy roof over two tall fuel pumps"로만. 그래도 자동차가 나오면 PM에게(B4 완화는 기준 변경) |
+| `airport` | 비행기가 나옴(B4), 등대로 읽힘(B11) | "airport"를 빼고 "a tall control tower beside a low terminal building"으로. 등대로 읽히면 관제실을 "about three times as wide as the column"으로 |
+
+- 두 번째 실패의 다음 안은 돈카츠집 6차처럼 **밑그림 방식**(`generate --init-image … --denoise 0.7`)이다. 자리·크기·높이를 문장으로 못 맞출 때 밑그림으로 첫 번에 맞춘 선례가 있다(구현 메모 "돈카츠집 6차 결과"). 다만 밑그림(사진이나 도형 스케치)을 무엇으로 할지는 designer·PM이 정하고, 사진을 쓰면 사용자가 고른다(6차와 같음). 이 절에서는 정하지 않는다.
+- 상표 검사(B12)에 걸린 후보는 다른 검사를 모두 통과해도 쓰지 않는다. 판정이 갈리면(한 사람은 체인을 떠올리고 다른 사람은 아님) PM에게 올린다.
+
 ## 8. 다른 문서와의 관계
 
 | 문서 | 이 문서가 바꾸는 것 | 처리 |
 |---|---|---|
 | app-skin.md | B 절을 "안 3 채택"으로, K 스킨 탭에 두 섹션 | 함께 고쳤다 |
-| home-map.md | 6.2·6.3·6.4·8.2의 "장면 바탕 띠"(2단계)를 이 문서가 대신함. 지도 요소의 테(2.4) | 고치지 않았다. PM이 6.2 표에 "home-backdrop.md로 대신함" 한 줄을 넣기를 권한다 |
+| home-map.md | 옛 "장면 바탕 띠"(2단계)를 이 문서가 대신함 | 반영함(2026-12-02, home-map.md 6.2가 이 문서를 가리키고 옛 띠 계획은 지움) |
 | reward-flow.md | 6.2의 열린 아이템 줄에 홈 바탕 묶음(5.2) | 고치지 않았다(다음 reward-flow 작업 때) |
 | visual-rules.md | 머리말 "그림은 …만 쓴다"에 홈 바탕 그림 | 고치지 않았다 |
 | `docs/content/reward-system.md` | 3.2(C2에 드러나는 것), 7번(`backdrop` 필드) | planner (D1~D3 결정 뒤, PM 경유) |
@@ -1042,3 +1272,5 @@ A Japanese tonkatsu restaurant entrance, shown as one big plate of sliced Japane
 - 2026-11-27 (developer): 5차 317~320 모두 탈락(4장 모두 접시가 카운터 앞면으로 내려와 T8·T9). 구현 메모 "돈카츠집 5차 결과".
 - 2026-11-30 (developer): 돈카츠집 6차(밑그림 방식, 사용자가 고른 사진). A 접시만 321·322, B 한 상 323·324, denoise 0.7. 통과 없음(A는 T5 빵가루 점만, B는 화풍·N2·N3, 규칙 예외 필요). 구현 메모 "돈카츠집 6차 결과(밑그림 방식)", 도구 `make_tonkatsu_init.py`, `make_backdrop_art.py`의 `SUBJECT_VARIANTS`·`--name`·`--header`.
 - 2026-11-30 (developer): 6차 322를 PM 예외(T5)로 앱에 넣음(사용자 확인 대기, 이슈 #7). 풍경 7장. 구현 메모 표의 돈카츠집 행과 "돈카츠집 6차 결과" 끝 줄.
+- 2026-12-02 (designer): home-map.md를 구현 전 정리로 다시 써 절 번호가 바뀐 것을 맞춤(안 A → 1~5번, 구현 메모 → 11번, 한 화면 예산·위계 → 2.7, 와이어프레임 → 5.2). 옛 2단계 바탕 띠 계획은 그 문서에서 지워졌다(6.2가 이 문서를 가리킴). 풍경이 열리는 조건의 "종합 퀴즈 통과·`-quiz`"를 reward-system.md에 이미 정해진 "쓰기 코스 처음 끝냄·`-write`(예전 `-quiz` 인정)"로 맞춤.
+- 2026-12-05 (designer): 가타카나 8장면 풍경 주문(7.10)을 씀. 료칸·돈카츠집 실패에서 뽑은 공통 조건 K1~K9(대칭 앞면·나란한 구멍 금지, 선 길이 ≤ 5,500px와 격자 금지, 진한 면 금지, 식물 최소, 땅 띠 색, 주 단서는 땅에 선 키 큰 물건으로 오른쪽 1/3·꼭대기 y 140~200px, 상표 단색)과 공통 끝 문장 KATA_GUARD, 장면별 대상 문장 8개, 상표 검사 B12, 장면별 B11 체크, 명령과 장수, 안 될 때. 0번 요약, 3번 가타카나 행, 4.1 "가타카나가 들어온 뒤"(격자 하나, 최대 17칸 6행, 스크롤 978pt), 4.2 이름 줄, 6.1 `backdrops.json` 8항목, 7.1 끝 줄. 료칸은 다루지 않음(이슈 #7 답 대기).

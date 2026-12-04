@@ -1,136 +1,164 @@
 import SwiftUI
 
-/// R 읽기 규칙 카드 (docs/design/rule-cards.md 1번, quiz-rules.md 12.1).
-/// 카드 화면(바꿈 패널, 규칙 한 줄, 기리, 예시 카드) → 확인 문제 1개. 확인 문제는 채점·기록하지 않고 맞힐 때까지 다시 낸다.
-/// 카드 하나가 배우기 항목 하나이고, 확인 문제를 맞히고 주 버튼을 누를 때 끝낸 것으로 저장한다.
-struct RuleCardView: View {
-    let card: RuleCard
-    /// 이 카드를 볼 때 읽히는 칸(이 카드의 규칙 포함). 예시 카드의 글자 모양과 "이제 읽는 글자" 줄에 쓴다.
-    let readable: Set<String>
-    let progress: PartProgress
-    /// 확인 문제를 맞힌 뒤 주 버튼 문구 ("다음", "단어 읽기 시작", "퀴즈 시작").
-    let doneTitle: String
-    let onClose: () -> Void
-    let onDone: () -> Void
+/// 규칙 카드 한 장의 화면 (rule-cards.md 1.4, 2026-12-02): R1 규칙 → R2 예 → R3 알아 둘 점.
+enum RuleCardPage: Equatable {
+    case rule, examples, note
 
-    @Environment(ProgressStore.self) private var store
-    @Environment(\.isSmallScreen) private var isSmallScreen
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var checking = false
-    /// 확인 문제를 다시 낼 때마다 올려서 보기를 새로 섞는다.
-    @State private var checkSerial = 0
-    @State private var lastCorrect: Bool?
-
-    var body: some View {
-        if checking {
-            check.fadeOnChange(of: checkSerial)
-        } else {
-            SessionScaffold(progress: progress, onClose: onClose) {
-                cardBody
-            } bottom: {
-                PrimaryButton(title: L.next) { checking = true }
-            }
+    /// 카드의 화면들. R2는 글자 줄이나 예 단어가 있을 때만, R3은 `footnote`가 있을 때만. 짝 카드(R′)는 R1 한 장 (1.8).
+    static func pages(for card: RuleCard, isPairCard: Bool, library: ContentLibrary = .shared) -> [RuleCardPage] {
+        guard !isPairCard else { return [.rule] }
+        var pages: [RuleCardPage] = [.rule]
+        if !RuleExamplePage.glyphs(card: card).isEmpty || !RuleExamplePage.words(card: card, library: library).isEmpty {
+            pages.append(.examples)
         }
-    }
-
-    // MARK: - 카드
-
-    private var cardBody: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    RuleCardHeader(card: card)
-                        .padding(.top, 8)
-                        .padding(.horizontal, 20)
-
-                    RulePanel(card: card, side: RulePanel.side(width: proxy.size.width, pair: card.pair, small: isSmallScreen),
-                              soundOn: store.soundOn)
-                        .padding(.top, 8)
-
-                    Text(card.line)
-                        .font(.headline)
-                        .foregroundStyle(Color.ink)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(typeSize >= .xLarge ? nil : 2)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .padding(.horizontal, 20)
-                        .padding(.top, 12)
-                        .accessibilityLabel(card.lineLabel ?? card.line)
-
-                    GiriSpeechRow(pose: .point, text: card.giri ?? L.ruleGiriFallback, size: isSmallScreen ? 80 : 96,
-                                  maxLines: isSmallScreen ? 3 : 4, expandsAtLargeType: true)
-                        .padding(.top, 8)
-
-                    // 남는 높이는 기리 줄과 예시 카드 사이에 둔다. 예시 카드가 주 버튼 바로 위에 오게 (1.4).
-                    Spacer(minLength: 12)
-
-                    RuleExampleCard(card: card, readable: readable, soundOn: store.soundOn)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 12)
-                }
-                .frame(width: proxy.size.width)
-                .frame(minHeight: proxy.size.height)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-        }
-    }
-
-    // MARK: - 확인 문제
-
-    private var checkItem: QuizItem {
-        let wrongs = card.check.choices.filter { $0 != card.check.answer }.map {
-            QuizItem.Wrong(romaji: $0, changedIndex: nil, original: nil)
-        }
-        return QuizItem(id: checkSerial, kind: .readingChoice, kana: card.check.prompt, word: card.check.word,
-                        answer: card.check.answer, wrongs: wrongs, isReview: false)
-    }
-
-    private var check: some View {
-        // 틀리면 정답(판정 줄)과 규칙 한 줄(기리)을 보여 주고, "다시 풀기"로 같은 보기를 칸만 섞어 다시 낸다 (12.1).
-        let header: QuizPartHeader = checkSerial == 0
-            ? .position(name: L.ruleCheckName, index: 1, count: 1)
-            : .retry(remaining: 1)
-        return ChoiceQuestionView(
-            header: header,
-            giriQuestion: L.ruleCheckQuestion(card.check.prompt),
-            item: checkItem,
-            progress: progress,
-            nextTitle: lastCorrect == false ? L.ruleCheckRetry : doneTitle,
-            singleColumn: false,
-            onClose: onClose,
-            wrongLine: { _ in card.line },
-            onAnswered: { picked in lastCorrect = picked == card.check.answer },
-            onNext: {
-                if lastCorrect == true {
-                    onDone()
-                } else {
-                    lastCorrect = nil
-                    checkSerial += 1
-                }
-            }
-        ) { answered in
-            RuleCheckProblem(card: card, readable: readable, answered: answered)
-        }
-        .id(checkSerial)
+        if let footnote = card.footnote, !footnote.isEmpty { pages.append(.note) }
+        return pages
     }
 }
 
-/// 머리글 줄: "읽기 규칙 · 점 두 개 ゛" (1.4).
+/// R 읽기 규칙 카드와 R′ 짝 카드 (docs/design/rule-cards.md 1번). 읽기 규칙 챕터의 항목 하나.
+/// 카드 하나를 화면 1~3장으로 나눠 보이고(1.4), 마지막 화면에서 주 버튼을 누르면 카드를 끝낸 것으로 저장한다(1.9).
+/// 확인 문제와 기리는 없다(1.1, 1.6).
+struct RuleCardView: View {
+    let card: RuleCard
+    /// 이 카드를 볼 때 읽히는 칸(이 카드의 규칙 포함). 예 단어의 글자 모양에 쓴다.
+    let readable: Set<String>
+    /// 짝 카드면 true. R1과 같은 화면 한 장(1.8).
+    var isPairCard = false
+    /// 상단 바. `done`은 이 카드 앞까지 끝낸 화면 수, `total`은 챕터 화면 수(1.9). 이 카드 안의 화면은 여기서 더한다.
+    let status: ChapterStatus
+    let nextTitle: String
+    let onClose: () -> Void
+    let onDone: () -> Void
+
+    @State private var page = 0
+    @Environment(ProgressStore.self) private var store
+    @Environment(\.isSmallScreen) private var isSmallScreen
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var pages: [RuleCardPage] { RuleCardPage.pages(for: card, isPairCard: isPairCard) }
+    private var isLastPage: Bool { page >= pages.count - 1 }
+
+    var body: some View {
+        var shown = status
+        shown.done += page
+        return SessionScaffold(status: shown, onClose: onClose) {
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        RuleCardHeader(card: card)
+                            .padding(.top, 8)
+                            .padding(.horizontal, 20)
+                        pageContent(width: proxy.size.width)
+                            .id(page)
+                            .transition(.opacity)
+                    }
+                    .frame(width: proxy.size.width)
+                    .frame(minHeight: proxy.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        } bottom: {
+            PrimaryButton(title: isLastPage ? nextTitle : L.next) {
+                if isLastPage {
+                    onDone()
+                } else {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { page += 1 }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func pageContent(width: CGFloat) -> some View {
+        switch pages.indices.contains(page) ? pages[page] : .rule {
+        case .rule:
+            // 패널 + 규칙 한 줄 묶음을 이름 줄과 아래 버튼 영역 사이 가운데에 (1.4 R1).
+            VStack(spacing: 0) {
+                Spacer(minLength: 12)
+                RulePanel(card: card, side: RulePanel.side(width: width, pair: card.pair, small: isSmallScreen),
+                          soundOn: store.soundOn)
+                RuleLine(text: card.line, label: card.lineLabel)
+                    .padding(.top, 12)
+                Spacer(minLength: 12)
+            }
+            .frame(maxHeight: .infinity)
+        case .examples:
+            // 남는 높이는 이름 줄과 글자 줄 사이에. 누르는 것이 주 버튼 바로 위에 모인다 (1.4 R2).
+            VStack(spacing: 0) {
+                Spacer(minLength: 24)
+                RuleExamplePage(card: card, readable: readable, soundOn: store.soundOn, width: width)
+                    .padding(.bottom, 12)
+            }
+            .frame(maxHeight: .infinity)
+        case .note:
+            VStack(spacing: 0) {
+                Spacer(minLength: 12)
+                RuleNote(text: card.footnote ?? "")
+                Spacer(minLength: 12)
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+}
+
+/// 규칙 한 줄: `.headline`, 가운데, 2줄 높이 48 고정(큰 글자에서는 풀림) (1.4 R1).
+private struct RuleLine: View {
+    let text: String
+    let label: String?
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        Text(text)
+            .font(.headline)
+            .foregroundStyle(Color.ink)
+            .multilineTextAlignment(.center)
+            .lineLimit(typeSize >= .xLarge ? nil : 2)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .padding(.horizontal, 20)
+            .accessibilityLabel(label ?? text)
+    }
+}
+
+/// R3 알아 둘 점: 머리 "알아 둘 점" + `footnote` 문구 (1.4 R3). 누르는 것이 없다.
+private struct RuleNote: View {
+    let text: String
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(L.ruleNoteTitle)
+                .font(.footnote.bold())
+                .foregroundStyle(Color.inkSecondary)
+                .frame(minHeight: 18)
+            Text(KanaText.japanese(text))
+                .font(.headline)
+                .foregroundStyle(Color.ink)
+                .multilineTextAlignment(.center)
+                .lineLimit(typeSize >= .xLarge ? nil : 3)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(L.ruleNoteTitle). ") + Text(KanaText.japanese(text)))
+    }
+}
+
+/// 규칙 이름 줄: "{규칙 이름} {기호}" (1.4). 챕터 이름 "읽기 규칙"은 상단 바에 있다.
 private struct RuleCardHeader: View {
     let card: RuleCard
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(L.ruleCardHeader).foregroundStyle(Color.inkSecondary)
-            Text(" · ").foregroundStyle(Color.inkSecondary)
-            Text(card.name).foregroundStyle(Color.ink)
+            Text(card.name).font(.title3.bold()).foregroundStyle(Color.ink)
             Text(" ")
-            KanaText(text: card.mark, size: 17).foregroundStyle(Color.ink)
+            KanaText(text: card.mark, size: 20).foregroundStyle(Color.ink)
         }
-        .font(.headline)
-        .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(L.ruleCardHeader), \(card.name)")
+        .accessibilityLabel(card.name)
         .accessibilityAddTraits(.isHeader)
     }
 }
@@ -152,9 +180,10 @@ struct RulePanel: View {
     }
 
     /// 탁점·반탁점 획(결과 글자의 획 가운데 바탕 글자에 없는 뒤쪽 획)의 중심과 크기. 109 좌표계. 획 데이터가 없으면 nil.
-    static func markBox(card: RuleCard, library: ContentLibrary = .shared) -> CGRect? {
-        guard [.dakuten, .handakuten].contains(card.rule),
-              let base = library.glyphKana(card.pair.from), let result = library.glyphKana(card.pair.to),
+    static func markBox(card: RuleCard, to: String? = nil, library: ContentLibrary = .shared) -> CGRect? {
+        let rule = library.derivedKana[to ?? card.pair.to]?.rule ?? card.rule
+        guard [.dakuten, .handakuten].contains(rule),
+              let base = library.glyphKana(card.pair.from), let result = library.glyphKana(to ?? card.pair.to),
               result.strokes.count > base.strokes.count else { return nil }
         let points = result.strokes.dropFirst(base.strokes.count).flatMap { $0 }
         guard let minX = points.map(\.x).min(), let maxX = points.map(\.x).max(),
@@ -164,8 +193,17 @@ struct RulePanel: View {
 
     /// 글자 자리 한 칸의 변: min(T, floor((폭 − 96) ÷ n)). T는 작은 화면 104, 그 밖 128 (1.3).
     static func side(width: CGFloat, pair: RuleCard.Pair, small: Bool) -> CGFloat {
-        let n = CGFloat(pair.from.count + pair.to.count)
-        return min(small ? 104 : 128, floor((width - 96) / max(n, 1)))
+        let results = pair.to.split(separator: " ")
+        let n = CGFloat(pair.from.count + results.reduce(0) { $0 + $1.count })
+        let gaps = CGFloat(max(results.count - 1, 0)) * 8
+        return min(small ? 104 : 128, floor((width - 96 - gaps) / max(n, 1)))
+    }
+
+    /// 결과 타일들. 짝 카드의 결과가 둘이면(ヒ → ビ ピ) 공백으로 나눈 타일 둘을 나란히 (1.8).
+    private var results: [(chars: String, romaji: String)] {
+        let chars = card.pair.to.split(separator: " ").map(String.init)
+        let romaji = (card.pair.toRomaji ?? "").split(separator: " ").map(String.init)
+        return chars.enumerated().map { ($0.element, romaji.indices.contains($0.offset) ? romaji[$0.offset] : "") }
     }
 
     var body: some View {
@@ -177,7 +215,15 @@ struct RulePanel: View {
                 .foregroundStyle(Color.inkSecondary)
                 .frame(width: 56, height: side)
                 .accessibilityHidden(true)
-            column(card.pair.to, romaji: resultRomaji, isResult: true)
+            if results.count > 1 {
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(results, id: \.chars) { result in
+                        column(result.chars, romaji: Text(result.romaji).foregroundStyle(Color.ink), isResult: true)
+                    }
+                }
+            } else {
+                column(card.pair.to, romaji: resultRomaji, isResult: true)
+            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
@@ -236,7 +282,7 @@ struct RulePanel: View {
                     CrossGuide().frame(width: side, height: side)
                 }
             }
-            if isResult { highlight(count: count) }
+            if isResult { highlight(chars, count: count) }
             HStack(spacing: 0) {
                 if let glyphs = Self.strokeGlyphs(chars) {
                     ForEach(Array(glyphs.enumerated()), id: \.offset) { _, kana in
@@ -257,13 +303,13 @@ struct RulePanel: View {
     /// 규칙이 만든 부분 둘레의 형광펜 원 + 점선 원. 획 아래에 그린다 (1.3).
     /// 탁점·반탁점은 획 데이터의 점 획 둘레에 둔다. 그 밖(작은 글자, 장음, 획 데이터가 없는 글자)은 글자 안의 자리를 비율로 잡는다:
     /// 점·동그라미는 오른쪽 위, 작은 글자와 장음은 마지막 자리.
-    private func highlight(count: CGFloat) -> some View {
-        let box = Self.strokeGlyphs(card.pair.to) != nil ? Self.markBox(card: card) : nil
+    private func highlight(_ chars: String, count: CGFloat) -> some View {
+        let box = Self.strokeGlyphs(chars) != nil ? Self.markBox(card: card, to: chars) : nil
         let spot: (x: CGFloat, y: CGFloat, d: CGFloat) = if let box {
             (box.midX / KanaStrokeStore.viewBox, box.midY / KanaStrokeStore.viewBox,
              (max(box.width, box.height) + 14) / KanaStrokeStore.viewBox)
         } else {
-            switch card.rule {
+            switch ContentLibrary.shared.derivedKana[chars]?.rule ?? card.rule {
             case .dakuten, .handakuten: (0.80, 0.28, 0.34)
             case .sokuon, .yoon, .smallVowel: (count - 0.5, 0.58, 0.62)
             case .chouon: (count - 0.5, 0.5, 0.8)
@@ -312,102 +358,117 @@ private struct CrossGuide: View {
     }
 }
 
-// MARK: - 예시 카드
+// MARK: - R2 예
 
-/// 예시 카드 (1.5): "이제 읽는 글자" 줄 → 예 단어 행 → 덧붙임. 행을 누르면 소리.
-struct RuleExampleCard: View {
+/// R2 예 (1.5): "이제 읽는 글자" 줄 + 예 단어 카드(최대 2행).
+struct RuleExamplePage: View {
     let card: RuleCard
     let readable: Set<String>
     let soundOn: Bool
+    let width: CGFloat
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// "이제 읽는 글자": 예의 결과 글자 → 이 규칙으로 읽히는 나머지 파생 글자(오십음 순). 퀴즈에 내지 않는 글자(ぢ づ)와
-    /// 두 자리 칸은 빼고 최대 5칸.
-    static func nowReadable(card: RuleCard, readable: Set<String>, derived: [String: DerivedKana]) -> [String] {
-        let usable = { (char: String) in
-            char.count == 1 && readable.contains(char) && derived[char].map { $0.rule == card.rule && $0.inQuiz } == true
+    /// 글자 줄: 예의 `to` 가운데 `romaji`가 비어 있지 않은 것, 데이터 순서. 빈 것(っ ゃ ョ)은 넣지 않는다 (1.5).
+    static func glyphs(card: RuleCard) -> [(chars: String, romaji: String)] {
+        var result: [(chars: String, romaji: String)] = []
+        for example in card.examples where !example.romaji.isEmpty && !result.contains(where: { $0.chars == example.to }) {
+            result.append((example.to, example.romaji))
         }
-        var result: [String] = []
-        for char in card.examples.map(\.to) + derived.keys.sorted() where usable(char) && !result.contains(char) {
-            result.append(char)
-        }
-        return Array(result.prefix(5))
+        return result
     }
 
-    /// 예 단어: 예에 적힌 그 단계 단어. 데이터 순서, 겹치면 하나. 글자 줄이 있으면 2개, 없으면 3개까지.
-    static func words(card: RuleCard, library: ContentLibrary, hasGlyphRow: Bool) -> [TripWord] {
+    /// 예 단어: 예에 적힌 단어, 데이터 순서, 겹치면 하나, 최대 2개 (1.5).
+    static func words(card: RuleCard, library: ContentLibrary) -> [TripWord] {
         var texts: [String] = []
         for text in card.examples.compactMap(\.word) where !texts.contains(text) { texts.append(text) }
-        return Array(texts.compactMap(library.word(text:)).prefix(hasGlyphRow ? 2 : 3))
+        return Array(texts.compactMap(library.word(text:)).prefix(2))
+    }
+
+    /// 칸 크기: 56(두 자리 88), 넘치면 44(두 자리 64), 그래도 넘치면 들어가는 만큼 (1.5 폭).
+    static func cellSizes(_ glyphs: [String], room: CGFloat) -> (cell: CGFloat, wide: CGFloat, font: CGFloat, count: Int) {
+        func fit(_ cell: CGFloat, _ wide: CGFloat) -> Int {
+            var used: CGFloat = 0
+            var n = 0
+            for g in glyphs {
+                let w = (g.count > 1 ? wide : cell) + (n > 0 ? 8 : 0)
+                guard used + w <= room else { break }
+                used += w
+                n += 1
+            }
+            return n
+        }
+        if fit(56, 88) == glyphs.count { return (56, 88, 32, glyphs.count) }
+        return (44, 64, 24, fit(44, 64))
     }
 
     var body: some View {
         let library = ContentLibrary.shared
-        let glyphs = Self.nowReadable(card: card, readable: readable, derived: library.derivedKana)
-        let words = Self.words(card: card, library: library, hasGlyphRow: !glyphs.isEmpty)
+        let glyphs = Self.glyphs(card: card)
+        let words = Self.words(card: card, library: library)
         VStack(spacing: 0) {
             if !glyphs.isEmpty {
                 glyphRow(glyphs)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, words.isEmpty ? 0 : 24)
             }
-            ForEach(Array(words.enumerated()), id: \.offset) { index, word in
-                if index > 0 || !glyphs.isEmpty { divider }
-                wordRow(word, library: library)
-            }
-            if let footnote = card.footnote {
-                if !glyphs.isEmpty || !words.isEmpty { divider }
-                Text(footnote)
-                    .font(.footnote)
-                    .foregroundStyle(Color.inkSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 8)
+            if !words.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(words.enumerated()), id: \.offset) { index, word in
+                        if index > 0 { divider }
+                        wordRow(word, library: library)
+                    }
+                }
+                .padding(12)
+                .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 12))
+                .cardOutline(cornerRadius: 12)
+                .padding(.horizontal, 16)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 12)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 12))
-        .cardOutline(cornerRadius: 12)
     }
 
     private var divider: some View {
         Rectangle().fill(Color.inkSecondary.opacity(0.2)).frame(height: 1)
     }
 
-    /// 좁으면(큰 글자 크기) 머리 글을 글자 칸 위로 올린다.
-    private func glyphRow(_ glyphs: [String]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                glyphLabel
-                glyphCells(glyphs)
-                Spacer(minLength: 0)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                glyphLabel
-                glyphCells(glyphs)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(minHeight: 52)
-    }
-
-    private var glyphLabel: some View {
-        Text(L.nowReadableKana)
-            .font(.footnote)
-            .foregroundStyle(Color.inkSecondary)
-            .lineLimit(1)
-            .fixedSize()
-    }
-
-    private func glyphCells(_ glyphs: [String]) -> some View {
-            HStack(spacing: 4) {
-                ForEach(glyphs, id: \.self) { char in
-                    KanaText(text: char, size: 24, weight: .bold)
-                        .foregroundStyle(Color.ink)
-                        .frame(width: 44, height: 44)
-                        .speaks(kana: char, enabled: soundOn)
-                        .accessibilityAddTraits(soundOn ? .isButton : [])
+    private func glyphRow(_ glyphs: [(chars: String, romaji: String)]) -> some View {
+        let size = Self.cellSizes(glyphs.map(\.chars), room: width - 40)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(L.nowReadableKana)
+                .font(.footnote.bold())
+                .foregroundStyle(Color.inkSecondary)
+                .frame(minHeight: 18)
+                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(glyphs.prefix(size.count), id: \.chars) { glyph in
+                    glyphCell(glyph, cell: glyph.chars.count > 1 ? size.wide : size.cell, side: size.cell, font: size.font)
                 }
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func glyphCell(_ glyph: (chars: String, romaji: String), cell: CGFloat, side: CGFloat, font: CGFloat) -> some View {
+        // 두 자리 글자와 소리 없는 글자는 누를 수 없다 (1.3 누르기).
+        let silent = VoiceIndex.bundled?.isSilent(glyph.chars, as: .kana) == true
+        let speaks = soundOn && glyph.chars.count == 1 && !silent
+        return VStack(spacing: 4) {
+            KanaText(text: glyph.chars, size: font, weight: .bold)
+                .foregroundStyle(Color.ink)
+                .dynamicTypeSize(.large)
+                .frame(width: cell, height: side)
+                .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 12))
+            Text(glyph.romaji)
+                .font(.subheadline)
+                .foregroundStyle(Color.inkSecondary)
+                .frame(minHeight: 18)
+                .accessibilityHidden(true)
+        }
+        .frame(width: cell)
+        .speaks(kana: glyph.chars, enabled: speaks)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(KanaText.japanese(glyph.chars)))
+        .accessibilityAddTraits(speaks ? .isButton : [])
     }
 
     private func wordRow(_ word: TripWord, library: ContentLibrary) -> some View {
@@ -435,47 +496,18 @@ struct RuleExampleCard: View {
                 HStack(spacing: 12) {
                     glyphs
                     Spacer(minLength: 0)
-                    detail
-                    if soundOn { SpeakerBadge() }
+                    HStack(spacing: 4) {
+                        detail
+                        if soundOn { SpeakerBadge() }
+                    }
                 }
             }
         }
         .frame(minHeight: 52)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(KanaText.japanese(word.text)) + Text(", \(word.meaning)"))
         .accessibilityAddTraits(soundOn ? .isButton : [])
         .speaks(word: word.text, enabled: soundOn)
-    }
-}
-
-// MARK: - 확인 문제의 문제
-
-/// 확인 문제의 문제: 단어 안의 글자면 단어를 그리고 그 글자를 형광펜으로, 아니면 묻는 가나를 크게.
-private struct RuleCheckProblem: View {
-    let card: RuleCard
-    let readable: Set<String>
-    let answered: Bool
-
-    @Environment(ProgressStore.self) private var store
-
-    var body: some View {
-        let prompt = card.check.prompt
-        VStack(spacing: 8) {
-            if let text = card.check.word, text != prompt, let word = ContentLibrary.shared.word(text: text) {
-                WordGlyphs(word: word, size: 72) { kana in
-                    kana == prompt ? .current : readable.contains(kana) ? .learned : .unlearned
-                }
-                .padding(.vertical, 8)
-            } else {
-                KanaText(text: prompt, size: prompt.count > 2 ? 72 : 96, weight: .bold)
-                    .foregroundStyle(Color.ink)
-            }
-            // 답하기 전에는 소리가 답을 알려 주므로 아이콘도 재생도 없다(QA와 같다).
-            SpeakerBadge().opacity(answered && store.soundOn ? 1 : 0)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(KanaText.japanese(prompt)))
-        .speaks(kana: prompt, enabled: answered && store.soundOn && prompt.count == 1)
     }
 }

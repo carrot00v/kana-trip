@@ -182,7 +182,7 @@ def doc_values(script: str) -> dict:
         "ruby_word_count": int(ruby_words.group(1)),
         "ruby_chars": ruby,
         "per_step": [(l, n, None) for l, n in zip(labels, nums)],
-        "not_in_words": [],
+        "not_in_words": ["1a こ", "5b も"],
     }
 
 

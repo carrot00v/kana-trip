@@ -8,7 +8,8 @@ struct SceneContentTests {
     @Test func everyStepKanaAppearsInItsWords() {
         for step in library.steps(.hiragana) where step.hasContent {
             let used = Set(step.words.flatMap(\.kanaUnits).map(\.kana))
-            let missing = step.kana.filter { !used.contains($0) }
+            // 1a こ, 5b も는 자기 자리 단어가 없다 (hiragana-allocation.md 6번, learning-steps.md 6번).
+            let missing = step.kana.filter { !used.contains($0) && !["sushi-a こ", "shrine-b も"].contains("\(step.id) \($0)") }
             #expect(missing.isEmpty, "\(step.id): 단어에 안 나오는 새 글자 \(missing)")
         }
     }
@@ -77,14 +78,14 @@ struct SceneContentTests {
     }
 }
 
-@Suite("세션 구조")
+@Suite("코스 구조")
 struct SessionStructureTests {
     private let library = ContentLibrary.shared
 
     @Test func everySceneHasTwoStepsAndAQuiz() {
-        #expect(library.sessions(.hiragana).count == 24)
+        #expect(library.courses(.hiragana).count == 24)
         for scene in library.scenes(.hiragana) {
-            #expect(library.sessions(in: scene).map(\.id) == ["\(scene.id)-a", "\(scene.id)-b", "\(scene.id)-quiz"])
+            #expect(library.courses(in: scene).map(\.id) == ["\(scene.id)-a", "\(scene.id)-b", "\(scene.id)-write"])
         }
     }
 }

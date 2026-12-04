@@ -1,13 +1,13 @@
 {
   "script": "katakana",
   "title": "가타카나",
-  "comment": "가타카나 8장면 16단계 (PLAN.md 4번, docs/content/katakana-allocation.md 2·4·5번). 단어 순서는 배정 문서 5번 표 순서. 칸(units): 요음·외래어 조합(シャ, チェ)은 한 칸, ッ 칸의 로마자는 다음 칸의 첫 자음, ー 칸은 long: true이고 로마자는 앞 모음의 장음 기호. 읽기는 장음 기호(tōsuto). giri(단어 설명), giriIntro(장면 소개), giriName(대사용 짧은 이름, 있으면 기리 대사의 {장면}·{단계} 자리에 name 대신 쓴다)는 docs/content/giri-lines.md 12번에서 tools/build_giri_lines.py가 옮긴다. art(단어 그림)는 아직 없다. ready는 장면을 열지(home-map.md 12.3 단계 2).",
+  "comment": "가타카나 8장면 16단계 (PLAN.md 4번, docs/content/katakana-allocation.md 2·4·5번). 단어 순서는 배정 문서 5번 표 순서. 칸(units): 요음·외래어 조합(シャ, チェ)은 한 칸, ッ 칸의 로마자는 다음 칸의 첫 자음, ー 칸은 long: true이고 로마자는 앞 모음의 장음 기호. 읽기는 장음 기호(tōsuto). giri(단어 설명), giriIntro(장면 소개), giriName(대사용 짧은 이름, 있으면 기리 대사의 {장면}·{단계} 자리에 name 대신 쓴다)는 docs/content/giri-lines.md 12번에서 tools/build_giri_lines.py가 옮긴다. art(단어 그림)는 아직 없다. ready는 장면을 열지(home-map.md 12.3 단계 2). readingWords는 그 읽기 코스의 단어 읽기 챕터에 내는 단어(고른 순서)로 docs/content/learning-steps.md 3.5 표 그대로다(2026-12-02).",
   "scenes": [
     {
       "id": "cafe",
       "order": 1,
       "name": "카페",
-      "giriIntro": "가타카나 첫 가게는 카페예요. 음료부터 읽어요",
+      "giriIntro": "가타카나는 카페 메뉴부터 읽어요",
       "icon": "cup.and.saucer.fill",
       "ready": true,
       "steps": [
@@ -19,6 +19,10 @@
             "イ",
             "ス",
             "コ"
+          ],
+          "readingWords": [
+            "アイス",
+            "ココア"
           ],
           "words": [
             {
@@ -107,6 +111,11 @@
           "kana": [
             "ト",
             "マ"
+          ],
+          "readingWords": [
+            "トースト",
+            "トマト",
+            "コーヒー"
           ],
           "words": [
             {
@@ -206,7 +215,7 @@
       "id": "restaurant",
       "order": 2,
       "name": "식당",
-      "giriIntro": "점심은 식당이에요. 카레랑 라멘 메뉴를 읽어요",
+      "giriIntro": "식당 카레·라멘 메뉴를 읽어요",
       "icon": "fork.knife",
       "ready": true,
       "steps": [
@@ -218,6 +227,11 @@
             "レ",
             "ラ",
             "ヒ"
+          ],
+          "readingWords": [
+            "カレー",
+            "ライス",
+            "ヒレ"
           ],
           "words": [
             {
@@ -324,6 +338,11 @@
             "メ",
             "ン"
           ],
+          "readingWords": [
+            "ラーメン",
+            "メンマ",
+            "マヨ"
+          ],
           "words": [
             {
               "text": "ラーメン",
@@ -416,7 +435,7 @@
       "order": 3,
       "name": "술집 음료",
       "giriName": "술집",
-      "giriIntro": "저녁엔 술집이에요. 맥주부터 사와까지 읽어요",
+      "giriIntro": "술집에서 맥주부터 사와까지 읽어요",
       "icon": "wineglass.fill",
       "ready": true,
       "steps": [
@@ -427,6 +446,10 @@
             "ワ",
             "ル",
             "ノ"
+          ],
+          "readingWords": [
+            "ビール",
+            "ワイン"
           ],
           "words": [
             {
@@ -546,6 +569,11 @@
             "サ",
             "シ",
             "モ"
+          ],
+          "readingWords": [
+            "レモンサワー",
+            "カシス",
+            "サワー"
           ],
           "words": [
             {
@@ -686,7 +714,7 @@
       "id": "konbini",
       "order": 4,
       "name": "편의점",
-      "giriIntro": "밤엔 편의점에 들러요. 간식이랑 계산대를 봐요",
+      "giriIntro": "편의점 간식과 계산대를 읽어요",
       "icon": "cart.fill",
       "ready": true,
       "steps": [
@@ -699,6 +727,10 @@
             "キ",
             "フ",
             "ク"
+          ],
+          "readingWords": [
+            "チキン",
+            "フランク"
           ],
           "words": [
             {
@@ -778,6 +810,11 @@
           "kana": [
             "ツ",
             "ヌ"
+          ],
+          "readingWords": [
+            "カップヌードル",
+            "スイーツ",
+            "カツ"
           ],
           "words": [
             {
@@ -924,7 +961,7 @@
       "id": "drugstore",
       "order": 5,
       "name": "드럭스토어",
-      "giriIntro": "다음 날은 드럭스토어예요. 화장품과 약을 봐요",
+      "giriIntro": "드럭스토어 화장품과 약을 읽어요",
       "icon": "cross.case.fill",
       "ready": true,
       "steps": [
@@ -936,6 +973,11 @@
             "ケ",
             "ネ",
             "ヘ"
+          ],
+          "readingWords": [
+            "スキンケア",
+            "ネイル",
+            "ヘアカラー"
           ],
           "words": [
             {
@@ -1080,6 +1122,11 @@
             "リ",
             "ヨ"
           ],
+          "readingWords": [
+            "シャンプー",
+            "クスリ",
+            "マツキヨ"
+          ],
           "words": [
             {
               "text": "クスリ",
@@ -1200,7 +1247,7 @@
       "id": "hotel",
       "order": 6,
       "name": "호텔",
-      "giriIntro": "호텔에 왔어요. 프런트에서 객실까지 가요",
+      "giriIntro": "호텔 프런트부터 객실까지 읽어요",
       "icon": "bed.double.fill",
       "ready": true,
       "steps": [
@@ -1210,6 +1257,11 @@
           "kana": [
             "ロ",
             "ム"
+          ],
+          "readingWords": [
+            "チェックイン",
+            "フロント",
+            "ルーム"
           ],
           "words": [
             {
@@ -1337,6 +1389,11 @@
             "ユ",
             "ニ"
           ],
+          "readingWords": [
+            "タオル",
+            "ユニットバス",
+            "オクラ"
+          ],
           "words": [
             {
               "text": "タオル",
@@ -1460,7 +1517,7 @@
       "id": "rentacar",
       "order": 7,
       "name": "렌터카·주유",
-      "giriIntro": "차를 빌려 달려요. 반납 전엔 주유소도 들러요",
+      "giriIntro": "렌터카와 주유소 안내를 읽어요",
       "icon": "car.fill",
       "ready": true,
       "steps": [
@@ -1472,6 +1529,11 @@
             "ヤ",
             "ホ",
             "ナ"
+          ],
+          "readingWords": [
+            "タイヤ",
+            "スマホ",
+            "カーナビ"
           ],
           "words": [
             {
@@ -1578,6 +1640,11 @@
             "セ",
             "ハ",
             "ソ"
+          ],
+          "readingWords": [
+            "セルフ",
+            "ハイオク",
+            "ガソリン"
           ],
           "words": [
             {
@@ -1698,7 +1765,7 @@
       "id": "airport",
       "order": 8,
       "name": "공항",
-      "giriIntro": "마지막은 공항이에요. 안내판이 다 읽힐 거예요",
+      "giriIntro": "공항 안내판을 다 읽어 봐요",
       "icon": "airplane",
       "ready": true,
       "steps": [
@@ -1708,6 +1775,11 @@
           "kana": [
             "テ",
             "ミ"
+          ],
+          "readingWords": [
+            "ホテル",
+            "ターミナル",
+            "ラテ"
           ],
           "words": [
             {
@@ -1839,6 +1911,11 @@
             "ウ",
             "エ",
             "ヲ"
+          ],
+          "readingWords": [
+            "カウンター",
+            "エアライン",
+            "ウーロンハイ"
           ],
           "words": [
             {

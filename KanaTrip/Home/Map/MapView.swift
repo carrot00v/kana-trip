@@ -10,9 +10,9 @@ struct MapView: View {
     let liveBubble: String
     /// 지도가 화면에 보이게 될 때마다 1씩 오른다(연출 비교, 4.1).
     let visibleTick: Int
-    /// 세션 덮개가 닫히기 전에 1씩 오른다: 보여 준 칸을 쉼 자리에 미리 맞춘다(4.2).
+    /// 코스 덮개가 닫히기 전에 1씩 오른다: 보여 준 칸을 쉼 자리에 미리 맞춘다(4.2).
     let prepareTick: Int
-    let onTapSession: (TripSession, MapNodeState) -> Void
+    let onTapCourse: (TripCourse, MapNodeState) -> Void
     let onTapScene: (TripScene) -> Void
     /// 지역 연습 칸을 눌렀다 (home-map.md 13.1).
     var onTapPractice: (KanaScript) -> Void = { _ in }
@@ -139,7 +139,7 @@ struct MapView: View {
     // MARK: 구간
 
     private func sectionView(_ section: MapSection, width: CGFloat, display: MapDisplay) -> some View {
-        let completed = store.state.completedSessionIDs
+        let completed = store.state.completedCourseIDs
         let route = model.route
         let bandState = section.nodes.first { $0.kind == .band }
             .map { route.state(ofBand: $0.id, display: display, completed: completed) }
@@ -153,8 +153,8 @@ struct MapView: View {
             showsStickers: bandState == .completed,
             onTapNode: { node in
                 model.skip()
-                guard let session = library.session(id: node.session ?? node.id) else { return }
-                onTapSession(session, route.state(ofSession: node.id, display: model.display(current: currentNodeID)))
+                guard let course = library.course(id: node.session ?? node.id) else { return }
+                onTapCourse(course, route.state(ofSession: node.id, display: model.display(current: currentNodeID)))
             },
             onTapBand: { node in
                 model.skip()
@@ -171,29 +171,29 @@ struct MapView: View {
     }
 
     private func nodeInfo(_ node: MapNode, display: MapDisplay) -> MapNodeInfo {
-        guard let session = library.session(id: node.session ?? node.id), let scene = library.scene(of: session) else {
+        guard let course = library.course(id: node.session ?? node.id), let scene = library.scene(of: course) else {
             return MapNodeInfo()
         }
         let state = model.route.state(ofSession: node.id, display: display)
-        var info = MapNodeInfo(state: state, kana: session.step?.kana ?? [])
-        if session.isQuiz, state != .completed, store.nextSession(in: scene)?.id == session.id {
-            // 복습 글자 수는 지금 차례인 종합 퀴즈 칸의 VoiceOver 레이블에만 붙인다. 지도에는 적지 않는다(1.2).
-            let saved = store.progress(for: session.id).quiz?.review
-            info.review = saved?.count ?? store.reviewKana(for: scene).count
+        // 2줄 글자: 읽기 칸은 그 단계의 새 글자, 쓰기 칸은 그 장면의 새 글자 전부 (2.1).
+        var info = MapNodeInfo(state: state, name: L.courseName(course), kana: course.step?.kana ?? scene.kana)
+        if state == .current {
+            // 복습 글자 수는 지금 칸의 VoiceOver 레이블에만 붙인다. 지도에는 적지 않는다(1.2).
+            info.review = store.reviewCount(for: course)
         }
         let status: String
         switch state {
-        case .locked: status = L.nodeStatusLocked(previous: MapCopy.previousSessionName(of: session))
-        case .current: status = store.isInProgress(session) ? L.nodeStatusResume : L.nodeStatusMyTurn
+        case .locked: status = L.nodeStatusLocked(previous: MapCopy.previousCourseName(of: course))
+        case .current: status = store.isInProgress(course) ? L.nodeStatusResume : L.nodeStatusMyTurn
         case .completed: status = L.doneRedoLabel
         }
         let region = regionPrefix(scene)
-        if let step = session.step {
-            info.accessibilityLabel = L.stepNodeLabel(order: scene.order, scene: scene.name, step: step.name, kana: step.kana,
-                                                      status: status, region: region)
+        if let step = course.step {
+            info.accessibilityLabel = L.stepNodeLabel(order: scene.order, scene: scene.name, step: L.readingCourseName(step.name),
+                                                      kana: step.kana, review: info.review, status: status, region: region)
         } else {
-            info.accessibilityLabel = AttributedString(L.quizNodeLabel(order: scene.order, scene: scene.name, review: info.review,
-                                                                       status: status, region: region))
+            info.accessibilityLabel = AttributedString(L.writeNodeLabel(order: scene.order, scene: scene.name, count: scene.kana.count,
+                                                                        review: info.review, status: status, region: region))
         }
         return info
     }
@@ -223,16 +223,16 @@ struct MapView: View {
         let region = regionPrefix(scene)
         let label: String
         switch state {
-        case .locked: label = L.buildingLabel(order: scene.order, name: scene.name, status: L.locked, region: region)
-        case .open: label = L.buildingLabel(order: scene.order, name: scene.name, status: "\(L.buildingInProgress), \(L.buildingSeeWords)", region: region)
-        case .completed: label = L.buildingLabel(order: scene.order, name: scene.name, status: "\(L.done), \(L.buildingSeeWords)", region: region)
+        case .locked: label = L.buildingLabel(order: scene.order, name: scene.name, status: "\(L.locked), \(L.sceneCardOpen)", region: region)
+        case .open: label = L.buildingLabel(order: scene.order, name: scene.name, status: "\(L.buildingInProgress), \(L.sceneCardOpen)", region: region)
+        case .completed: label = L.buildingLabel(order: scene.order, name: scene.name, status: "\(L.done), \(L.sceneCardOpen)", region: region)
         }
         return MapBandInfo(state: state, order: scene.order, name: scene.name, kana: scene.kana, icon: scene.icon,
                            accessibilityLabel: label)
     }
 
     /// 출발·끝 표지의 글자와 VoiceOver 레이블 (home-map.md 12.1, 12.2).
-    /// 첫 지역 출발 "히라가나 여행", 지역 사이 경계 "가타카나 여행", 마지막 지역 끝 "여행 끝".
+    /// 첫 지역 출발 "출발"(2026-12-02, 지역 이름은 바가 말한다), 지역 사이 경계 "가타카나 여행", 마지막 지역 끝 "여행 끝".
     /// 지역이 하나뿐이면(가타카나 데이터가 없는 빌드) 끝 표지는 예전처럼 "가타카나 여행 · 준비 중".
     private func markerText(_ node: MapNode) -> (text: String, label: String) {
         let regions = model.route.regions
@@ -241,7 +241,7 @@ struct MapView: View {
         else { return ("", "") }
         if node.kind == .start {
             let script = title(regions[index])
-            return (L.regionStart(script), L.regionStartLabel(script))
+            return (L.mapStart, L.regionStartLabel(script))
         }
         if index + 1 < regions.count {
             let script = title(regions[index + 1])

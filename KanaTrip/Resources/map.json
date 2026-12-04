@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "units": {"x": "fraction of map width (0-1)", "y": "pt (=dp) from section bottom, upward"},
-  "metrics": {"columns": {"a": 0.4, "b": 0.52, "quiz": 0.46}, "stepGap": 132, "nodeWidth": 152, "nodeWidthRatio": 0.38, "nodeHeight": 52, "nodeRing": 1.5, "band": 96, "bandArt": 72, "bandInset": 16, "dot": 4, "dotSpacing": 12, "dotGap": 6, "giri": 72, "giriGap": 8, "giriFootBelowNode": 30, "hopLift": 24, "bubbleHeight": 40, "bubbleAboveGiri": 10, "sticker": 48, "stickerGap": 8, "restAnchor": 0.7, "dock": 72, "dockCustomize": 56, "dockGap": 8, "jumpButton": 44, "edgeMargin": 40, "topMarginBase": 442},
+  "metrics": {"columns": {"a": 0.4, "b": 0.52, "quiz": 0.46}, "stepGap": 132, "nodeWidth": 160, "nodeWidthRatio": 0.41, "practiceWidth": 152, "practiceWidthRatio": 0.38, "nodeHeight": 52, "nodeRing": 1.5, "band": 96, "bandArt": 72, "bandInset": 16, "dot": 4, "dotSpacing": 12, "dotGap": 6, "giri": 72, "giriGap": 8, "giriFootBelowNode": 30, "hopLift": 24, "bubbleHeight": 40, "bubbleAboveGiri": 10, "sticker": 48, "stickerGap": 8, "restAnchor": 0.7, "dock": 72, "dockCustomize": 56, "dockGap": 8, "jumpButton": 44, "edgeMargin": 40, "topMarginBase": 442},
   "motion": {"markFade": 0.2, "bubbleOut": 0.15, "hop": 0.35, "hopScene": 0.3, "bandOpen": 0.3, "stickerIn": 0.2, "faceSwap": 0.12, "bubbleIn": 0.25, "labelFade": 0.2, "reduceMotionFade": 0.15, "maxChainSessions": 3, "jumpScroll": 0.35},
   "regions": [
     {
@@ -20,14 +20,14 @@
           "nodes": [
             {"id": "sushi-a", "kind": "step", "session": "sushi-a", "x": 0.4, "y": 48},
             {"id": "sushi-b", "kind": "step", "session": "sushi-b", "x": 0.52, "y": 180},
-            {"id": "sushi-quiz", "kind": "quiz", "session": "sushi-quiz", "x": 0.46, "y": 312},
+            {"id": "sushi-write", "kind": "write", "session": "sushi-write", "x": 0.46, "y": 312},
             {"id": "sushi", "kind": "band", "scene": "sushi", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "hiragana-start", "to": "sushi-a", "d": [[0.5, -31], [0.4, 16]]},
             {"from": "sushi-a", "to": "sushi-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "sushi-b", "to": "sushi-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "sushi-quiz", "to": "sushi", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "sushi-b", "to": "sushi-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "sushi-write", "to": "sushi", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": []
         },
@@ -36,14 +36,14 @@
           "nodes": [
             {"id": "tonkatsu-a", "kind": "step", "session": "tonkatsu-a", "x": 0.4, "y": 48},
             {"id": "tonkatsu-b", "kind": "step", "session": "tonkatsu-b", "x": 0.52, "y": 180},
-            {"id": "tonkatsu-quiz", "kind": "quiz", "session": "tonkatsu-quiz", "x": 0.46, "y": 312},
+            {"id": "tonkatsu-write", "kind": "write", "session": "tonkatsu-write", "x": 0.46, "y": 312},
             {"id": "tonkatsu", "kind": "band", "scene": "tonkatsu", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "sushi", "to": "tonkatsu-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "tonkatsu-a", "to": "tonkatsu-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "tonkatsu-b", "to": "tonkatsu-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "tonkatsu-quiz", "to": "tonkatsu", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "tonkatsu-b", "to": "tonkatsu-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "tonkatsu-write", "to": "tonkatsu", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "tonkatsu", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -55,14 +55,14 @@
           "nodes": [
             {"id": "soba-a", "kind": "step", "session": "soba-a", "x": 0.4, "y": 48},
             {"id": "soba-b", "kind": "step", "session": "soba-b", "x": 0.52, "y": 180},
-            {"id": "soba-quiz", "kind": "quiz", "session": "soba-quiz", "x": 0.46, "y": 312},
+            {"id": "soba-write", "kind": "write", "session": "soba-write", "x": 0.46, "y": 312},
             {"id": "soba", "kind": "band", "scene": "soba", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "tonkatsu", "to": "soba-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "soba-a", "to": "soba-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "soba-b", "to": "soba-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "soba-quiz", "to": "soba", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "soba-b", "to": "soba-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "soba-write", "to": "soba", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "udon", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -74,14 +74,14 @@
           "nodes": [
             {"id": "station-a", "kind": "step", "session": "station-a", "x": 0.4, "y": 48},
             {"id": "station-b", "kind": "step", "session": "station-b", "x": 0.52, "y": 180},
-            {"id": "station-quiz", "kind": "quiz", "session": "station-quiz", "x": 0.46, "y": 312},
+            {"id": "station-write", "kind": "write", "session": "station-write", "x": 0.46, "y": 312},
             {"id": "station", "kind": "band", "scene": "station", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "soba", "to": "station-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "station-a", "to": "station-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "station-b", "to": "station-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "station-quiz", "to": "station", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "station-b", "to": "station-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "station-write", "to": "station", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "eki", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -93,17 +93,17 @@
           "nodes": [
             {"id": "shrine-a", "kind": "step", "session": "shrine-a", "x": 0.4, "y": 48},
             {"id": "shrine-b", "kind": "step", "session": "shrine-b", "x": 0.52, "y": 180},
-            {"id": "shrine-quiz", "kind": "quiz", "session": "shrine-quiz", "x": 0.46, "y": 312},
+            {"id": "shrine-write", "kind": "write", "session": "shrine-write", "x": 0.46, "y": 312},
             {"id": "shrine", "kind": "band", "scene": "shrine", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "station", "to": "shrine-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "shrine-a", "to": "shrine-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "shrine-b", "to": "shrine-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "shrine-quiz", "to": "shrine", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "shrine-b", "to": "shrine-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "shrine-write", "to": "shrine", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
-            {"slot": "a", "art": "omamori", "x": 1, "dx": -96, "y": 466, "rotate": -6},
+            {"slot": "a", "art": "omairi", "x": 1, "dx": -96, "y": 466, "rotate": -6},
             {"slot": "b", "art": "takoyaki", "x": 1, "dx": -40, "y": 466, "rotate": 6}
           ]
         },
@@ -112,14 +112,14 @@
           "nodes": [
             {"id": "izakaya-a", "kind": "step", "session": "izakaya-a", "x": 0.4, "y": 48},
             {"id": "izakaya-b", "kind": "step", "session": "izakaya-b", "x": 0.52, "y": 180},
-            {"id": "izakaya-quiz", "kind": "quiz", "session": "izakaya-quiz", "x": 0.46, "y": 312},
+            {"id": "izakaya-write", "kind": "write", "session": "izakaya-write", "x": 0.46, "y": 312},
             {"id": "izakaya", "kind": "band", "scene": "izakaya", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "shrine", "to": "izakaya-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "izakaya-a", "to": "izakaya-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "izakaya-b", "to": "izakaya-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "izakaya-quiz", "to": "izakaya", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "izakaya-b", "to": "izakaya-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "izakaya-write", "to": "izakaya", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "yakitori", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -131,14 +131,14 @@
           "nodes": [
             {"id": "onsen-a", "kind": "step", "session": "onsen-a", "x": 0.4, "y": 48},
             {"id": "onsen-b", "kind": "step", "session": "onsen-b", "x": 0.52, "y": 180},
-            {"id": "onsen-quiz", "kind": "quiz", "session": "onsen-quiz", "x": 0.46, "y": 312},
+            {"id": "onsen-write", "kind": "write", "session": "onsen-write", "x": 0.46, "y": 312},
             {"id": "onsen", "kind": "band", "scene": "onsen", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "izakaya", "to": "onsen-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "onsen-a", "to": "onsen-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "onsen-b", "to": "onsen-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "onsen-quiz", "to": "onsen", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "onsen-b", "to": "onsen-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "onsen-write", "to": "onsen", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "yu", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -150,14 +150,14 @@
           "nodes": [
             {"id": "ryokan-a", "kind": "step", "session": "ryokan-a", "x": 0.4, "y": 48},
             {"id": "ryokan-b", "kind": "step", "session": "ryokan-b", "x": 0.52, "y": 180},
-            {"id": "ryokan-quiz", "kind": "quiz", "session": "ryokan-quiz", "x": 0.46, "y": 312},
+            {"id": "ryokan-write", "kind": "write", "session": "ryokan-write", "x": 0.46, "y": 312},
             {"id": "ryokan", "kind": "band", "scene": "ryokan", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "onsen", "to": "ryokan-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "ryokan-a", "to": "ryokan-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "ryokan-b", "to": "ryokan-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "ryokan-quiz", "to": "ryokan", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "ryokan-b", "to": "ryokan-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "ryokan-write", "to": "ryokan", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "youkoso", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -185,14 +185,14 @@
           "nodes": [
             {"id": "cafe-a", "kind": "step", "session": "cafe-a", "x": 0.4, "y": 48},
             {"id": "cafe-b", "kind": "step", "session": "cafe-b", "x": 0.52, "y": 180},
-            {"id": "cafe-quiz", "kind": "quiz", "session": "cafe-quiz", "x": 0.46, "y": 312},
+            {"id": "cafe-write", "kind": "write", "session": "cafe-write", "x": 0.46, "y": 312},
             {"id": "cafe", "kind": "band", "scene": "cafe", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "hiragana-end", "to": "cafe-a", "d": [[0.5, -151], [0.4, 16]]},
             {"from": "cafe-a", "to": "cafe-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "cafe-b", "to": "cafe-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "cafe-quiz", "to": "cafe", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "cafe-b", "to": "cafe-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "cafe-write", "to": "cafe", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "kokoa", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -204,14 +204,14 @@
           "nodes": [
             {"id": "restaurant-a", "kind": "step", "session": "restaurant-a", "x": 0.4, "y": 48},
             {"id": "restaurant-b", "kind": "step", "session": "restaurant-b", "x": 0.52, "y": 180},
-            {"id": "restaurant-quiz", "kind": "quiz", "session": "restaurant-quiz", "x": 0.46, "y": 312},
+            {"id": "restaurant-write", "kind": "write", "session": "restaurant-write", "x": 0.46, "y": 312},
             {"id": "restaurant", "kind": "band", "scene": "restaurant", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "cafe", "to": "restaurant-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "restaurant-a", "to": "restaurant-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "restaurant-b", "to": "restaurant-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "restaurant-quiz", "to": "restaurant", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "restaurant-b", "to": "restaurant-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "restaurant-write", "to": "restaurant", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "raisu", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -223,14 +223,14 @@
           "nodes": [
             {"id": "drinks-a", "kind": "step", "session": "drinks-a", "x": 0.4, "y": 48},
             {"id": "drinks-b", "kind": "step", "session": "drinks-b", "x": 0.52, "y": 180},
-            {"id": "drinks-quiz", "kind": "quiz", "session": "drinks-quiz", "x": 0.46, "y": 312},
+            {"id": "drinks-write", "kind": "write", "session": "drinks-write", "x": 0.46, "y": 312},
             {"id": "drinks", "kind": "band", "scene": "drinks", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "restaurant", "to": "drinks-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "drinks-a", "to": "drinks-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "drinks-b", "to": "drinks-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "drinks-quiz", "to": "drinks", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "drinks-b", "to": "drinks-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "drinks-write", "to": "drinks", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "wain", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -242,14 +242,14 @@
           "nodes": [
             {"id": "konbini-a", "kind": "step", "session": "konbini-a", "x": 0.4, "y": 48},
             {"id": "konbini-b", "kind": "step", "session": "konbini-b", "x": 0.52, "y": 180},
-            {"id": "konbini-quiz", "kind": "quiz", "session": "konbini-quiz", "x": 0.46, "y": 312},
+            {"id": "konbini-write", "kind": "write", "session": "konbini-write", "x": 0.46, "y": 312},
             {"id": "konbini", "kind": "band", "scene": "konbini", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "drinks", "to": "konbini-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "konbini-a", "to": "konbini-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "konbini-b", "to": "konbini-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "konbini-quiz", "to": "konbini", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "konbini-b", "to": "konbini-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "konbini-write", "to": "konbini", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "chikin", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -261,14 +261,14 @@
           "nodes": [
             {"id": "drugstore-a", "kind": "step", "session": "drugstore-a", "x": 0.4, "y": 48},
             {"id": "drugstore-b", "kind": "step", "session": "drugstore-b", "x": 0.52, "y": 180},
-            {"id": "drugstore-quiz", "kind": "quiz", "session": "drugstore-quiz", "x": 0.46, "y": 312},
+            {"id": "drugstore-write", "kind": "write", "session": "drugstore-write", "x": 0.46, "y": 312},
             {"id": "drugstore", "kind": "band", "scene": "drugstore", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "konbini", "to": "drugstore-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "drugstore-a", "to": "drugstore-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "drugstore-b", "to": "drugstore-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "drugstore-quiz", "to": "drugstore", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "drugstore-b", "to": "drugstore-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "drugstore-write", "to": "drugstore", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "masuku", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -280,14 +280,14 @@
           "nodes": [
             {"id": "hotel-a", "kind": "step", "session": "hotel-a", "x": 0.4, "y": 48},
             {"id": "hotel-b", "kind": "step", "session": "hotel-b", "x": 0.52, "y": 180},
-            {"id": "hotel-quiz", "kind": "quiz", "session": "hotel-quiz", "x": 0.46, "y": 312},
+            {"id": "hotel-write", "kind": "write", "session": "hotel-write", "x": 0.46, "y": 312},
             {"id": "hotel", "kind": "band", "scene": "hotel", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "drugstore", "to": "hotel-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "hotel-a", "to": "hotel-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "hotel-b", "to": "hotel-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "hotel-quiz", "to": "hotel", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "hotel-b", "to": "hotel-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "hotel-write", "to": "hotel", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "taoru", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -299,14 +299,14 @@
           "nodes": [
             {"id": "rentacar-a", "kind": "step", "session": "rentacar-a", "x": 0.4, "y": 48},
             {"id": "rentacar-b", "kind": "step", "session": "rentacar-b", "x": 0.52, "y": 180},
-            {"id": "rentacar-quiz", "kind": "quiz", "session": "rentacar-quiz", "x": 0.46, "y": 312},
+            {"id": "rentacar-write", "kind": "write", "session": "rentacar-write", "x": 0.46, "y": 312},
             {"id": "rentacar", "kind": "band", "scene": "rentacar", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "hotel", "to": "rentacar-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "rentacar-a", "to": "rentacar-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "rentacar-b", "to": "rentacar-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "rentacar-quiz", "to": "rentacar", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "rentacar-b", "to": "rentacar-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "rentacar-write", "to": "rentacar", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "taiya", "x": 1, "dx": -96, "y": 466, "rotate": -6},
@@ -318,14 +318,14 @@
           "nodes": [
             {"id": "airport-a", "kind": "step", "session": "airport-a", "x": 0.4, "y": 48},
             {"id": "airport-b", "kind": "step", "session": "airport-b", "x": 0.52, "y": 180},
-            {"id": "airport-quiz", "kind": "quiz", "session": "airport-quiz", "x": 0.46, "y": 312},
+            {"id": "airport-write", "kind": "write", "session": "airport-write", "x": 0.46, "y": 312},
             {"id": "airport", "kind": "band", "scene": "airport", "x": 0.5, "y": 466, "front": [0.5, 466]}
           ],
           "paths": [
             {"from": "rentacar", "to": "airport-a", "d": [[0.4, 6], [0.4, 16]]},
             {"from": "airport-a", "to": "airport-b", "d": [[0.4, 80], [0.52, 148]]},
-            {"from": "airport-b", "to": "airport-quiz", "d": [[0.52, 212], [0.46, 280]]},
-            {"from": "airport-quiz", "to": "airport", "d": [[0.46, 344], [0.46, 412]]}
+            {"from": "airport-b", "to": "airport-write", "d": [[0.52, 212], [0.46, 280]]},
+            {"from": "airport-write", "to": "airport", "d": [[0.46, 344], [0.46, 412]]}
           ],
           "stickers": [
             {"slot": "a", "art": "basu", "x": 1, "dx": -96, "y": 466, "rotate": -6},

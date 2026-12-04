@@ -4,10 +4,9 @@ import SwiftUI
 /// QL 듣기 문제 (rule-cards.md 3번, quiz-rules.md 13번). 소리를 듣고 글자(QL1) 또는 단어(QL2)를 고른다.
 /// 보기는 가나이고, 답한 뒤 보기 아래에 읽기 로마자를 보인다. 진행과 기록은 QA·QD와 같다.
 struct ListenQuestionView: View {
-    let header: QuizPartHeader
     let giriQuestion: String
     let item: QuizItem
-    let progress: PartProgress
+    let status: ChapterStatus
     let nextTitle: String
     /// 재생할 글자나 단어.
     let sound: String
@@ -57,16 +56,16 @@ struct ListenQuestionView: View {
     }
 
     var body: some View {
-        SessionScaffold(progress: progress, onClose: onClose) {
+        SessionScaffold(status: status, onClose: onClose) {
             VStack(spacing: 0) {
-                QuizPartHeaderView(header: header)
-                    .overlay(alignment: .bottomTrailing) { cannotListenButton }
                 let lines = typeSize >= .xxLarge ? 4 : 3
                 GiriSpeechRow(pose: giriPose, text: giriText, size: 96, maxLines: lines, reservedLines: lines,
                               breathes: false, focusOnAppear: !voiceOver)
                     .padding(.top, 8)
                 Spacer(minLength: 8)
                 playCircle
+                // "지금 들을 수 없어요"는 재생 원 바로 아래 (scene-flow.md 8.2).
+                cannotListenButton
                 Spacer(minLength: 8)
                 verdict
                     .padding(.bottom, 12)
@@ -113,8 +112,6 @@ struct ListenQuestionView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.trailing, 12)
-        .offset(y: 13)
         .accessibilityLabel(L.cannotListenLabel)
     }
 

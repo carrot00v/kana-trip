@@ -71,7 +71,7 @@ struct GiriDataTests {
 
     @Test func lookupFindsDataLines() {
         #expect(library.word(text: "すし")?.giri == "초밥이에요. すしざんまい처럼 가게 이름에 써요")
-        #expect(library.scene(id: "sushi")?.giriIntro == "첫 가게는 스시집이에요. 간판부터 같이 읽어요")
+        #expect(library.scene(id: "sushi")?.giriIntro == "스시집 간판과 메뉴를 읽어요")
         // 쌍은 두 순서 모두 같은 말.
         #expect(library.pairLine("い", "こ") == "い는 세로, こ는 가로로 놓여요")
         #expect(library.pairLine("こ", "い") == library.pairLine("い", "こ"))
@@ -100,33 +100,27 @@ struct GiriDataTests {
         for scene in library.scenes {
             let name = scene.speechName
             let a = scene.steps[0].speechName, b = scene.steps[1].speechName
-            check(L.giriHomeFirst(name), 26)
-            check(L.giriHomeNewScene(scene: name, step: a), 26)
-            check(L.giriHomeStepB(scene: name, step: b), 26)
-            check(L.giriHomeQuiz(name), 26)
-            for session in [a, b, L.quizSessionName] {
-                check(L.giriHomeResume(scene: name, session: session), 26)
-                check(L.giriSceneResume(session), 26)
-            }
-            check(L.giriSceneStepA(scene: name, step: a), 26)
-            check(L.giriSceneStepB(b), 26)
-            check(L.giriSceneDone(name), 26)
+            // 지도 한 줄 대사 (home-map.md 2.5, 20자).
+            check(L.giriHomeLineFirst(name), 20)
+            check(L.giriHomeLineNewScene(name), 20)
+            check(L.giriHomeLineStepB(b), 20)
+            if let intro = scene.giriIntro { check(intro, 20) }
             check(L.giriReread(a), 28)
-            check(L.giriQuizIntro(name), 36)
             check(L.giriDoneStepA(step: a, next: b), 30)
             check(L.giriDoneScene(name), 30)
         }
-        for text in [L.giriSceneQuiz, L.giriComingSoon, L.giriAllDone] { check(text, 26) }
+        for text in [L.giriHomeLineWriting, L.giriHomeLineResume, L.giriComingSoon, L.giriAllDone] { check(text, 20) }
         for text in [L.giriReadAloud, L.giriKanjiWord, L.giriFirstRuby] { check(text, 28) }
         for text in [L.giriAskKana, L.giriAskWord, L.giriAskWrite, L.giriPartWord, L.giriPartWrite,
                      L.giriRetryRead, L.giriRetryWrite, L.giriGuideNoTip, L.giriAskRomaji,
                      L.giriAskListenKana, L.giriAskListenWord, L.giriListenStart, L.giriRetryListen,
-                     L.giriListenLongDropped] { check(text, 28) }
+                     L.giriListenLongDropped, L.giriAskKanaQuizStart, L.giriAskReviewStart, L.giriDroppedLong] { check(text, 28) }
         for small in ["っ", "ッ"] {
             check(L.giriListenSokuonDropped(small), 28)
             check(L.giriListenSokuonBig(small), 28)
+            check(L.giriDroppedSokuon(small), 28)
         }
-        for text in [L.giriDoneStepB, L.giriDoneStepReplay, L.giriDoneQuizReplay, L.giriDoneSceneWrong, L.giriDoneAll] {
+        for text in [L.giriDoneStepB, L.giriDoneStepReplay, L.giriDoneWritingReplay, L.giriDoneSceneWrong, L.giriDoneAll] {
             check(text, 30)
         }
         // 오답 틀 문구: 문자마다 46자의 모든 짝으로 채워 본다.
@@ -167,31 +161,12 @@ struct GiriDataTests {
 
 @Suite("기리 대사 고르기")
 struct GiriSpeechTests {
-    /// 장면 이름과 단계 이름이 겹치면 장면 이름을 빼서 "신사·축제 축제 노점"처럼 되풀이하지 않는다.
-    @Test func homeLinesDoNotRepeatSceneInStep() {
-        #expect(L.giriHomeResume(scene: "신사·축제", session: "축제 노점") == "축제 노점 하던 데부터 이어서 해요")
-        #expect(L.giriHomeStepB(scene: "신사·축제", step: "축제 노점") == "축제 노점을 읽으러 가요")
-        #expect(L.giriHomeResume(scene: "신사·축제", session: "신사") == "신사 하던 데부터 이어서 해요")
-        #expect(L.giriHomeResume(scene: "스시집", session: "간판") == "스시집 간판 하던 데부터 이어서 해요")
-        #expect(L.giriHomeResume(scene: "신사·축제", session: L.quizSessionName) == "신사·축제 종합 퀴즈 하던 데부터 이어서 해요")
-        for scene in ContentLibrary.shared.scenes(.hiragana) {
-            for step in scene.steps {
-                let words = scene.name.split(separator: "·").map(String.init)
-                let line = L.giriHomeResume(scene: scene.name, session: step.name)
-                for word in words where step.name.contains(word) {
-                    #expect(line.components(separatedBy: word).count - 1 == 1, "\(line)")
-                }
-            }
-        }
-    }
-
     @Test func particlesFollowFinalConsonant() {
-        #expect(L.giriSceneStepB("메뉴") == "이제 메뉴를 읽어 볼까요?")
-        #expect(L.giriSceneStepB("간판") == "이제 간판을 읽어 볼까요?")
-        #expect(L.giriHomeFirst("스시집") == "첫 여행지는 스시집이에요. 같이 가 봐요")
-        #expect(L.giriSceneDone("역") == "역은 이제 읽을 수 있어요")
-        #expect(L.giriSceneDone("소바·우동집") == "소바·우동집은 이제 읽을 수 있어요")
+        #expect(L.giriHomeLineFirst("스시집") == "첫 여행지는 스시집이에요")
         #expect(L.giriDoneStepA(step: "간판", next: "메뉴") == "간판 다 읽었어요. 다음은 메뉴예요")
+        #expect(L.rulesTask(rule: "점 두 개") == "점 두 개를 읽는 법을 봐요")
+        #expect(L.courseLocked(previous: "간판 읽기") == "간판 읽기를 끝내면 열려요")
+        #expect(L.sceneCardOrder(a: "간판", b: "메뉴") == "간판과 메뉴를 읽으며 글자를 익힌 뒤, 마지막에 손으로 써요")
     }
 
     /// 읽기 전 안내: 다시 읽기 단어 → 발음 표기 첫 단어 → 한자 → 보통 (giri-lines.md 4.2).
@@ -212,13 +187,15 @@ struct GiriSpeechTests {
         #expect(GiriSpeech.guideTip(nil) == L.giriGuideNoTip)
     }
 
-    /// 질문: 다시 내는 문항 → 부의 첫 문항 → 질문.
+    /// 질문: 다시 내는 문항 → 챕터의 첫 문항 → 질문 (giri-companion.md 3.11).
     @Test func questionSelection() {
-        #expect(GiriSpeech.question(kind: .readingChoice, isPartStart: false, isRetry: false) == L.giriAskKana)
-        #expect(GiriSpeech.question(kind: .wordReading, isPartStart: true, isRetry: false) == L.giriPartWord)
-        #expect(GiriSpeech.question(kind: .recallWrite, isPartStart: true, isRetry: false) == L.giriPartWrite)
-        #expect(GiriSpeech.question(kind: .wordReading, isPartStart: true, isRetry: true) == L.giriRetryRead)
-        #expect(GiriSpeech.question(kind: .recallWrite, isPartStart: false, isRetry: true) == L.giriRetryWrite)
+        #expect(GiriSpeech.question(kind: .readingChoice, chapterStart: nil, isRetry: false) == L.giriAskKana)
+        #expect(GiriSpeech.question(kind: .readingChoice, chapterStart: .kanaQuiz, isRetry: false) == L.giriAskKanaQuizStart)
+        #expect(GiriSpeech.question(kind: .readingChoice, chapterStart: .review, isRetry: false) == L.giriAskReviewStart)
+        #expect(GiriSpeech.question(kind: .wordReading, chapterStart: .words, isRetry: false) == L.giriPartWord)
+        #expect(GiriSpeech.question(kind: .recallWrite, chapterStart: .recall, isRetry: false) == L.giriPartWrite)
+        #expect(GiriSpeech.question(kind: .wordReading, chapterStart: .words, isRetry: true) == L.giriRetryRead)
+        #expect(GiriSpeech.question(kind: .recallWrite, chapterStart: nil, isRetry: true) == L.giriRetryWrite)
     }
 
     /// QA 오답: 헷갈리는 쌍이면 쌍의 말, 아니면 틀 문구 (giri-lines.md 6.1).
@@ -254,55 +231,56 @@ struct GiriSpeechTests {
         #expect(GiriSpeech.wrongAnswer(item: nItem, picked: nPick, word: tonkatsu, lookup: library) == "이 단어의 ん은 n이에요")
     }
 
-    /// 앱이 만든 문항의 오답에는 바꿔 넣은 글자가 저장된다.
+    /// 앱이 만든 문항의 오답에는 바꿔 넣은 글자가 저장된다(칸 빼기 오답만 비어 있다).
     @Test func builderStoresReplacement() {
-        let quiz = library.makeQuiz(for: library.scene(id: "sushi")!, review: [])
-        for part in quiz.parts where part.kind != .recallWrite {
-            for item in part.items {
-                for wrong in item.wrongs {
-                    #expect(wrong.replacement != nil)
-                    // 듣기 문항(바)의 보기는 가나라 로마자 비교에서 뺀다.
-                    if item.kind == .readingChoice, let s = wrong.replacement {
-                        #expect(library.kana(s)?.romaji == wrong.romaji)
+        var rng = SeededGenerator(seed: 3)
+        for id in ["sushi-a", "sushi-b", "station-a"] {
+            let course = library.course(id: id)!
+            let progress = CourseBuilder(library: library).build(course, context: CourseContext(), using: &rng)
+            for chapter in progress.chapters ?? [] {
+                for item in chapter.quiz?.items ?? [] where item.kind != .recallWrite {
+                    for wrong in item.wrongs where !(wrong.replacement == nil && BoxRules.notBoxed.contains(wrong.original ?? "")) {
+                        #expect(wrong.replacement != nil, "\(id) \(item)")
+                        if item.kind == .readingChoice, let s = wrong.replacement {
+                            #expect(library.romaji(of: s) == wrong.romaji)
+                        }
                     }
                 }
             }
         }
     }
 
-    /// 홈과 장면 진입의 상태: 처음 → 단계 b → 하던 중 → 종합 퀴즈 → 다음 장면.
-    @Test func homeAndSceneTurns() {
+    /// 홈의 한 줄 대사 상태: 처음(장면 소개) → 읽기 b → 하던 중 → 쓰기 → 다음 장면(장면 소개).
+    @Test func homeTurns() {
         let store = ProgressStore(storage: GiriMemoryStorage())
         let sushi = library.scene(id: "sushi")!
-        let sessions = library.sessions(in: sushi)
-        #expect(store.giriHomeTurn() == .first(scene: "스시집"))
-        #expect(GiriSpeech.scene(store.giriSceneTurn(sushi)) == sushi.giriIntro)
+        let courses = library.courses(in: sushi)
+        #expect(store.giriHomeTurn() == .sceneIntro(sushi.giriIntro!))
+        #expect(GiriSpeech.homeLine(store.giriHomeTurn()) == "스시집 간판과 메뉴를 읽어요")
 
-        _ = SessionRun(session: sessions[0], store: store).complete()
+        DebugCourse.complete(courses[0], store: store)
         #expect(store.giriHomeTurn() == .stepB(scene: "스시집", step: sushi.steps[1].name))
-        #expect(store.giriSceneTurn(sushi) == .stepB(step: sushi.steps[1].name))
 
-        SessionRun(session: sessions[1], store: store).markLearnDone("い")
-        #expect(store.giriHomeTurn() == .resume(scene: "스시집", session: sushi.steps[1].name))
+        let run = CourseRun(course: courses[1], store: store)
+        run.prepare()
+        let index = run.currentChapterIndex!
+        if run.chapters[index].isScored { run.answer(chapter: index, correct: true, wrongKana: nil) } else { run.finishItem(chapter: index) }
+        #expect(store.giriHomeTurn() == .resume(scene: "스시집", course: L.readingCourseName(sushi.steps[1].name)))
 
-        _ = SessionRun(session: sessions[1], store: store).complete()
-        #expect(store.giriHomeTurn() == .quiz(scene: "스시집"))
-        #expect(store.giriSceneTurn(sushi) == .quiz)
+        DebugCourse.complete(courses[1], store: store)
+        #expect(store.giriHomeTurn() == .writing(scene: "스시집"))
+        #expect(GiriSpeech.homeLine(store.giriHomeTurn()) == "이제 손으로 써 봐요")
 
-        let quiz = SessionRun(session: sessions[2], store: store)
-        quiz.prepareQuiz()
-        while quiz.progress.quiz?.currentItem != nil { quiz.answerCurrent(correct: true, wrongKana: nil) }
-        _ = quiz.complete()
+        DebugCourse.complete(courses[2], store: store)
         let tonkatsu = library.scene(id: "tonkatsu")!
-        #expect(store.giriHomeTurn() == .newScene(scene: tonkatsu.name, step: tonkatsu.steps[0].name))
-        #expect(store.giriSceneTurn(sushi) == .done(scene: "스시집"))
+        #expect(store.giriHomeTurn() == .sceneIntro(tonkatsu.giriIntro!))
     }
 
     @Test func completionLines() {
         #expect(GiriSpeech.completion(.scene(scene: "스시집", hadWrong: false, isLastScene: false)) == "스시집에서 본 글자, 이제 다 읽혀요")
         #expect(GiriSpeech.completion(.scene(scene: "스시집", hadWrong: true, isLastScene: false)) == L.giriDoneSceneWrong)
         #expect(GiriSpeech.completion(.scene(scene: "료칸", hadWrong: true, isLastScene: true)) == L.giriDoneAll)
-        #expect(GiriSpeech.quizIntro(scene: "스시집", isReplay: false) == "스시집 마지막 차례예요. 헷갈린 건 한 번 더 나와요")
-        #expect(GiriSpeech.quizIntro(scene: "스시집", isReplay: true) == L.giriQuizIntroReplay)
+        #expect(GiriSpeech.completion(.stepB) == "두 번 읽었으니 이제 써 볼 차례예요")
+        #expect(GiriSpeech.completion(.writingReplay) == "다시 써 보니 손에 익었어요")
     }
 }

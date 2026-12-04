@@ -3,8 +3,11 @@
   "metrics": {
     "columns": { "a": 0.4, "b": 0.52, "quiz": 0.46 },
     "stepGap": 132,
-    "nodeWidth": 152,
-    "nodeWidthRatio": 0.38,
+    "nodeWidth": 160,
+    "nodeWidthRatio": 0.41,
+    "_nodeWidth": "코스 칸 폭 min(160, 0.41W) (home-map.md 2.1, 2026-12-02). 연습 칸은 넓히지 않아 practiceWidth min(152, 0.38W).",
+    "practiceWidth": 152,
+    "practiceWidthRatio": 0.38,
     "nodeHeight": 52,
     "nodeRing": 1.5,
     "band": 96,

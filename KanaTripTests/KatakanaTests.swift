@@ -13,11 +13,11 @@ private final class KatakanaStorage: ProgressStorage {
     func save(_ state: ProgressState) { self.state = state }
 }
 
-/// 앞에서부터 n개 세션을 끝낸 진도(세션 실행으로 끝내서 카드도 본 것으로 남는다).
+/// 앞에서부터 n개 코스를 다 맞혀 끝낸 진도(카드도 본 것으로 남는다).
 private func store(completing n: Int) -> ProgressStore {
     let store = ProgressStore(storage: KatakanaStorage(), library: library)
-    for session in library.sessions.prefix(n) {
-        _ = SessionRun(session: session, store: store, library: library).complete()
+    for course in library.courses.prefix(n) {
+        DebugCourse.complete(course, store: store, library: library)
     }
     return store
 }
@@ -125,9 +125,9 @@ struct KatakanaRuleTests {
     @Test func cardPlacement() {
         let cards = library.ruleCards(.katakana)
         #expect(cards.map(\.stepID) == ["cafe-b", "drinks-a", "konbini-b", "konbini-b", "drugstore-b", "hotel-a"])
-        #expect(cards.map(\.rule) == [.chouon, .dakuten, .sokuon, .handakuten, .yoon, .smallVowel])
-        // 한 단계에 카드 둘이면 ッ → ゜ (quiz-rules.md 12.2).
-        #expect(library.ruleCards(in: library.step(id: "konbini-b")!).map(\.mark) == ["ッ", "゜"])
+        #expect(cards.map(\.rule) == [.chouon, .dakuten, .handakuten, .sokuon, .yoon, .smallVowel])
+        // 한 단계에 카드 둘이면 ゜ → ッ (rule-cards.md 1.1).
+        #expect(library.ruleCards(in: library.step(id: "konbini-b")!).map(\.mark) == ["゜", "ッ"])
         // 히라가나 카드는 4장(요음 카드 8b 포함).
         #expect(library.ruleCards(.hiragana).count == 4)
         for card in cards {
@@ -135,7 +135,6 @@ struct KatakanaRuleTests {
             for word in card.examples.compactMap(\.word) {
                 #expect(step.words.contains { $0.text == word }, "\(card.id): \(word)")
             }
-            #expect(Set(card.check.choices).count == 4 && card.check.choices.contains(card.check.answer))
             // 결과 칸(トー는 마지막 ー)은 이 문자의 파생 글자 표에서 카드 규칙이다.
             let table = library.derivedKana(.katakana)
             #expect((table[card.pair.to] ?? card.pair.to.last.flatMap { table[String($0)] })?.rule == card.rule, "\(card.id)")
@@ -186,18 +185,19 @@ struct KatakanaRuleTests {
         #expect(library.readableKana(through: step("rentacar-b")).isSuperset(of: ["バ", "パ"]))
     }
 
-    /// 배우기 세션 항목: 새 글자 → 이 단계 카드 (quiz-rules.md 12.2).
-    @Test func learnItemsIncludeKatakanaCards() throws {
+    /// 읽기 코스 챕터: 카페 b는 새 글자 → 읽기 규칙(ー) → 글자 퀴즈 → 단어 읽기 (learning-steps.md 3번).
+    @Test func readingCourseIncludesKatakanaCards() throws {
         let store = store(completing: 25)  // 카페 a까지 끝냄
-        let session = try #require(library.session(id: "cafe-b"))
-        let run = SessionRun(session: session, store: store, library: library)
-        #expect(run.learnItems.count == 3)
-        #expect(run.learnItems.prefix(2) == [.kana("ト"), .kana("マ")])
-        #expect(run.learnItems.last?.card?.id == "kata-chouon")
+        let course = try #require(library.course(id: "cafe-b"))
+        let run = CourseRun(course: course, store: store, library: library)
+        var rng = SeededGenerator(seed: 1)
+        run.prepare(using: &rng)
+        let kinds = run.chapters.map(\.kind)
+        #expect(kinds.drop { $0 == .review } == [.newKana, .rules, .kanaQuiz, .words])
+        let rules = try #require(run.chapters.first { $0.kind == .rules })
+        #expect(rules.items == [.card("kata-chouon", deferred: false)])
         // 히라가나 카드는 이미 봤으므로 밀린 카드가 없다.
-        #expect(run.pendingCards.isEmpty)
-        // 단계 b는 단계 a 첫 단어를 다시 읽고 시작한다.
-        #expect(run.orderedWords.first?.text == "ココア")
+        #expect(store.deferredCard(for: course) == nil)
     }
 }
 
@@ -205,19 +205,20 @@ struct KatakanaRuleTests {
 struct KatakanaProgressTests {
     /// 히라가나 장면 8 종합 퀴즈를 끝내야 가타카나 장면 1이 열린다.
     @Test func katakanaOpensAfterHiraganaScene8() throws {
-        let cafeA = try #require(library.session(id: "cafe-a"))
-        let ryokanQuiz = try #require(library.session(id: "ryokan-quiz"))
-        #expect(library.sessions.firstIndex { $0.id == "cafe-a" } == library.sessions.firstIndex { $0.id == "ryokan-quiz" }! + 1)
+        let cafeA = try #require(library.course(id: "cafe-a"))
+        let ryokanWrite = try #require(library.course(id: "ryokan-write"))
+        #expect(library.courses.firstIndex { $0.id == "cafe-a" } == library.courses.firstIndex { $0.id == "ryokan-write" }! + 1)
 
         let before = store(completing: 23)
         #expect(!before.isUnlocked(cafeA))
-        #expect(before.homeTarget()?.session.id == ryokanQuiz.id)
+        #expect(before.homeTarget()?.course.id == ryokanWrite.id)
 
         let after = store(completing: 24)
         #expect(after.isUnlocked(cafeA))
-        #expect(!after.isUnlocked(try #require(library.session(id: "cafe-b"))))
-        #expect(after.homeTarget()?.session.id == "cafe-a")
-        #expect(after.giriHomeTurn() == .katakanaStart(scene: "카페"))
+        #expect(!after.isUnlocked(try #require(library.course(id: "cafe-b"))))
+        #expect(after.homeTarget()?.course.id == "cafe-a")
+        // 가타카나 카페에는 장면 소개 대사가 있어 그것이 먼저다 (home-map.md 2.5).
+        #expect(after.giriHomeTurn() == .sceneIntro("가타카나는 카페 메뉴부터 읽어요"))
         // C2의 "다음 장면이 열렸어요"는 가타카나 카페를 가리킨다.
         #expect(library.scene(after: try #require(library.scene(id: "ryokan")))?.id == "cafe")
         #expect(library.scene(after: try #require(library.scene(id: "airport"))) == nil)
@@ -230,8 +231,8 @@ struct KatakanaProgressTests {
         let store = store(completing: 24)
         let coins = store.rewards.coins
         var grants: [RewardGrant] = []
-        for session in library.sessions(in: library.scene(id: "cafe")!) {
-            grants.append(SessionRun(session: session, store: store, library: library).complete())
+        for course in library.courses(in: library.scene(id: "cafe")!) {
+            grants.append(DebugCourse.complete(course, store: store, library: library))
         }
         #expect(grants.map(\.coins) == [100, 100, 100])
         #expect(grants.allSatisfy { $0.unlockedItemIDs.isEmpty && $0.milestoneCoins == 0 })
@@ -242,73 +243,60 @@ struct KatakanaProgressTests {
 
     /// 16장면을 모두 끝내면 안 산 아이템을 모두 받는다(reward-system.md 2.2).
     @Test func allScenesGrantRemainingItems() {
-        let store = store(completing: library.sessions.count)
+        let store = store(completing: library.courses.count)
         #expect(store.rewards.paid.contains(RewardRules.allMilestoneKey))
         let sale = store.rewardCatalog.saleItems.filter { !$0.isDefault }.map(\.id)
         #expect(Set(sale).isSubset(of: store.rewards.owned))
         #expect(store.giriHomeTurn() == .allDone)
     }
 
-    /// 복습 대기 목록은 문자별로 본다: 히라가나 글자는 가타카나 퀴즈에 섞이지 않는다 (quiz-rules.md 5.4).
-    @Test func reviewQueueIsPerScript() throws {
-        var state = ProgressState()
-        state.reviewQueue = ["さ": 3, "ア": 1]
-        let store = ProgressStore(storage: KatakanaStorage(state), library: library)
-        #expect(store.reviewKana(for: try #require(library.scene(id: "restaurant"))) == ["ア"])
-        #expect(store.reviewKana(for: try #require(library.scene(id: "station"))) == ["さ"])
+    /// 복습 상자는 문자별로 본다: 히라가나 글자는 가타카나 코스 복습에 섞이지 않는다 (learning-steps.md 3.7).
+    @Test func reviewBoxesArePerScript() throws {
+        let builder = CourseBuilder(library: library)
+        let boxes = ["す": KanaBox(box: 1, due: 1, wasWrong: true), "ア": KanaBox(box: 1, due: 1, wasWrong: true)]
+        let restaurant = try #require(library.course(id: "restaurant-a"))
+        #expect(builder.reviewReading(course: restaurant, step: restaurant.step!, boxes: boxes, limit: 6) == ["ア"])
+        let station = try #require(library.course(id: "station-a"))
+        #expect(builder.reviewReading(course: station, step: station.step!, boxes: boxes, limit: 6) == ["す"])
     }
 }
 
-@Suite("가타카나 종합 퀴즈")
-struct KatakanaQuizTests {
-    @Test func everySceneBuildsAQuiz() throws {
-        for scene in library.scenes(.katakana) {
+@Suite("가타카나 읽기 코스")
+struct KatakanaCourseTests {
+    @Test func everyReadingCourseBuilds() throws {
+        let builder = CourseBuilder(library: library)
+        for course in library.courses(.katakana) where !course.isWriting {
             var rng = SeededGenerator(seed: 11)
-            let quiz = QuizBuilder(library: library, scene: scene, review: []).make(using: &rng)
-            let reading = try #require(quiz.parts.first { $0.kind == .readingChoice })
-            // 1부는 새 글자 + 규칙 글자 D (quiz-rules.md 12.3).
-            #expect(reading.items.compactMap(\.kana).sorted() == (scene.kana + QuizBuilder.ruleKana(for: scene, library: library)).sorted(), "\(scene.id)")
-            for item in reading.items {
-                #expect(Set(item.wrongs.map(\.romaji)).count == 3, "\(scene.id) \(item.kana ?? "")")
+            let progress = builder.build(course, context: CourseContext(), using: &rng)
+            let quiz = try #require(progress.chapters?.first { $0.kind == .kanaQuiz }?.quiz)
+            for item in quiz.items {
+                #expect(Set(item.wrongs.map(\.romaji)).count == item.wrongs.count, "\(course.id) \(item.kana ?? "")")
                 #expect(!item.wrongs.contains { $0.romaji == item.answer })
             }
-            let words = try #require(quiz.parts.first { $0.kind == .wordReading })
-            // 장면 1은 이 장면 3개, 그 뒤 4개 장면은 2 + 직전 1, 장면 5부터 지난 장면 1개 더 (quiz-rules.md 3.1).
-            #expect(words.items.count == (scene.order == 1 ? 3 : scene.order < 5 ? 3 : 4), "\(scene.id)")
-            for item in words.items {
+            for item in progress.chapters?.first { $0.kind == .words }?.quiz?.items ?? [] {
                 let word = try #require(library.word(text: item.word ?? ""))
-                #expect(item.answer == word.reading)
-                #expect(word.units.count <= QuizBuilder.maxWordUnits)
-                #expect(word.units.allSatisfy { library.readableKana(through: scene).contains($0.kana) })
-                #expect(Set(item.wrongs.map(\.romaji)).count == item.wrongs.count && !item.wrongs.contains { $0.romaji == item.answer })
-                // 오답은 칸 하나만 바꾼다. ー 칸은 바꾸지 않는다.
-                for wrong in item.wrongs {
+                #expect(item.answer == word.spelledReading)
+                #expect(!item.wrongs.isEmpty && !item.wrongs.contains { $0.romaji == item.answer }, "\(course.id) \(word.text)")
+                // 오답은 칸 하나만 바꾼다. ー 칸은 바꾸지 않는다(칸 빼기 오답만 ー를 뺀다).
+                for wrong in item.wrongs where wrong.replacement != nil {
                     let index = try #require(wrong.changedIndex)
                     #expect(!word.units[index].isLong)
                 }
-                // 히라가나 단어는 섞이지 않는다.
                 #expect(KanaScript.of(word.text) == .katakana)
             }
-            let writing = try #require(quiz.parts.first { $0.kind == .recallWrite })
-            let write = QuizRuleKanaTests.writeTable[scene.id].map { [$0] } ?? []
-            #expect(writing.items.compactMap(\.kana).sorted() == (scene.kana + write).sorted())
         }
     }
 
-    /// 장음이 든 단어도 2부에 나온다(결정 6 A: ー 칸은 앞 모음 장음). 카페는 トースト를 넣을 수 있다.
+    /// 장음이 든 단어도 단어 읽기에 나온다. 7칸 카드 예 단어(カップヌードル)도 그 코스에서는 나온다.
     @Test func longVowelWordsAreEligible() throws {
-        let readable = library.readableKana(through: try #require(library.scene(id: "cafe")))
+        let builder = CourseBuilder(library: library)
+        let readable = library.readableKana(through: try #require(library.step(id: "cafe-b")))
         let toast = try #require(library.word(text: "トースト"))
-        #expect(QuizBuilder.isEligible(toast, readable: readable))
-        // 7칸 단어(カップヌードル)는 E4로 빠진다.
+        #expect(builder.isEligible(toast, readable: readable, isCardWord: false))
         let cup = try #require(library.word(text: "カップヌードル"))
-        #expect(!QuizBuilder.isEligible(cup, readable: library.readableKana(through: try #require(library.scene(id: "konbini")))))
-        // 오답 로마자도 장음 기호로 만든다: トースト의 ト를 ア로 바꾸면 ー가 바꾼 칸의 모음을 늘려 "āsuto".
-        var rng = SeededGenerator(seed: 3)
-        let builder = QuizBuilder(library: library, scene: try #require(library.scene(id: "cafe")), review: [])
-        for wrong in builder.wordWrongs(for: toast, using: &rng) where wrong.changedIndex == 0 {
-            #expect(wrong.romaji.hasSuffix("suto") && wrong.romaji.contains { "āīūēō".contains($0) }, "\(wrong.romaji)")
-        }
+        let konbini = library.readableKana(through: try #require(library.step(id: "konbini-b")))
+        #expect(!builder.isEligible(cup, readable: konbini, isCardWord: false))
+        #expect(builder.isEligible(cup, readable: konbini, isCardWord: true))
         #expect(TripWord.spell(toast.units, romaji: ["a", "ō", "su", "to"]) == "āsuto")
     }
 }

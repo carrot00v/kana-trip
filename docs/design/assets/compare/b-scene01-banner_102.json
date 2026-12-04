@@ -1,0 +1,9 @@
+{
+  "prompt": "Mid-century Japanese travel poster style illustration with a risograph print look. Bold simplified shapes printed in four flat inks: deep indigo, muted vermilion, mustard yellow and off-white paper. Fine grain texture, slight ink misregistration, strong clear silhouettes, calm balanced composition. The artwork belongs to a gentle companion for a first trip to Japan. It captures the quiet excitement of arriving somewhere new and slowly starting to feel at home: curious, calm, welcoming and hopeful. Everyday travel moments seen at the eye level of one traveler, small and personal rather than grand or touristy. One clear idea per image, easy to take in at a glance during a short pause on the go. Wide panoramic scene. A passenger airplane descending over a calm bay toward a Japanese airport runway, a distant mountain silhouette and a large pale sun behind it, the airport terminal as a long low building in the foreground. No people. All important elements sit in the middle horizontal band of the image; the top and bottom edges show only sky and ground. Pure picture with no typography: no text, no title, no letters, no numbers, no Japanese characters, no Korean characters, no logos, no stamps, no watermark, no signature, no border frame, no margin. Every sign, board, banner, curtain and lantern is completely blank. No photorealism, no 3D rendering, no bright pure green, no bright pure red.",
+  "seed": 102,
+  "width": 1536,
+  "height": 640,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16"
+}

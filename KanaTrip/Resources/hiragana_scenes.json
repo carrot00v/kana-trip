@@ -6,7 +6,7 @@
       "id": "sushi",
       "order": 1,
       "name": "스시집",
-      "giriIntro": "첫 가게는 스시집이에요. 간판부터 같이 읽어요",
+      "giriIntro": "스시집 간판과 메뉴를 읽어요",
       "icon": "fork.knife",
       "steps": [
         {
@@ -14,7 +14,11 @@
           "name": "간판",
           "kana": [
             "す",
-            "し"
+            "し",
+            "こ"
+          ],
+          "readingWords": [
+            "すし"
           ],
           "words": [
             {
@@ -43,8 +47,11 @@
           "kana": [
             "い",
             "か",
-            "た",
-            "こ"
+            "た"
+          ],
+          "readingWords": [
+            "いか",
+            "たこ"
           ],
           "words": [
             {
@@ -169,7 +176,7 @@
       "id": "tonkatsu",
       "order": 2,
       "name": "돈카츠집",
-      "giriIntro": "다음은 돈카츠집이에요. 간판이랑 메뉴를 읽어요",
+      "giriIntro": "돈카츠집 간판과 메뉴를 읽어요",
       "icon": "fork.knife",
       "steps": [
         {
@@ -179,6 +186,10 @@
             "と",
             "ん",
             "つ"
+          ],
+          "readingWords": [
+            "とんかつ",
+            "かつ丼"
           ],
           "words": [
             {
@@ -239,6 +250,10 @@
             "お",
             "ひ",
             "れ"
+          ],
+          "readingWords": [
+            "ひれかつ",
+            "おろし"
           ],
           "words": [
             {
@@ -342,7 +357,7 @@
       "id": "soba",
       "order": 3,
       "name": "소바·우동집",
-      "giriIntro": "소바·우동집이에요. 히라가나 메뉴가 많아요",
+      "giriIntro": "소바·우동집 간판과 메뉴를 읽어요",
       "icon": "fork.knife",
       "steps": [
         {
@@ -351,6 +366,10 @@
           "kana": [
             "そ",
             "う"
+          ],
+          "readingWords": [
+            "うどん",
+            "そば"
           ],
           "words": [
             {
@@ -403,6 +422,11 @@
             "ね",
             "け",
             "め"
+          ],
+          "readingWords": [
+            "きつね",
+            "かけ",
+            "おかめ"
           ],
           "words": [
             {
@@ -531,7 +555,7 @@
       "id": "station",
       "order": 4,
       "name": "역",
-      "giriIntro": "이제 역이에요. 표 사고 갈아타는 말을 읽어요",
+      "giriIntro": "역에서 표와 갈아타는 말을 읽어요",
       "icon": "tram.fill",
       "steps": [
         {
@@ -539,7 +563,13 @@
           "name": "입구·발매기",
           "kana": [
             "え",
-            "り"
+            "り",
+            "ち"
+          ],
+          "readingWords": [
+            "きっぷうりば",
+            "えき",
+            "いりぐち"
           ],
           "words": [
             {
@@ -583,6 +613,32 @@
               "art": "otsuri"
             },
             {
+              "text": "いりぐち",
+              "units": [
+                {
+                  "kana": "い",
+                  "romaji": "i"
+                },
+                {
+                  "kana": "り",
+                  "romaji": "ri"
+                },
+                {
+                  "kana": "ぐ",
+                  "romaji": "gu"
+                },
+                {
+                  "kana": "ち",
+                  "romaji": "chi"
+                }
+              ],
+              "reading": "iriguchi",
+              "meaning": "입구",
+              "note": "入口로도 써요",
+              "giri": "입구예요. 한자로는 入口라고 써요",
+              "art": "iriguchi"
+            },
+            {
               "text": "きっぷうりば",
               "units": [
                 {
@@ -622,8 +678,12 @@
           "name": "개찰구·승강장",
           "kana": [
             "の",
-            "ち",
             "ら"
+          ],
+          "readingWords": [
+            "のりかえ",
+            "こちら",
+            "のりば"
           ],
           "words": [
             {
@@ -716,32 +776,6 @@
               "note": "보통 出口로 써요",
               "giri": "출구예요. 한자로는 出口라고 써요",
               "art": "deguchi"
-            },
-            {
-              "text": "いりぐち",
-              "units": [
-                {
-                  "kana": "い",
-                  "romaji": "i"
-                },
-                {
-                  "kana": "り",
-                  "romaji": "ri"
-                },
-                {
-                  "kana": "ぐ",
-                  "romaji": "gu"
-                },
-                {
-                  "kana": "ち",
-                  "romaji": "chi"
-                }
-              ],
-              "reading": "iriguchi",
-              "meaning": "입구",
-              "note": "入口로도 써요",
-              "giri": "입구예요. 한자로는 入口라고 써요",
-              "art": "iriguchi"
             }
           ]
         }
@@ -751,7 +785,7 @@
       "id": "shrine",
       "order": 5,
       "name": "신사·축제",
-      "giriIntro": "낮엔 신사, 저녁엔 축제 노점에 들러요",
+      "giriIntro": "신사와 축제 노점을 읽어요",
       "icon": "building.columns.fill",
       "steps": [
         {
@@ -759,36 +793,14 @@
           "name": "신사",
           "kana": [
             "ま",
-            "み",
-            "も"
+            "み"
+          ],
+          "readingWords": [
+            "おまいり",
+            "おみくじ",
+            "おまもり"
           ],
           "words": [
-            {
-              "text": "おまもり",
-              "units": [
-                {
-                  "kana": "お",
-                  "romaji": "o"
-                },
-                {
-                  "kana": "ま",
-                  "romaji": "ma"
-                },
-                {
-                  "kana": "も",
-                  "romaji": "mo"
-                },
-                {
-                  "kana": "り",
-                  "romaji": "ri"
-                }
-              ],
-              "reading": "omamori",
-              "meaning": "부적",
-              "note": "お守り로도 써요",
-              "giri": "부적이에요. 신사에서 받는 작은 주머니예요",
-              "art": "omamori"
-            },
             {
               "text": "おまいり",
               "units": [
@@ -814,6 +826,32 @@
               "note": "お参り로도 써요",
               "giri": "신사나 절에 참배하러 가는 걸 말해요",
               "art": "omairi"
+            },
+            {
+              "text": "おまもり",
+              "units": [
+                {
+                  "kana": "お",
+                  "romaji": "o"
+                },
+                {
+                  "kana": "ま",
+                  "romaji": "ma"
+                },
+                {
+                  "kana": "も",
+                  "romaji": "mo"
+                },
+                {
+                  "kana": "り",
+                  "romaji": "ri"
+                }
+              ],
+              "reading": "omamori",
+              "meaning": "부적",
+              "note": "お守り로도 써요",
+              "giri": "부적이에요. 신사에서 받는 작은 주머니예요",
+              "art": "omamori"
             },
             {
               "text": "おみくじ",
@@ -876,9 +914,15 @@
           "id": "shrine-b",
           "name": "축제 노점",
           "kana": [
+            "も",
             "あ",
             "や",
             "は"
+          ],
+          "readingWords": [
+            "おまもり",
+            "たこやき",
+            "あたり"
           ],
           "words": [
             {
@@ -1040,7 +1084,7 @@
       "id": "izakaya",
       "order": 6,
       "name": "이자카야",
-      "giriIntro": "저녁은 이자카야예요. 꼬치 메뉴를 같이 읽어요",
+      "giriIntro": "이자카야 꼬치 메뉴를 읽어요",
       "icon": "mug.fill",
       "steps": [
         {
@@ -1050,6 +1094,11 @@
             "く",
             "わ",
             "む"
+          ],
+          "readingWords": [
+            "つくね",
+            "かわ",
+            "むね"
           ],
           "words": [
             {
@@ -1144,6 +1193,11 @@
             "さ",
             "に",
             "な"
+          ],
+          "readingWords": [
+            "ささみ",
+            "おにぎり",
+            "なんこつ"
           ],
           "words": [
             {
@@ -1274,7 +1328,7 @@
       "id": "onsen",
       "order": 7,
       "name": "온천",
-      "giriIntro": "온천에 왔어요. 입구에서 탕까지 같이 가요",
+      "giriIntro": "온천 입구부터 탕까지 읽어요",
       "icon": "bathtub.fill",
       "steps": [
         {
@@ -1283,6 +1337,10 @@
           "kana": [
             "ゆ",
             "せ"
+          ],
+          "readingWords": [
+            "おんせん",
+            "ゆかた"
           ],
           "words": [
             {
@@ -1356,6 +1414,11 @@
             "ぬ",
             "る",
             "を"
+          ],
+          "readingWords": [
+            "ぬる湯",
+            "たぬき",
+            "ひのき"
           ],
           "words": [
             {
@@ -1461,7 +1524,7 @@
       "id": "ryokan",
       "order": 8,
       "name": "료칸",
-      "giriIntro": "마지막은 료칸이에요. 현관에서 객실까지 가요",
+      "giriIntro": "료칸 현관부터 객실까지 읽어요",
       "icon": "bed.double.fill",
       "steps": [
         {
@@ -1471,6 +1534,11 @@
             "よ",
             "て",
             "ほ"
+          ],
+          "readingWords": [
+            "ようこそ",
+            "おもてなし",
+            "ほうじ茶"
           ],
           "words": [
             {
@@ -1564,6 +1632,11 @@
             "ふ",
             "へ",
             "ろ"
+          ],
+          "readingWords": [
+            "まんじゅう",
+            "おふろ",
+            "おへや"
           ],
           "words": [
             {

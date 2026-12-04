@@ -1,41 +1,31 @@
 import SwiftUI
 
-// 세션 화면이 함께 쓰는 뼈대와 작은 부품.
+// 코스 화면이 함께 쓰는 뼈대와 작은 부품.
 
-/// 상단 바에 보여 줄 진행. 칸 수, 지금 칸, 그 칸에서 끝낸 항목 수, 오른쪽 이름.
-/// 단계 세션은 [배우기, 단어 읽기] 2칸(scene-flow.md 7.2), 종합 퀴즈는 부 수만큼의 칸과 이름 "퀴즈"(12.3).
-struct PartProgress: Equatable {
-    let segmentCount: Int
-    let current: Int
+/// 상단 바에 보여 줄 챕터 (scene-flow.md 4.1): "{챕터 이름} {i}/{N}"과 챕터 안의 진행 막대.
+struct ChapterStatus: Equatable {
     let name: String
+    /// 코스 안에서 이 챕터의 번호(1부터)와 챕터 수.
+    let index: Int
+    let count: Int
+    /// 챕터 안에서 끝낸 항목 수와 항목 수. 틀린 문항은 맞힐 때까지 끝낸 것으로 세지 않는다.
     var done: Int
     var total: Int
-    /// VoiceOver에 덧붙일 말(퀴즈의 부 이름).
-    var detail: String?
+    /// 다시 내는 문항이면 이름 옆에 되돌림 아이콘.
+    var isRetry = false
 
-    static func step(_ part: SessionPart, done: Int, total: Int) -> PartProgress {
-        PartProgress(segmentCount: 2, current: part == .learn ? 0 : 1, name: L.partName(part), done: done, total: total)
-    }
-
-    static func quiz(partIndex: Int, partCount: Int, done: Int, total: Int, partName: String?) -> PartProgress {
-        PartProgress(segmentCount: max(partCount, 1), current: partIndex, name: L.partName(.quiz), done: done, total: total, detail: partName)
-    }
-
-    /// 칸 하나가 차는 정도. 지금 칸 앞은 꽉 차고, 뒤는 비어 있다.
-    func fill(of segment: Int) -> Double {
-        if segment < current { return 1 }
-        if segment > current { return 0 }
-        return total > 0 ? min(Double(done) / Double(total), 1) : 0
-    }
+    var fill: Double { total > 0 ? min(Double(done) / Double(total), 1) : 0 }
 }
 
-/// 상단 바: 닫기 버튼, 구간마다 같은 폭의 칸으로 나눈 진행 막대, 지금 구간 이름 (scene-flow.md 7.2).
+/// 상단 바: 닫기 + "{챕터 이름} {i}/{N}" (+ 되돌림 아이콘) + 칸 없는 막대 하나 (scene-flow.md 4.1).
 struct SessionTopBar: View {
-    let progress: PartProgress
+    let status: ChapterStatus
     let onClose: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             Button(action: onClose) {
                 Image(systemName: "xmark")
                     .font(.headline)
@@ -47,21 +37,31 @@ struct SessionTopBar: View {
             .accessibilityLabel(L.close)
             .accessibilityHint(L.closeHint)
 
-            HStack(spacing: 8) {
+            HStack(spacing: 12) {
                 HStack(spacing: 4) {
-                    ForEach(0..<progress.segmentCount, id: \.self) { segment in
-                        SegmentBar(fill: progress.fill(of: segment))
+                    Text(status.name)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(Color.ink)
+                    // 큰 글자 크기에서 막대가 80pt보다 좁아지면 "i/N"을 뺀다(VoiceOver에는 남김).
+                    if typeSize < .xxxLarge {
+                        Text("\(status.index)/\(status.count)")
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(Color.inkSecondary)
+                    }
+                    if status.isRetry {
+                        Image(systemName: "arrow.counterclockwise")
+                            .font(.footnote.bold())
+                            .foregroundStyle(Color.inkSecondary)
                     }
                 }
-                Text(progress.name)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.inkSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(width: 72, alignment: .trailing)
+                .lineLimit(1)
+                .fixedSize()
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                ChapterBar(fill: status.fill)
+                    .frame(minWidth: 80)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L.progressLabel(name: progress.name, done: progress.done, total: progress.total, detail: progress.detail))
+            .accessibilityLabel(L.chapterBarLabel(status))
         }
         .padding(.leading, 4)
         .padding(.trailing, 16)
@@ -69,8 +69,8 @@ struct SessionTopBar: View {
     }
 }
 
-/// 진행 막대의 칸 하나. 높이 4pt, 모서리 2pt.
-private struct SegmentBar: View {
+/// 진행 막대 하나. 높이 4pt, 모서리 2pt.
+private struct ChapterBar: View {
     let fill: Double
 
     var body: some View {
@@ -86,10 +86,10 @@ private struct SegmentBar: View {
     }
 }
 
-/// 세션 화면의 공통 배치: 상단 바, 내용, 아래 버튼 영역.
+/// 코스 화면의 공통 배치: 상단 바, 내용, 아래 버튼 영역 (scene-flow.md 2.2).
 struct SessionScaffold<Content: View, Bottom: View>: View {
-    let progress: PartProgress
-    /// 스킨 강도 (app-skin.md 4.1). 학습·퀴즈 화면은 권장안 값, QI 안내는 `.medium`.
+    let status: ChapterStatus
+    /// 스킨 강도 (app-skin.md 4.1). 학습·퀴즈 화면은 권장안 값.
     var level: SkinLevel = SkinPolicy.learningLevel
     let onClose: () -> Void
     @ViewBuilder let content: Content
@@ -97,7 +97,7 @@ struct SessionScaffold<Content: View, Bottom: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SessionTopBar(progress: progress, onClose: onClose)
+            SessionTopBar(status: status, onClose: onClose)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             BottomBar { bottom }
@@ -106,7 +106,7 @@ struct SessionScaffold<Content: View, Bottom: View>: View {
     }
 }
 
-/// 아래 버튼 영역. 모든 세션 화면에서 같은 자리에 둔다.
+/// 아래 버튼 영역. 모든 코스 화면에서 같은 자리에 둔다.
 struct BottomBar<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -204,7 +204,7 @@ struct SpeakerBadge: View {
 }
 
 extension View {
-    /// 세션 안에서 항목이 바뀔 때 내용만 0.2초 페이드로 바꾼다. "동작 줄이기"가 켜져 있으면 바로 바꾼다.
+    /// 코스 안에서 항목이 바뀔 때 내용만 0.2초 페이드로 바꾼다. "동작 줄이기"가 켜져 있으면 바로 바꾼다.
     func fadeOnChange<Key: Hashable>(of key: Key) -> some View {
         modifier(FadeOnChange(key: key))
     }

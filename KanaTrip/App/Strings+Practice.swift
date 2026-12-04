@@ -5,13 +5,16 @@ extension L {
     static func practiceRegion(_ region: String) -> String { "\(region) 연습" }
     static func practiceStart(_ region: String) -> String { "\(region) 연습 시작" }
     static let practiceStartAll = "연습 시작"
+    /// 연습 고르기 시트의 문자 고르기 이름.
     static let practiceMenu = "연습"
+    static func practiceKanaTask(_ n: Int) -> String { "글자 \(n)개를 골라요" }
+    static func practiceWordsTask(_ n: Int) -> String { "단어 \(n)개를 읽어요" }
 
     // MARK: 연습 고르기 시트 (11.1, 11.2)
 
     static func practiceModeName(_ mode: PracticeMode) -> String {
         switch mode {
-        case .pairs: "헷갈리는 쌍"
+        case .pairs: "닮은 글자"
         case .pick: "글자 골라 연습"
         case .review: "총정리"
         }
@@ -59,15 +62,6 @@ extension L {
     static func pickRowWaiting(_ kana: [String]) -> String { "다시 볼 글자 \(kana.joined(separator: " "))" }
 
     // MARK: 기리 대사 (11.4)
-
-    /// 시작 안내 (QI 자리, 36자). 연습에는 아직 QI 화면이 없어 화면에 쓰지 않는다(designer 확인).
-    static func giriPracticeIntro(_ mode: PracticeMode, waiting: Int) -> String {
-        switch mode {
-        case .pairs: "닮은 글자끼리 나란히 놓고 봐요. 틀리면 한 번 더 나와요"
-        case .pick: "고른 글자를 읽고, 기억으로 써 봐요"
-        case .review: waiting > 0 ? "헷갈렸던 글자부터 다시 봐요. 맞히면 목록에서 빠져요" : "다시 볼 글자가 없어요. 배운 글자로 풀어요"
-        }
-    }
 
     /// 완료 (C 자리, 30자). (다)는 위 줄부터: 비었음 → 줄었음 → 줄지 않음.
     static func giriPracticeDone(_ mode: PracticeMode, waitingBefore: Int, waitingAfter: Int) -> String {

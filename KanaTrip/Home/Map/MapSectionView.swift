@@ -3,7 +3,9 @@ import SwiftUI
 /// 칸 하나를 그릴 때 필요한 것. 상태와 문구는 지도 화면이 진도에서 계산해 넘긴다.
 struct MapNodeInfo {
     var state: MapNodeState = .locked
-    /// 단계 칸의 글자.
+    /// 1줄: 코스 이름 "{단계 이름} 읽기" / "쓰기" (home-map.md 2.1, 2026-12-02).
+    var name = ""
+    /// 2줄: 읽기 칸은 그 단계의 새 글자, 쓰기 칸은 그 장면의 새 글자 전부.
     var kana: [String] = []
     /// 종합 퀴즈 칸의 복습 글자 수(VoiceOver에만 쓴다. 지도에는 적지 않는다, 1.2).
     var review = 0
@@ -55,6 +57,8 @@ struct MapSectionView: View {
     private var markerNodes: [MapNode] { section.nodes.filter { $0.kind == .start || $0.kind == .gate } }
     private var practiceNodes: [MapNode] { section.nodes.filter { $0.kind == .review } }
     private var nodeWidth: CGFloat { metrics.nodeWidth(in: width) }
+    /// 연습 칸은 넓히지 않는다: min(152, 0.38W) (home-map.md 2.1).
+    private var practiceWidth: CGFloat { metrics.practiceWidth(in: width) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -114,7 +118,7 @@ struct MapSectionView: View {
         Button {
             onTapNode(node)
         } label: {
-            MapNodeCapsule(state: info.state, kana: info.kana, isQuiz: node.kind == .quiz,
+            MapNodeCapsule(state: info.state, name: info.name, kana: info.kana,
                            width: nodeWidth, height: metrics.nodeHeight, ring: metrics.nodeRing)
                 .contentShape(Capsule())
         }
@@ -132,7 +136,7 @@ struct MapSectionView: View {
         Button {
             onTapPractice(node)
         } label: {
-            MapPracticeCapsule(info: info, width: nodeWidth, height: metrics.nodeHeight, ring: metrics.nodeRing)
+            MapPracticeCapsule(info: info, width: practiceWidth, height: metrics.nodeHeight, ring: metrics.nodeRing)
                 .contentShape(Capsule())
         }
         .buttonStyle(MapPressStyle())
@@ -216,12 +220,12 @@ struct MapPressStyle: ButtonStyle {
     }
 }
 
-/// 세션 칸 캡슐 (R2.3). 지금: 노랑 채움 + 굵은 가나, 아이콘 없음. 완료: 카드 바탕 + 보조 색 테 + 체크.
-/// 잠김: 바탕색 + `PathEdge` 테 + 자물쇠, 글자 보조 색.
+/// 코스 칸 캡슐 (home-map.md 2.1, 2026-12-02): 1줄 코스 이름 15pt, 2줄 (상태 아이콘) + 글자 13pt. 둘 다 고정 크기.
+/// 지금: 노랑 채움 + 굵은 이름, 아이콘 없음. 완료: 카드 바탕 + 보조 색 테 + 체크. 잠김: 바탕색 + `PathEdge` 테 + 자물쇠.
 struct MapNodeCapsule: View {
     let state: MapNodeState
+    let name: String
     let kana: [String]
-    let isQuiz: Bool
     let width: CGFloat
     let height: CGFloat
     let ring: CGFloat
@@ -229,15 +233,28 @@ struct MapNodeCapsule: View {
     @Environment(\.mapHalo) private var halo
 
     var body: some View {
-        HStack(spacing: MapShape.nodeIconGap) {
-            if let icon {
-                Image(systemName: icon.name)
-                    .font(.system(size: MapShape.nodeIcon, weight: .semibold))
-                    .foregroundStyle(icon.color)
-            }
-            label
+        VStack(spacing: MapShape.nodeLineGap) {
+            Text(name)
+                .font(.system(size: MapShape.nodeNameSize, weight: state == .current ? .bold : .regular, design: .rounded))
+                .foregroundStyle(nameColor)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(MapShape.nodeMinScale)
+                .frame(height: MapShape.nodeNameHeight)
+            HStack(spacing: MapShape.nodeIconGap) {
+                if let icon {
+                    Image(systemName: icon.name)
+                        .font(.system(size: MapShape.nodeIcon, weight: .semibold))
+                        .foregroundStyle(icon.color)
+                }
+                Text(KanaText.japanese(kana.joined()))
+                    .font(.system(size: MapShape.nodeKanaSize))
+                    .tracking(MapShape.nodeKanaSpacing)
+                    .environment(\.locale, Locale(identifier: "ja"))
+                    .foregroundStyle(kanaColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(MapShape.nodeMinScale)
+            }
+            .frame(height: MapShape.nodeKanaHeight)
         }
         .padding(.horizontal, MapShape.nodePadding)
         .frame(width: width, height: height)
@@ -254,7 +271,7 @@ struct MapNodeCapsule: View {
         }
     }
 
-    private var textColor: Color {
+    private var nameColor: Color {
         switch state {
         case .locked: MapPalette.quietInk
         case .completed: MapPalette.ink
@@ -262,20 +279,8 @@ struct MapNodeCapsule: View {
         }
     }
 
-    @ViewBuilder
-    private var label: some View {
-        if isQuiz {
-            Text(L.quizSessionName)
-                .font(.headline.weight(state == .current ? .bold : .regular))
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                .foregroundStyle(textColor)
-        } else {
-            Text(KanaText.japanese(kana.joined()))
-                .font(.system(size: MapShape.nodeKanaSize, weight: state == .current ? .bold : .regular))
-                .tracking(MapShape.nodeKanaSpacing)
-                .environment(\.locale, Locale(identifier: "ja"))
-                .foregroundStyle(textColor)
-        }
+    private var kanaColor: Color {
+        state == .current ? MapPalette.onCurrent : MapPalette.quietInk
     }
 
     @ViewBuilder
@@ -338,7 +343,8 @@ struct MapPracticeCapsule: View {
     }
 }
 
-/// 장면 띠의 두 줄 글자 (R2.3): "{상태 아이콘} {순서} {장면}" + 그 장면의 새 글자.
+/// 장면 띠의 글자 한 줄 (home-map.md 2.2): "{상태 아이콘} {순서} {장면}".
+/// 2026-12-02: 둘째 줄(장면의 새 글자)을 뺐다. 글자는 아래 코스 칸 둘째 줄에 있다.
 struct MapBandText: View {
     let info: MapBandInfo
 
@@ -348,27 +354,18 @@ struct MapBandText: View {
         case .completed: ("checkmark.circle.fill", MapPalette.done)
         case .open: nil
         }
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: MapShape.nameIconGap) {
-                if let icon {
-                    Image(systemName: icon.0).foregroundStyle(icon.1)
-                }
-                Text(L.buildingPill(order: info.order, name: info.name))
-                    .fontWeight(info.state == .locked ? .regular : .bold)
-                    .foregroundStyle(info.state == .locked ? MapPalette.quietInk : MapPalette.ink)
+        HStack(spacing: MapShape.nameIconGap) {
+            if let icon {
+                Image(systemName: icon.0).foregroundStyle(icon.1)
             }
-            .font(.headline)
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            Text(KanaText.japanese(info.kana.joined()))
-                .font(.system(size: MapShape.bandKanaSize))
-                .tracking(MapShape.bandKanaSpacing)
-                .environment(\.locale, Locale(identifier: "ja"))
-                .foregroundStyle(MapPalette.quietInk)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            Text(L.buildingPill(order: info.order, name: info.name))
+                .fontWeight(info.state == .locked ? .regular : .bold)
+                .foregroundStyle(info.state == .locked ? MapPalette.quietInk : MapPalette.ink)
         }
+        .font(.headline)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 }
 

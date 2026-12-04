@@ -36,20 +36,25 @@ struct KanaTripApp: App {
         return ProgressStore()
     }
 
+    #if DEBUG
+    /// 디버그 인자로 바로 띄운 화면에서 닫기를 누르면 홈으로 간다.
+    @State private var debugClosed = false
+    #endif
+
     var body: some Scene {
         WindowGroup {
             ScreenClassReader {
                 #if DEBUG
-                if let index = DebugLaunch.wordIndex {
-                    DebugWordPreview(index: index).appStyle()
+                if DebugSpeech.enabled && !debugClosed {
+                    SpeechTrialView(onClose: { debugClosed = true }).appStyle()
                 } else if DebugGiri.enabled {
                     DebugGiriPreview().appStyle()
-                } else if let route = DebugPractice.route {
-                    PracticeSessionView(route: route, onClose: {})
+                } else if let route = DebugPractice.route, !debugClosed {
+                    PracticeSessionView(route: route, onClose: { debugClosed = true })
                         .environment(store)
                         .appStyle()
-                } else if let sessionID = DebugSession.sessionID {
-                    DebugSessionPreview(sessionID: sessionID).appStyle()
+                } else if let courseID = DebugCourse.courseID {
+                    DebugCoursePreview(courseID: courseID).appStyle()
                 } else if let sceneID = DebugSceneDone.sceneID {
                     DebugSceneDonePreview(sceneID: sceneID).appStyle()
                 } else if let canvas = MapDebug.canvas {
@@ -81,18 +86,12 @@ struct KanaTripApp: App {
 }
 
 #if DEBUG
-/// `-mapDebugCompleted N`: 앞에서부터 N개 세션을 끝낸 진도를 메모리에만 만든다(저장 파일을 건드리지 않음).
+/// `-mapDebugCompleted N`: 앞에서부터 N개 코스를 다 맞힌 것으로 끝낸 진도를 메모리에만 만든다(저장 파일을 건드리지 않음).
 enum MapDebugProgress {
-    private final class MemoryStorage: ProgressStorage {
-        private var state: ProgressState?
-        func load() -> ProgressState? { state }
-        func save(_ state: ProgressState) { self.state = state }
-    }
-
     static func store(completed n: Int) -> ProgressStore {
-        let store = ProgressStore(storage: MemoryStorage())
-        for session in ContentLibrary.shared.sessions.prefix(max(0, n)) {
-            _ = SessionRun(session: session, store: store).complete()
+        let store = ProgressStore(storage: DebugMemoryStorage())
+        for course in ContentLibrary.shared.courses.prefix(max(0, n)) {
+            DebugCourse.complete(course, store: store)
         }
         return store
     }

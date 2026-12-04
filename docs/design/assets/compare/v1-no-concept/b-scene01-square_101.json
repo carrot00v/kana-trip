@@ -1,0 +1,9 @@
+{
+  "prompt": "Mid-century Japanese travel poster style illustration with a risograph print look. Bold simplified shapes printed in four flat inks: deep indigo, muted vermilion, mustard yellow and off-white paper. Fine grain texture, slight ink misregistration, strong clear silhouettes, calm balanced composition. Single object spot illustration. A white passenger airplane seen from the side, climbing gently toward the upper right, with deep indigo windows and tail. One object only, large and centered, a simple silhouette that is still recognizable when shrunk to a tiny thumbnail. A solid soft sky blue background fills the entire square, with two small simple cream clouds. Pure picture with no typography: no text, no title, no letters, no numbers, no Japanese characters, no Korean characters, no logos, no stamps, no watermark, no signature, no border frame, no margin. Every sign, board, banner, curtain and lantern is completely blank. No photorealism, no 3D rendering, no bright pure green, no bright pure red.",
+  "seed": 101,
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16"
+}

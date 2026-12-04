@@ -2,7 +2,6 @@ import SwiftUI
 
 /// 홈의 NavigationStack에 쌓는 화면.
 enum HomeRoute: Hashable {
-    case scene(String)
     /// K 기리 꾸미기 (docs/design/reward-flow.md 2.2).
     case customize
     /// 앱 정보(크레딧). "더 보기" 메뉴에서 연다.
@@ -17,26 +16,26 @@ private struct PracticeSheetRoute: Identifiable {
     var id: String { script.rawValue }
 }
 
-/// 칸 카드 시트에 띄울 칸.
-private struct NodeCardRoute: Identifiable {
-    let sessionID: String
-    let state: MapNodeState
+/// 장면 카드 시트에 띄울 여행지와 처음 골라져 있는 코스 (home-map.md 3.3).
+private struct SceneCardRoute: Identifiable {
+    let sceneID: String
+    let courseID: String
 
-    var id: String { sessionID }
+    var id: String { sceneID }
 }
 
 /// H 홈 = 지도 (docs/design/home-map.md). 위: 인라인 바(가운데 진행률, 오른쪽 메뉴). 가운데: 지도.
-/// 아래 고정 72pt: [꾸미기 입구][시작 버튼]. 세션을 닫으면 어디서 열었든 지도로 돌아와 연출한다 (3.4, 4번).
+/// 아래 고정 72pt: [꾸미기 입구][시작 버튼]. 코스를 닫으면 어디서 열었든 지도로 돌아와 연출한다 (3.4, 4번).
 struct HomeView: View {
     @Environment(ProgressStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var path: [HomeRoute] = []
-    @State private var route: SessionRoute?
-    /// 세션 덮개가 떠 있는 동안(닫히는 애니메이션이 끝날 때까지) true.
+    @State private var route: CourseRoute?
+    /// 코스 덮개가 떠 있는 동안(닫히는 애니메이션이 끝날 때까지) true.
     @State private var coverActive = false
-    @State private var card: NodeCardRoute?
-    @State private var pendingChoice: NodeCardSheet.Choice?
+    @State private var card: SceneCardRoute?
+    @State private var pendingCourse: TripCourse?
     @State private var showsComingSoon = false
     @State private var visibleTick = 0
     @State private var prepareTick = 0
@@ -50,6 +49,8 @@ struct HomeView: View {
     #if DEBUG
     @State private var showsSpike = false
     #endif
+    /// 말하기 시험(인식률을 재는 시험 화면). TestFlight 빌드에서도 연다.
+    @State private var showsSpeechTrial = false
 
     private let library = ContentLibrary.shared
 
@@ -74,7 +75,7 @@ struct HomeView: View {
                         liveBubble: giriLine,
                         visibleTick: visibleTick,
                         prepareTick: prepareTick,
-                        onTapSession: openCard,
+                        onTapCourse: openCard,
                         onTapScene: openScene,
                         onTapPractice: openPractice,
                         announce: announce
@@ -94,17 +95,14 @@ struct HomeView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Toggle(L.soundToggle, isOn: $store.soundOn)
-                        // 열린 연습이 있을 때만 (home-map.md 13.1 메뉴).
-                        if let script = latestPracticeScript {
-                            Button(L.practiceMenu, systemImage: "arrow.triangle.2.circlepath") {
-                                practiceSheet = PracticeSheetRoute(script: script)
-                            }
-                        }
+                        // 연습은 메뉴에 두지 않는다. 연습 칸과 시작 버튼 둘이 길이다 (home-map.md 13번, 2026-12-02 사용자 결정).
                         Button(L.about, systemImage: "info.circle") { path.append(.about) }
                         #if DEBUG
                         Button(L.devSpike) { showsSpike = true }
                         Button("개발용: 지금 칸 끝내기") { debugCompleteCurrent() }
+                        Button("개발용: 모두 잠금 풀기") { debugUnlockAll() }
                         #endif
+                        Button("시험용: 말하기 시험", systemImage: "mic") { showsSpeechTrial = true }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                             // 툴바 안에서는 사용자 ShapeStyle이 다르게 합성되어 Color로 준다(홈은 늘 저장된 스킨).
@@ -115,14 +113,6 @@ struct HomeView: View {
             }
             .navigationDestination(for: HomeRoute.self) { destination in
                 switch destination {
-                case .scene(let sceneID):
-                    if let scene = library.scene(id: sceneID) {
-                        SceneDetailView(
-                            scene: scene,
-                            onStart: startSession,
-                            onBackToList: { path = [] }
-                        )
-                    }
                 case .customize:
                     CustomizeView()
                 case .about:
@@ -148,18 +138,18 @@ struct HomeView: View {
                     .environment(store)
             }
             .sheet(item: $card, onDismiss: cardDismissed) { card in
-                if let session = library.session(id: card.sessionID) {
-                    NodeCardSheet(session: session, state: card.state) { pendingChoice = $0 }
+                if let scene = library.scene(id: card.sceneID) {
+                    SceneCardSheet(scene: scene, initialCourseID: card.courseID) { pendingCourse = $0 }
                         .appStyle()
+                        .environment(store)
                 }
             }
         }
         .fullScreenCover(item: $route, onDismiss: coverDismissed) { route in
-            if let session = library.session(id: route.sessionID) {
-                SessionView(
-                    initialSession: session,
+            if let course = library.course(id: route.courseID) {
+                CourseView(
+                    initialCourse: course,
                     onClose: closeToMap,
-                    onBackToList: closeToMap,
                     onCustomize: {
                         // 덮개를 닫고 지도 위에 꾸미기를 띄운다. K에서 뒤로 가면 지도가 보이고 그때 연출한다 (3.4).
                         prepareTick += 1
@@ -180,9 +170,10 @@ struct HomeView: View {
         }
         #if DEBUG
         .onAppear {
-            if let id = MapDebug.card, let session = library.session(id: id), let model {
-                let current = store.mapCurrentNodeID(route: model.route) ?? ""
-                openCard(session, model.route.state(ofSession: id, display: model.display(current: current)))
+            if let id = MapDebug.card, let course = library.course(id: id) {
+                openCard(course, .current)
+            } else if let id = MapDebug.card, let scene = library.scene(id: id) {
+                openScene(scene)
             }
         }
         .fullScreenCover(isPresented: $showsSpike) {
@@ -199,6 +190,9 @@ struct HomeView: View {
             .appStyle()
         }
         #endif
+        .fullScreenCover(isPresented: $showsSpeechTrial) {
+            SpeechTrialView(onClose: { showsSpeechTrial = false }).appStyle()
+        }
     }
 
     // MARK: 문구
@@ -217,15 +211,16 @@ struct HomeView: View {
              done: library.scenes(script).count { store.isSceneCompleted($0) },
              total: library.scenes(script).count)
         }
+        // home-map.md 5.1·12.2 (2026-12-02): 1줄 지역, 2줄 "여행지 k/8 완료". 장면 이름은 띠에만.
         let scene = library.scenes.first { !store.isSceneCompleted($0) }
         let title: String
         let line: String
         let label: String
         if let scene {
             let p = progress(scene.script)
-            title = L.mapSceneTitle(order: scene.order, name: scene.name)
-            line = L.regionProgress(script: p.script, done: p.done, total: p.total)
-            label = L.regionProgressLabel(script: p.script, done: p.done, total: p.total)
+            title = p.script
+            line = L.mapPlacesDone(done: p.done, total: p.total)
+            label = L.mapPlacesDoneLabel(done: p.done, total: p.total)
         } else if library.scripts.count > 1 {
             let parts = library.scripts.map(progress)
             title = L.journeyDone
@@ -233,9 +228,9 @@ struct HomeView: View {
             label = parts.map { L.regionProgressLabel(script: $0.script, done: $0.done, total: $0.total) }.joined(separator: ", ")
         } else {
             let p = progress(.hiragana)
-            title = L.regionDone(p.script)
-            line = L.regionProgress(script: p.script, done: p.done, total: p.total)
-            label = L.regionProgressLabel(script: p.script, done: p.done, total: p.total)
+            title = p.script
+            line = L.mapPlacesDone(done: p.done, total: p.total)
+            label = L.mapPlacesDoneLabel(done: p.done, total: p.total)
         }
         return VStack(spacing: 0) {
             Text(title)
@@ -252,12 +247,12 @@ struct HomeView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private var target: (scene: TripScene, session: TripSession)? {
+    private var target: (scene: TripScene, course: TripCourse)? {
         store.homeTarget(in: library)
     }
 
-    private func longTitle(_ target: (scene: TripScene, session: TripSession)) -> String {
-        L.homeStart(scene: target.scene.name, step: L.sessionName(target.session), resume: store.isInProgress(target.session))
+    private func longTitle(_ target: (scene: TripScene, course: TripCourse)) -> String {
+        L.homeStart(scene: target.scene.name, step: L.courseName(target.course), resume: store.isInProgress(target.course))
     }
 
     private var liveLabels: MapLabels {
@@ -269,7 +264,7 @@ struct HomeView: View {
     private func dock(model: MapScreenModel, current: String) -> some View {
         let live = target
         let long = model.buttonTitle(live: live.map(longTitle) ?? dockPractice?.title)
-        let short = live.map { L.stepAction(L.sessionName($0.session), resume: store.isInProgress($0.session)) }
+        let short = live.map { L.stepAction(L.courseName($0.course), resume: store.isInProgress($0.course)) }
         // 큰 글자 크기: 말풍선을 아래 고정 영역 카드로. 연출을 기다리는 동안은 붙잡은 문구.
         let card = model.bubbleText(current: current, live: giriLine) ?? model.frozenLabels?.bubble ?? giriLine
         return MapDock(
@@ -287,18 +282,18 @@ struct HomeView: View {
                 // 연출 도중 첫 탭은 연출을 끝 상태로 만들기만 한다 (4.5).
                 if model.skip() { return }
                 guard let live else {
-                    // 학습할 다음 세션이 없으면 연습으로 (13.1 시작 버튼).
+                    // 학습할 다음 코스가 없으면 연습으로 (13.2 시작 버튼).
                     if let practice = dockPractice { practiceSheet = PracticeSheetRoute(script: practice.script) }
                     return
                 }
-                startSession(live.session)
+                startCourse(live.course)
             }
         )
     }
 
     // MARK: 연습 (home-map.md 13번)
 
-    /// 다음 세션이 없을 때 시작 버튼이 여는 연습: 끝낸 지역(둘 다 끝냈으면 "연습 시작").
+    /// 다음 코스가 없을 때 시작 버튼이 여는 연습: 끝낸 지역(둘 다 끝냈으면 "연습 시작").
     private var dockPractice: (script: KanaScript, title: String)? {
         let done = library.scripts.filter { script in
             let scenes = library.scenes(script)
@@ -306,11 +301,6 @@ struct HomeView: View {
         }
         guard let last = done.last else { return nil }
         return (last, done.count > 1 ? L.practiceStartAll : L.practiceStart(library.title(of: last)))
-    }
-
-    /// 열린 연습 가운데 마지막 지역 (메뉴와 시트의 기본 문자).
-    private var latestPracticeScript: KanaScript? {
-        library.scripts.last(where: store.isPracticeOpen)
     }
 
     private func openPractice(_ script: KanaScript) {
@@ -333,15 +323,15 @@ struct HomeView: View {
         practiceRoute = nil
     }
 
-    // MARK: 세션 열고 닫기 (3.1, 3.4)
+    // MARK: 코스 열고 닫기 (3.1, 3.4)
 
-    private func startSession(_ session: TripSession) {
+    private func startCourse(_ course: TripCourse) {
         model?.freeze(liveLabels)
         coverActive = true
-        route = SessionRoute(sessionID: session.id)
+        route = CourseRoute(courseID: course.id)
     }
 
-    /// 세션을 닫으면 지도로. 덮개가 내려가기 전에 보여 준 칸을 쉼 자리에 두고 스택을 비운다 (4.2).
+    /// 코스를 닫으면 지도로. 덮개가 내려가기 전에 보여 준 칸을 쉼 자리에 두고 스택을 비운다 (4.2).
     private func closeToMap() {
         prepareTick += 1
         path = []
@@ -353,42 +343,43 @@ struct HomeView: View {
         if path.isEmpty { visibleTick += 1 }
     }
 
-    // MARK: 칸과 건물 (3.3)
+    // MARK: 장면 카드 (3.3)
 
-    private func openCard(_ session: TripSession, _ state: MapNodeState) {
-        guard library.scene(of: session)?.hasContent == true else {
+    /// 코스 칸: 그 코스를 고른 채 장면 카드.
+    private func openCard(_ course: TripCourse, _ state: MapNodeState) {
+        guard let scene = library.scene(of: course), scene.hasContent else {
             showsComingSoon = true
             return
         }
-        card = NodeCardRoute(sessionID: session.id, state: state)
+        card = SceneCardRoute(sceneID: scene.id, courseID: course.id)
     }
 
-    private func cardDismissed() {
-        guard let choice = pendingChoice else { return }
-        pendingChoice = nil
-        switch choice {
-        case .session(let session): startSession(session)
-        case .sceneWords(let sceneID): path.append(.scene(sceneID))
-        }
-    }
-
+    /// 장면 띠: 지금 여행지면 지금 코스, 끝낸·잠긴 여행지면 첫 코스를 고른 채 장면 카드.
     private func openScene(_ scene: TripScene) {
-        guard scene.hasContent else {
+        guard scene.hasContent, let first = library.courses(in: scene).first else {
             showsComingSoon = true
             return
         }
-        path.append(.scene(scene.id))
+        let course = store.isSceneCompleted(scene) ? first : (store.nextCourse(in: scene) ?? first)
+        card = SceneCardRoute(sceneID: scene.id, courseID: course.id)
+    }
+
+    /// 시트가 다 닫힌 뒤 덮개를 띄운다(시트와 덮개를 겹쳐 띄우지 않는다).
+    private func cardDismissed() {
+        guard let course = pendingCourse else { return }
+        pendingCourse = nil
+        startCourse(course)
     }
 
     // MARK: VoiceOver 알림 (4.5)
 
     private func announce(_ current: String) {
         let text: String
-        if let session = library.session(id: current), let scene = library.scene(of: session) {
-            if let step = session.step, step.index == 0, scene.order > 1 {
-                text = L.newSceneAnnouncement(scene: scene.name, step: step.name)
+        if let course = library.course(id: current), let scene = library.scene(of: course) {
+            if let step = course.step, step.index == 0, scene.order > 1 {
+                text = L.newSceneAnnouncement(scene: scene.name, step: L.readingCourseName(step.name))
             } else {
-                text = L.turnAnnouncement(scene: scene.name, session: L.sessionName(session))
+                text = L.turnAnnouncement(scene: scene.name, session: L.courseName(course))
             }
         } else {
             text = L.giriAllDone
@@ -397,11 +388,21 @@ struct HomeView: View {
     }
 
     #if DEBUG
-    /// 개발용: 지금 칸의 세션을 끝낸 것으로 저장하고 돌아온 연출을 본다.
+    /// 개발용: 지금 칸의 코스를 다 맞힌 것으로 끝내고 돌아온 연출을 본다(상자도 고친다).
     private func debugCompleteCurrent() {
         guard let target else { return }
         model?.freeze(liveLabels)
-        _ = SessionRun(session: target.session, store: store).complete()
+        DebugCourse.complete(target.course, store: store)
+        visibleTick += 1
+    }
+
+    /// 개발용: 아직 안 끝낸 코스를 앞에서부터 모두 다 맞힌 것으로 끝낸다(히라가나·가타카나 전부, 연습도 열림).
+    /// 실제로 끝낸 것과 같아서 엔과 아이템도 지급되고, 저장된 진도에 남는다.
+    private func debugUnlockAll() {
+        model?.freeze(liveLabels)
+        for course in library.courses.sorted(by: { $0.globalIndex < $1.globalIndex }) where !store.isCompleted(course) {
+            DebugCourse.complete(course, store: store)
+        }
         visibleTick += 1
     }
     #endif

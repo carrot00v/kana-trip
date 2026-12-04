@@ -32,7 +32,7 @@ SENTENCE = 22
 SENTENCES = 2
 # 쓰기 포인트: 96pt 기리 옆 4줄 = 11자 × 4 (giri-companion.md 2.3, 2026-11-15에 48자에서 낮춤).
 # 쓰기 포인트의 첫 문장은 375×667pt QC의 2줄(22자) 안에 든다. 한 문장 22자(SENTENCE) 검사가 이것을 함께 본다.
-LIMITS = {"단어 설명": 40, "장면 소개": 26, "쓰기 포인트": 44, "쌍 짚기": 28,
+LIMITS = {"단어 설명": 40, "장면 소개": 20, "쓰기 포인트": 44, "쌍 짚기": 28,
           "다른 글자 피드백": 28, "규칙 카드": 31, "규칙 첫 단어": 28}
 
 problems: list[str] = []
@@ -143,7 +143,9 @@ def main() -> int:
         cid = card["id"]
         if card.get("giri") != doc["card_giri"].get(cid):
             problems.append(f"규칙 카드 {cid}: 카드 대사가 문서와 다름")
-        if card.get("giriWord") != doc["card_word"].get(cid):
+        # 문서가 "(쓰이지 않음) …"으로 적은 안내는 그 단계에 규칙 칸이 든 단어가 없어 화면에 나오지 않는다(hira-handakuten).
+        want = (doc["card_word"].get(cid) or "").removeprefix("(쓰이지 않음) ") or None
+        if card.get("giriWord") != want:
             problems.append(f"규칙 카드 {cid}: 첫 단어 안내가 문서와 다름")
         if card.get("giri"):
             check_text("규칙 카드", cid, card["giri"])

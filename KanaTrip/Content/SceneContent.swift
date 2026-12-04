@@ -83,7 +83,7 @@ struct TripWord: Decodable, Identifiable {
     var spelledReading: String { Self.spell(units, romaji: units.map(\.romaji)) }
 }
 
-/// 장면 안의 단계 하나(간판, 메뉴 등). 단계 하나가 세션 하나다 (PLAN.md 5번).
+/// 장면 안의 자리 하나(간판, 메뉴 등). 자리 하나가 읽기 코스 하나다 (PLAN.md 5번).
 struct TripStep: Decodable, Identifiable, Hashable {
     /// `{장면 id}-a`, `{장면 id}-b`. 진도 저장 키이고, 보상 브랜치의 재화 지급 키도 이 값이다.
     let id: String
@@ -94,6 +94,8 @@ struct TripStep: Decodable, Identifiable, Hashable {
     let kana: [String]
     /// 단어. 데이터 순서다.
     let words: [TripWord]
+    /// 이 읽기 코스의 단어 읽기 챕터에 내는 단어의 표기(고른 순서, learning-steps.md 3.5 표). 없으면 고르기 규칙으로 계산한다.
+    let readingWords: [String]?
 
     /// 장면 id. 데이터를 읽은 뒤 채운다.
     fileprivate(set) var sceneID = ""
@@ -111,21 +113,21 @@ struct TripStep: Decodable, Identifiable, Hashable {
     var number: Int { index + 1 }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, giriName, kana, words
+        case id, name, giriName, kana, words, readingWords
     }
 
     static func == (lhs: TripStep, rhs: TripStep) -> Bool { lhs.id == rhs.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
-/// 세션 하나. 장면마다 단계 a 세션, 단계 b 세션, 종합 퀴즈 세션의 3개다.
-/// 진도 저장 키와 보상 지급 키가 `id`다: `{장면 id}-a`, `{장면 id}-b`, `{장면 id}-quiz`.
-struct TripSession: Identifiable, Hashable {
+/// 코스 하나 (learning-steps.md 2번). 장면마다 읽기 코스 a, 읽기 코스 b, 쓰기 코스의 3개다.
+/// 진도 저장 키와 보상 지급 키가 `id`다: `{장면 id}-a`, `{장면 id}-b`, `{장면 id}-write`.
+struct TripCourse: Identifiable, Hashable {
     enum Kind: Hashable {
-        /// 단계 세션: 배우기 → 단어 읽기.
-        case step(TripStep)
-        /// 종합 퀴즈: 장면 글자 전부 + 앞 장면 복습 글자.
-        case quiz
+        /// 읽기 코스: [복습] → 새 글자 → [읽기 규칙] → 글자 퀴즈 → 단어 읽기.
+        case reading(TripStep)
+        /// 쓰기 코스: [복습] → 따라 쓰기 → 안 보고 쓰기.
+        case writing
     }
 
     let id: String
@@ -133,17 +135,25 @@ struct TripSession: Identifiable, Hashable {
     let kind: Kind
     /// 장면 안의 순서(1, 2, 3).
     let number: Int
-    /// 앱 전체에서의 순서(히라가나 → 가타카나). 열리는 순서를 정한다. 히라가나 장면 8 종합 퀴즈 다음이 가타카나 장면 1 단계 a.
+    /// 앱 전체에서의 순서(히라가나 → 가타카나). 열리는 순서를 정한다. 히라가나 장면 8 쓰기 다음이 가타카나 장면 1 읽기 a.
     let globalIndex: Int
+    let script: KanaScript
+    /// 문자 안의 코스 번호 1~24 (learning-steps.md 1번). 장면 k의 읽기 a = 3k−2, 읽기 b = 3k−1, 쓰기 = 3k. 복습 기한을 이 값으로 센다.
+    let courseNumber: Int
 
     var step: TripStep? {
-        if case .step(let step) = kind { return step }
+        if case .reading(let step) = kind { return step }
         return nil
     }
 
-    var isQuiz: Bool { step == nil }
+    var isWriting: Bool { step == nil }
 
-    static func quizID(sceneID: String) -> String { "\(sceneID)-quiz" }
+    static func writeID(sceneID: String) -> String { "\(sceneID)-write" }
+    /// 버전 5까지 쓰기 코스 자리의 id(종합 퀴즈). 진도 옮기기에만 쓴다 (learning-steps.md 10번).
+    static func legacyQuizID(sceneID: String) -> String { "\(sceneID)-quiz" }
+
+    /// 장면 k(1부터)의 코스 번호.
+    static func courseNumber(sceneOrder: Int, number: Int) -> Int { (sceneOrder - 1) * 3 + number }
 }
 
 /// 장면 하나. 단계 2개로 나뉜다.
@@ -154,7 +164,7 @@ struct TripScene: Decodable, Identifiable {
     let name: String
     /// 기리 대사의 {장면} 자리에 쓰는 짧은 이름 (giri-lines.md 12.1). 없으면 `name`.
     let giriName: String?
-    /// 장면 진입에서 단계 a가 할 차례일 때 기리가 하는 장면 소개 (giri-lines.md 4.1). 없으면 고정 대사.
+    /// 장면 소개 한 줄 (giri-lines.md 4.1, 12.2, 20자). 지도 기리가 그 여행지의 첫 코스가 할 차례일 때 말한다 (home-map.md 2.5).
     let giriIntro: String?
     /// SF Symbols 이름. 글자 소개의 단어 카드와 큰 글자 크기의 홈에서 쓴다.
     let icon: String?
@@ -190,8 +200,8 @@ final class ContentLibrary {
     let scenes: [TripScene]
     /// 모든 단계를 히라가나 1a → 1b → 2a → … → 가타카나 1a → … 순서로.
     let steps: [TripStep]
-    /// 모든 세션을 1a → 1b → 1퀴즈 → 2a → … 순서로(히라가나 다음 가타카나).
-    let sessions: [TripSession]
+    /// 모든 코스를 1a → 1b → 1쓰기 → 2a → … 순서로(히라가나 다음 가타카나).
+    let courses: [TripCourse]
     /// 장면 데이터가 있는 문자. 순서대로.
     let scripts: [KanaScript]
     private let titles: [KanaScript: String]
@@ -210,6 +220,8 @@ final class ContentLibrary {
     private let pairLines: [String: String]
     /// 쓰기에서 다른 글자를 쓴 것 같을 때의 말 (katakana-tips.md 5번). 키는 "써야 할 글자 + 쓴 것 같은 글자", 방향이 있다.
     private let writeHints: [String: String]
+    /// 새 글자 화면의 외우는 힌트 한 줄 (`kana_read_hints.json`, kana-read-hints.md). 쓰기 포인트와 따로 둔다.
+    private let readHints: [String: String]
     /// 읽기 규칙 카드. 단계 순서(히라가나 → 가타카나), 같은 단계 안에서는 `order` 순서.
     let ruleCards: [RuleCard]
     /// 파생 글자 표 (quiz-rules.md 14.2). 두 문자를 합친 것. 키가 겹치지 않는다.
@@ -268,15 +280,19 @@ final class ContentLibrary {
         self.titles = titles
         self.scripts = scripts
         steps = scenes.flatMap(\.steps)
-        var sessions: [TripSession] = []
+        var courses: [TripCourse] = []
         for scene in scenes {
             for step in scene.steps {
-                sessions.append(TripSession(id: step.id, sceneID: scene.id, kind: .step(step), number: step.number, globalIndex: sessions.count))
+                courses.append(TripCourse(id: step.id, sceneID: scene.id, kind: .reading(step), number: step.number,
+                                          globalIndex: courses.count, script: scene.script,
+                                          courseNumber: TripCourse.courseNumber(sceneOrder: scene.order, number: step.number)))
             }
-            sessions.append(TripSession(id: TripSession.quizID(sceneID: scene.id), sceneID: scene.id, kind: .quiz,
-                                        number: scene.steps.count + 1, globalIndex: sessions.count))
+            let number = scene.steps.count + 1
+            courses.append(TripCourse(id: TripCourse.writeID(sceneID: scene.id), sceneID: scene.id, kind: .writing,
+                                      number: number, globalIndex: courses.count, script: scene.script,
+                                      courseNumber: TripCourse.courseNumber(sceneOrder: scene.order, number: number)))
         }
-        self.sessions = sessions
+        self.courses = courses
         var byKana: [String: TripStep] = [:]
         for step in steps {
             for char in step.kana where byKana[char] == nil { byKana[char] = step }
@@ -310,6 +326,21 @@ final class ContentLibrary {
         confusable = pairs
         pairLines = lines
         writeHints = hints
+
+        struct HintsFile: Decodable { let hints: [String: String] }
+        if let url = Bundle.main.url(forResource: "kana_read_hints", withExtension: "json"),
+           let data = try? Data(contentsOf: url),
+           let file = try? JSONDecoder().decode(HintsFile.self, from: data) {
+            readHints = file.hints
+        } else {
+            assertionFailure("kana_read_hints.json을 읽지 못함")
+            readHints = [:]
+        }
+    }
+
+    /// 새 글자 화면(N1)의 외우는 힌트 한 줄. 없으면 nil.
+    func readHint(_ char: String) -> String? {
+        readHints[char]
     }
 
     /// 다른 글자를 쓴 것 같을 때의 말 (`GiriSpeech.writingHint`).
@@ -342,9 +373,8 @@ final class ContentLibrary {
         steps.filter { $0.script == script }
     }
 
-    func sessions(_ script: KanaScript) -> [TripSession] {
-        let ids = Set(scenes(script).map(\.id))
-        return sessions.filter { ids.contains($0.sceneID) }
+    func courses(_ script: KanaScript) -> [TripCourse] {
+        courses.filter { $0.script == script }
     }
 
     func ruleCards(_ script: KanaScript) -> [RuleCard] {
@@ -394,21 +424,21 @@ final class ContentLibrary {
         return nil
     }
 
-    func session(id: String) -> TripSession? {
-        sessions.first { $0.id == id }
+    func course(id: String) -> TripCourse? {
+        courses.first { $0.id == id }
     }
 
-    func sessions(in scene: TripScene) -> [TripSession] {
-        sessions.filter { $0.sceneID == scene.id }
+    func courses(in scene: TripScene) -> [TripCourse] {
+        courses.filter { $0.sceneID == scene.id }
     }
 
-    /// 같은 장면의 다음 세션. 종합 퀴즈면 nil.
-    func session(after session: TripSession) -> TripSession? {
-        sessions.first { $0.sceneID == session.sceneID && $0.number == session.number + 1 }
+    /// 같은 장면의 다음 코스. 쓰기 코스면 nil.
+    func course(after course: TripCourse) -> TripCourse? {
+        courses.first { $0.sceneID == course.sceneID && $0.number == course.number + 1 }
     }
 
-    func scene(of session: TripSession) -> TripScene? {
-        scene(id: session.sceneID)
+    func scene(of course: TripCourse) -> TripScene? {
+        scene(id: course.sceneID)
     }
 
     /// 글자를 새로 배우는 단계.

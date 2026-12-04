@@ -116,22 +116,32 @@ enum GiriSpeech {
         return explanation
     }
 
-    // MARK: 종합 퀴즈 (QA, QD, QC)
+    // MARK: 고르기·쓰기 문항 (QA, QL, QB, WQ, QC)
 
-    /// 문항이 나올 때의 말. 다시 내는 문항 → 부의 첫 문항(2부, 3부) → 질문 순서로 고른다.
-    /// - Parameter isListenStart: 부 안에서 앞 문항이 듣기가 아니고 이 문항이 듣기 (quiz-rules.md 13.8 "듣기로 바뀌는 첫 문항").
-    static func question(kind: QuizKind, isPartStart: Bool, isRetry: Bool, isListenStart: Bool = false) -> String {
+    /// 문항이 나올 때의 말. 다시 내는 문항 → 챕터의 첫 문항(단어 읽기, 안 보고 쓰기) → 질문 순서로 고른다.
+    /// - Parameter isListenStart: 챕터 안에서 앞 문항이 듣기가 아니고 이 문항이 듣기 (quiz-rules.md 13.8 "듣기로 바뀌는 첫 문항").
+    /// - Parameter chapterStart: 챕터의 첫 문항이면 그 챕터 (scene-flow.md 14번 "챕터 첫 문항").
+    static func question(kind: QuizKind, chapterStart: ChapterKind?, isRetry: Bool, isListenStart: Bool = false) -> String {
         if isRetry {
             if kind.isListening { return L.giriRetryListen }
             return kind == .recallWrite ? L.giriRetryWrite : L.giriRetryRead
         }
+        if let chapterStart {
+            switch (chapterStart, kind) {
+            case (.kanaQuiz, .readingChoice): return L.giriAskKanaQuizStart
+            case (.review, .readingChoice), (.review, .romajiChoice): return L.giriAskReviewStart
+            case (.words, .wordReading): return L.giriPartWord
+            case (_, .recallWrite): return L.giriPartWrite
+            default: break
+            }
+        }
         switch kind {
         case .readingChoice: return L.giriAskKana
-        case .wordReading: return isPartStart ? L.giriPartWord : L.giriAskWord
-        case .recallWrite: return isPartStart ? L.giriPartWrite : L.giriAskWrite
-        // 듣기 문항은 1부·2부 안에 들어가므로 부의 첫 문항 말 대신, 듣기로 바뀌는 첫 문항이면 그 말 (13.8).
-        case .listenKana: return isListenStart || isPartStart ? L.giriListenStart : L.giriAskListenKana
-        case .listenWord: return isListenStart || isPartStart ? L.giriListenStart : L.giriAskListenWord
+        case .wordReading: return L.giriAskWord
+        case .recallWrite: return L.giriAskWrite
+        // 듣기 문항은 글자 퀴즈·복습 안에 섞이므로, 듣기로 바뀌는 첫 문항이면 그 말 (13.8).
+        case .listenKana: return isListenStart ? L.giriListenStart : L.giriAskListenKana
+        case .listenWord: return isListenStart ? L.giriListenStart : L.giriAskListenWord
         case .romajiChoice: return L.giriAskRomaji
         }
     }
@@ -159,6 +169,11 @@ enum GiriSpeech {
             return listenWordWrong(wrong, word: word, lookup: lookup)
         case .wordReading:
             guard let wrong, let k = wrong.original else { return nil }
+            // 칸 빼기 오답 (learning-steps.md 3.5): 바꿔 넣은 글자가 없다.
+            if wrong.replacement == nil {
+                if k == "っ" || k == "ッ" { return L.giriDroppedSokuon(k) }
+                if k == "ー" { return L.giriDroppedLong }
+            }
             if let s = wrong.replacement, let line = lookup.pairLine(k, s) { return line }
             let romaji = wrong.changedIndex.flatMap { i in word?.units.indices.contains(i) == true ? word?.units[i].romaji : nil }
             guard let romaji else { return nil }
@@ -207,87 +222,50 @@ enum GiriSpeech {
     // MARK: 홈 (H)
 
     enum HomeTurn: Equatable {
-        /// 아무것도 하지 않음 (장면 1 단계 a 처음).
+        /// 아무것도 하지 않음 (장면 1 읽기 a 처음).
         case first(scene: String)
-        /// 다음 장면 단계 a 차례.
+        /// 여행지의 첫 코스가 할 차례이고 장면 소개 대사가 있음 (home-map.md 2.5, 2026-12-02 PM 결정).
+        case sceneIntro(String)
+        /// 다음 장면 읽기 a 차례.
         case newScene(scene: String, step: String)
-        /// 단계 b 차례.
+        /// 읽기 b 차례.
         case stepB(scene: String, step: String)
-        /// 종합 퀴즈 차례.
-        case quiz(scene: String)
-        /// 하던 중. `session`은 단계 이름 또는 "종합 퀴즈".
-        case resume(scene: String, session: String)
-        /// 가타카나 장면 1 단계 a 처음 (home-map.md 12.4).
+        /// 쓰기 코스 차례.
+        case writing(scene: String)
+        /// 하던 중. `course`는 코스 이름.
+        case resume(scene: String, course: String)
+        /// 가타카나 장면 1 읽기 a 처음 (home-map.md 12.4).
         case katakanaStart(scene: String)
         case allDone
         case comingSoon
     }
 
-    static func home(_ turn: HomeTurn) -> String {
-        switch turn {
-        case .first(let scene): L.giriHomeFirst(scene)
-        case .katakanaStart: L.giriHomeLineKatakanaStart
-        case .newScene(let scene, let step): L.giriHomeNewScene(scene: scene, step: step)
-        case .stepB(let scene, let step): L.giriHomeStepB(scene: scene, step: step)
-        case .quiz(let scene): L.giriHomeQuiz(scene)
-        case .resume(let scene, let session): L.giriHomeResume(scene: scene, session: session)
-        case .allDone: L.giriAllDone
-        case .comingSoon: L.giriComingSoon
-        }
-    }
-
-    /// 홈 지도 기리의 한 줄 대사 (home-map.md R2.5). 지도 말풍선과 큰 글자 크기의 아래 카드, VoiceOver가 쓴다.
+    /// 홈 지도 기리의 한 줄 대사 (home-map.md 2.5). 지도 말풍선과 큰 글자 크기의 아래 카드, VoiceOver가 쓴다.
     static func homeLine(_ turn: HomeTurn) -> String {
         switch turn {
         case .first(let scene): L.giriHomeLineFirst(scene)
+        case .sceneIntro(let line): line
         case .katakanaStart: L.giriHomeLineKatakanaStart
         case .newScene(let scene, _): L.giriHomeLineNewScene(scene)
         case .stepB(_, let step): L.giriHomeLineStepB(step)
-        case .quiz: L.giriHomeLineQuiz
+        case .writing: L.giriHomeLineWriting
         case .resume: L.giriHomeLineResume
         case .allDone: L.giriAllDone
         case .comingSoon: L.giriComingSoon
         }
     }
 
-    // MARK: 장면 진입 (S)
-
-    enum SceneTurn: Equatable {
-        case stepA(scene: String, step: String, intro: String?)
-        case stepB(step: String)
-        case quiz
-        case resume(session: String)
-        case done(scene: String)
-    }
-
-    static func scene(_ turn: SceneTurn) -> String {
-        switch turn {
-        case .stepA(let scene, let step, let intro):
-            if let intro, !intro.isEmpty { intro } else { L.giriSceneStepA(scene: scene, step: step) }
-        case .stepB(let step): L.giriSceneStepB(step)
-        case .quiz: L.giriSceneQuiz
-        case .resume(let session): L.giriSceneResume(session)
-        case .done(let scene): L.giriSceneDone(scene)
-        }
-    }
-
-    // MARK: 퀴즈 안내 (QI)
-
-    static func quizIntro(scene: String, isReplay: Bool) -> String {
-        isReplay ? L.giriQuizIntroReplay : L.giriQuizIntro(scene)
-    }
-
     // MARK: 완료 (C1, C2)
 
     enum Completion: Equatable {
-        /// 단계 a를 처음 끝냄.
+        /// 읽기 a를 처음 끝냄.
         case stepA(step: String, next: String)
-        /// 단계 b를 처음 끝냄.
+        /// 읽기 b를 처음 끝냄.
         case stepB
-        /// 끝낸 단계를 다시 함.
+        /// 끝낸 읽기 코스를 다시 함.
         case stepReplay
-        /// 통과한 퀴즈를 다시 함.
-        case quizReplay
+        /// 끝낸 쓰기 코스를 다시 함.
+        case writingReplay
         /// 장면 완료(C2).
         case scene(scene: String, hadWrong: Bool, isLastScene: Bool)
     }
@@ -297,7 +275,7 @@ enum GiriSpeech {
         case .stepA(let step, let next): L.giriDoneStepA(step: step, next: next)
         case .stepB: L.giriDoneStepB
         case .stepReplay: L.giriDoneStepReplay
-        case .quizReplay: L.giriDoneQuizReplay
+        case .writingReplay: L.giriDoneWritingReplay
         case .scene(let scene, let wrong, let last):
             if last { L.giriDoneAll } else if wrong { L.giriDoneSceneWrong } else { L.giriDoneScene(scene) }
         }

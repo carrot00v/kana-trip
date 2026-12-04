@@ -241,7 +241,8 @@ def main() -> int:
             if i < len(d6):
                 _, a6, b6 = d6[i]
                 check((unread, unread_base) == (a6, b6), f"{key} {text}: 계산 {unread}/{unread_base} / 문서 6번 {a6}/{b6}")
-        not_used = [k for k in st["kana"] if k not in used]
+        # 1a こ, 5b も는 자기 자리 단어가 없다 (2026-11-30 짝 떼기, hiragana-allocation.md 6번, learning-steps.md 6번).
+        not_used = [k for k in st["kana"] if k not in used and (key, k) not in {("1a", "こ"), ("5b", "も")}]
         check(not not_used, f"{key}: 자기 단계 단어에 안 나오는 새 글자 {not_used}")
         report_rows.append(f"  {key} {scene['name']} {st['name']}: 새 글자 {' '.join(st['kana'])} ({len(st['kana'])}자, 누적 {len(known)}자) | " + ", ".join(row))
 

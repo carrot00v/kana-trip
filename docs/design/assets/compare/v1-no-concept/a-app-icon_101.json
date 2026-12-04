@@ -1,0 +1,9 @@
+{
+  "prompt": "Flat vector illustration with a clean, modern look. Simple geometric shapes, smooth clean edges, no outlines, flat color fills with at most one soft shade per shape, gently rounded corners. Limited color palette of deep indigo blue, soft sky blue, warm cream, muted vermilion, sand beige and light gray. Calm, friendly, uncluttered composition with generous empty space. App icon artwork. A solid deep indigo blue background fills the entire square edge to edge. In the center, one thick warm cream brush stroke curves downward and finishes with a small round loop at its end, like a single handwritten pen stroke. Behind the upper right of the stroke sits a small muted vermilion circle like a rising sun. The motif stays inside the central seventy percent of the square with even margins on all sides. Bold and simple, readable at a very small size. No border, no frame, no drawn rounded corners, no drop shadow. Pure illustration with no writing anywhere: no text, no letters, no numbers, no Japanese characters, no Korean characters, no logos, no watermark, no signature. Every sign, board, curtain and lantern is completely blank. Plain smooth surfaces, no photorealism, no 3D rendering, no grain texture, no bright pure green, no bright pure red.",
+  "seed": 101,
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16"
+}

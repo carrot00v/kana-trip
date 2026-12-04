@@ -53,55 +53,6 @@ struct WordGlyphs: View {
     }
 }
 
-/// 글자 소개의 단어 카드. 지금 글자가 나오는 단계 단어 하나를 보여 준다. 누를 수 없다.
-struct SceneWordCard: View {
-    let scene: TripScene
-    let char: String
-    let intro: IntroWord
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                if let icon = scene.icon {
-                    Image(systemName: icon)
-                }
-                Text(title)
-            }
-            .font(.footnote)
-            .foregroundStyle(Color.inkSecondary)
-
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                WordGlyphs(word: intro.word, size: 28) { kana in
-                    if kana == char { .current } else if intro.known.contains(kana) { .learned } else { .unlearned }
-                }
-                Spacer(minLength: 0)
-                Text(intro.word.meaning)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.ink)
-                    .lineLimit(1)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 12))
-        .cardOutline(cornerRadius: 12)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(label))
-    }
-
-    /// "스시집 메뉴 단어". 단어가 실린 단계의 이름을 쓴다.
-    private var title: String { L.stepWords(scene: scene.name, step: intro.step.name) }
-
-    /// "스시집 메뉴 단어, いか의 か, 오징어". 가나는 일본어로 읽게 한다.
-    private var label: AttributedString {
-        AttributedString("\(title), ")
-            + KanaText.japanese(intro.word.text)
-            + AttributedString(L.possessive)
-            + KanaText.japanese(char)
-            + AttributedString(", \(intro.word.meaning)")
-    }
-}
-
 /// 넓이가 모자라면 줄을 바꾸고 줄마다 가운데로(또는 왼쪽으로) 모으는 배치.
 struct CenteredFlow: Layout {
     var spacing: CGFloat = 16

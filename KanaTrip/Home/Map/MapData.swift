@@ -37,9 +37,12 @@ struct MapMetrics: Decodable {
     /// 칸 종류별 x(폭 비율): 단계 a, 단계 b, 종합 퀴즈. 모든 장면 같다.
     let columns: [String: CGFloat]
     let stepGap: CGFloat
-    /// 세션 칸(캡슐) 폭 = min(nodeWidth, nodeWidthRatio × 지도 폭).
+    /// 코스 칸(캡슐) 폭 = min(nodeWidth, nodeWidthRatio × 지도 폭). 2026-12-02 min(160, 0.41W) (home-map.md 2.1).
     let nodeWidth: CGFloat
     let nodeWidthRatio: CGFloat
+    /// 연습 칸 폭 = min(practiceWidth, practiceWidthRatio × 지도 폭). 넓히지 않고 min(152, 0.38W) 그대로.
+    let practiceWidth: CGFloat
+    let practiceWidthRatio: CGFloat
     let nodeHeight: CGFloat
     /// 완료·잠김 칸의 테 굵기.
     let nodeRing: CGFloat
@@ -81,6 +84,11 @@ struct MapMetrics: Decodable {
     /// 지도 폭에서의 세션 칸 폭.
     func nodeWidth(in width: CGFloat) -> CGFloat {
         min(nodeWidth, (nodeWidthRatio * width).rounded(.down))
+    }
+
+    /// 지도 폭에서의 연습 칸 폭.
+    func practiceWidth(in width: CGFloat) -> CGFloat {
+        min(practiceWidth, (practiceWidthRatio * width).rounded(.down))
     }
 }
 
@@ -128,7 +136,7 @@ struct MapSection: Decodable, Identifiable {
 
 struct MapNode: Decodable, Identifiable, Equatable {
     enum Kind: String, Decodable {
-        case start, band, step, quiz, gate, review
+        case start, band, step, write, gate, review
         /// 이 앱이 모르는 새 종류. 그리지 않는다.
         case unknown
 
@@ -148,7 +156,7 @@ struct MapNode: Decodable, Identifiable, Equatable {
     /// 장면 띠의 기리 자리 [x, y](기리 가운데). 장면을 넘는 깡충의 중간 착지점 (R2.4).
     let front: [CGFloat]?
 
-    var isSession: Bool { kind == .step || kind == .quiz }
+    var isSession: Bool { kind == .step || kind == .write }
 }
 
 /// 곧은 점선 한 조각: [시작점, 끝점]. y는 `to` 칸이 든 구간 바닥에서 잰 값(앞 구간으로 넘어가면 음수) (R2.3).
@@ -223,7 +231,7 @@ struct MapLayout: Equatable {
         var firstFromBottom: CGFloat = 0
         var below: CGFloat = 0
         search: for section in sections {
-            for node in section.nodes where node.kind == .step || node.kind == .quiz {
+            for node in section.nodes where node.kind == .step || node.kind == .write {
                 firstFromBottom = below + node.y
                 break search
             }

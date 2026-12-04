@@ -91,7 +91,7 @@
 | 4b | こちら | 이쪽 | 필요 | 3 | word-kochira | A wooden direction signpost: one wide horizontal pale light wood board shaped like a big arrow pointing to the right, with a pointed right end and a straight left end, mounted on a short warm wood brown post, the board face plain and empty, front view. | | | 방식 A. 화살표 모양 나무 판에 こちら를 합성. 방향은 판 모양(오른쪽 끝이 뾰족)이 보이고 따로 화살표를 그리지 않는다. 2026-11-15 사용자 결정으로 채움(3차 배치) |
 | 4b | のりば | 타는 곳 | 필요 | 2 | word-noriba | A short section of a train platform edge with a yellow tactile paving strip, and the side of a pale cream commuter train with an open door stopped beside it, seen from the front at a slight angle, no signs. | | | word-eki와 구분되게 승강장 끝과 열린 문 |
 | 4b | でぐち | 출구 | 필요 | 3 | word-deguchi | A wide horizontal rectangular train station exit sign board in bright warm yellow, hanging from two short thin rods at the top, the whole yellow face plain and empty, front view, flat. | | | 방식 A. 노란 역 출구 표지판(빈 판)에 でぐち를 합성. 탁점은 바탕 글자에 두 획을 더해 그린다(획 데이터는 기본 46자). 2026-11-15 사용자 결정으로 채움(3차 배치) |
-| 4b | いりぐち | 입구 | 필요 | 3 | word-iriguchi | A wide horizontal rectangular train station entrance sign board in solid dark indigo, hanging from two short thin rods at the top, the whole dark indigo face plain and empty, front view, flat. | | | 방식 A. でぐち와 같은 모양의 남색 판에 크림색 いりぐち를 합성. 판 색(노랑/남색)으로 でぐち와 구분. 2026-11-15 사용자 결정으로 채움(3차 배치) |
+| 4a | いりぐち | 입구 | 필요 | 3 | word-iriguchi | A wide horizontal rectangular train station entrance sign board in solid dark indigo, hanging from two short thin rods at the top, the whole dark indigo face plain and empty, front view, flat. | | | 방식 A. でぐち와 같은 모양의 남색 판에 크림색 いりぐち를 합성. 판 색(노랑/남색)으로 でぐち와 구분. 2026-11-15 사용자 결정으로 채움(3차 배치). 2026-11-30 단계를 4b → 4a로 옮김(그림은 그대로) |
 
 ### 2.5 장면 5 신사·축제
 
@@ -229,7 +229,7 @@
 | 항목 | 내용 |
 |---|---|
 | 아이템 | おしんこ, 한국어 "절임 반찬"(예: 다쿠앙), 슬롯 손 |
-| 읽기 | お(2b) し(1a) ん(2a) こ(1b). 장면 2까지 배운 글자로 다 읽힌다(못 읽는 글자 0). 장면 2 글자 お ん이 들어간다 |
+| 읽기 | お(2b) し(1a) ん(2a) こ(1a, 2026-11-30 전에는 1b). 장면 2까지 배운 글자로 다 읽힌다(못 읽는 글자 0). 장면 2 글자 お ん이 들어간다 |
 | 장면과 맞음 | 돈카츠 정식은 밥·된장국과 함께 절임 반찬이 붙어 나온다. 같은 장면의 おひつ(밥통)와 함께 "정식 한 상"을 이룬다 |
 | 꾸미기와 맞음 | 오니기리 곁에 노란 다쿠앙을 곁들이는 차림과 맞다. 그림은 tonkatsu.png처럼 **젓가락으로 집은 노란 다쿠앙 한두 조각**으로 그리면 손 슬롯 규격(세로로 선 모양, 아래 가운데가 쥐는 점)과 64pt에서의 단순한 실루엣(노란 반달)을 지킨다 |
 | 학습 단어와 겹침 | 60단어에 없다. 규칙 1에 걸리지 않는다 |
@@ -276,3 +276,176 @@ PLAN.md 3번 "그림 움직임"대로 정지 그림 + 움직이는 벡터 레이
 - 김 레이어 하나(3줄, 위로 오르며 사라짐)를 만들어 뜨거운 음식·온천·차에 위치와 크기만 바꿔 쓰면 작업량이 줄어든다.
 - 움직임 후보는 있지만 추천에서 뺀 것: word-soba·word-kitsune·word-wakame·word-tanuki·word-okame·word-yakisoba·word-ofuro·word-hinoki(김, 같은 레이어로 나중에 붙이기 쉬움), word-yakitori(연기), word-omamori(끈), word-yukata(흔들림, 걸린 옷이라 움직임이 약함).
 - 단어 그림이 나오는 화면에는 기리도 나온다. 한 화면에 반복 움직임 하나라는 규칙(PLAN.md 3번 "시각 스타일"은 기리의 움직임 기준)과 단어 그림 움직임이 함께 있을 때의 처리는 designer가 정한다.
+
+## 6. 가타카나 57단어
+
+- 작성: 2026-12-05, planner
+- 근거: 사용자 요청 "이미지 없는 화면들 확인해서 요청해 놔"(PM 전달). 단어 읽기에서 맞힌 뒤 그림이 안 나오는 가타카나 단어 57개의 주문서다. 이미 그린 16장(`tools/word_art_katakana.json`, `docs/design/word-art/brief.md` 5.5)은 여기 넣지 않았다.
+- 기준 문서: `docs/content/katakana-allocation.md`(단어, 뜻, 단계), `KanaTrip/Resources/katakana_scenes.json`(뜻 `meaning`), `docs/research/katakana-word-verification.md`, `docs/content/reward-system.md` 4.6(가타카나 아이템 후보), `docs/design/home-map.md` 12.6 A(장면 띠 그림 대상).
+- 웹 검색 없이 썼다. 현지 모습을 작성자 지식으로만 적은 곳은 [지식], 확인이 필요한 곳은 "조사 필요"로 적었다.
+
+### 6.0 요약
+
+| 우선순위 | 뜻 | 단어 수 | 새로 그릴 장수 | 기존 그림 재사용 |
+|---|---|---|---|---|
+| 1 | 장면 대표, 여행 중 자주 봄 | 19 | 17 | 2 (ヒレ ← word-hirekatsu, カツ ← word-tonkatsu) |
+| 2 | 그리면 도움이 됨 | 26 | 26 | |
+| 3 | 물건이 아니거나 짝과 구분이 약해 그림이 덜 분명함(방식 C 또는 약점 있음) | 9 | 9 | |
+| 그림 없음 권장 | 그리면 뜻을 잘못 떠올리게 하거나 상표 없이 알아볼 수 없음 | 3 | 0 | |
+| 합계 | | 57 | 52 | 2 |
+
+- 그림 없음 권장 3개: ノンアルコール, マツキヨ, ハイオク (이유는 각 표의 비고, 대안은 6.10).
+- 예상 시간(한 장 4~5분, 후보 1장 기준): 새로 그릴 52장 약 3시간 30분~4시간 20분. 이미 그린 16장처럼 단어당 시드 2개까지 쓰면 최대 약 7시간~8시간 40분. 우선순위 1의 17장만 먼저 하면 약 1시간 10분~1시간 25분.
+- 먼저 그릴 순서: 우선순위 1 → 2 → 3, 같은 우선순위 안에서는 장면 순서(6.10).
+- 장면마다 우선순위 1은 2~3개다: 카페 3, 식당 3(재사용 2 포함), 술집 2, 편의점 3, 드럭스토어 2, 호텔 2, 렌터카 2, 공항 2. 이미 그린 16장(장면당 2장)과 합치면 장면마다 그림 4~5장이 먼저 생긴다.
+
+### 6.1 공통 규격 (1번과 다른 점만)
+
+1번 공통 규격(화풍, 조립, 1024×1024, 옅은 회색 바탕 → 투명, 글자 없음, 색 규칙, 움직이는 부분 없음)을 그대로 따른다. 다른 점:
+
+| 항목 | 값 |
+|---|---|
+| 파일 이름 | `word-{로마자}`. 이미 그린 16장과 같은 규칙: 장음 ー는 쓰지 않고(`pasupoto`, `remonsawa`), ッ는 다음 자음을 겹쳐 쓰고(`beddo`, `sandoicchi`), ン은 n, 아포스트로피는 뺀다(non'arukōru → `nonarukoru`). 히라가나 단어·이미 그린 가타카나와 겹치는 이름은 없다 |
+| json으로 옮길 때 | `tools/word_art_katakana.json`의 `words`에 한 줄씩: `name`(파일 이름에서 `word-` 뺀 것), `kana`(단어 열), `ko`(뜻 열), `scene`(절 제목의 장면 id), `step`(단어 열 괄호 안 a/b → `{장면 id}-a`), `subject`(Subject 열). 재사용 2개와 그림 없음 3개는 넣지 않는다 |
+| 재사용 | ヒレ, カツ는 히라가나 단어 그림을 그대로 쓴다. 새 파일을 만들지 않고 `katakana_scenes.json`의 `art`가 기존 그림을 가리키게 하는 방식은 developer가 정한다 |
+| 바닥 | ユニットバス만 공통 끝 문장(OBJECT_RULES)의 "no floor"를 뺀다(2.7 くつをぬいでください와 같은 처리). 비고에 적었다 |
+| 장면 띠 그림과 같은 대상 | コーヒー(thumb-cafe), カレー(thumb-restaurant), ビール(thumb-drinks), カップヌードル(thumb-konbini)는 띠 그림과 대상이 같다. 띠 그림은 칸색 바탕·김이 있고 72pt용이라 재사용하지 않고 새로 그린다(2번 표 위의 규칙과 같다). 구도나 세부를 다르게 적었다 |
+| 리워드 아이템과 같은 말 | トースト(`toast`, 머리), フランク(`frank`, 속재료)는 가타카나 아이템 후보(reward-system.md 4.6, PM 확인 전)와 이름이 같다. とんかつ 예외(2026-11-16)와 같은 취급으로 보고, 단어 그림은 아이템과 다른 모습(접시 위 토스트, 꼬치에 세운 소시지)으로 적었다 |
+| 얼음·흰 물건 | 옅은 회색 얼음·은색은 바탕 지우기에서 지워질 수 있어 얼음은 "outlined in pale sky blue", 은색은 하늘색 쪽으로 적었다 |
+
+열 설명: **단어**는 표기와 단계(a/b), **우선순위**는 6.0 표의 뜻, **방식**은 물건(그 물건 하나) / B 구성(모양·색·구성으로 짝과 구분) / C 장면의 물건(물건이 아닌 말을 그 말이 쓰이는 자리의 물건으로) / 재사용 / 없음.
+
+### 6.2 장면 1 카페 (`cafe`)
+
+| 단어 | 뜻 | 우선순위 | 파일 이름 | Subject | 방식·비고 |
+|---|---|---|---|---|---|
+| アイス (a) | 아이스(차가운) | 1 | word-aisu | One tall clear plastic cafe takeout cup with a flat clear lid and a straight warm yellow straw, packed to the top with large clear ice cubes outlined in pale sky blue, light warm brown iced coffee filling the gaps between the ice, seen from the front, the cup completely plain with no logo and no print. | C 장면의 물건. 뜻은 "차가운"이라 얼음 가득한 컵으로 보인다(アイスコーヒー의 アイス). 일본에서 アイス 단독은 아이스크림도 뜻한다[지식]. 그림은 장면의 뜻을 따른다. コーヒー(뜨거운 잔)와 컵·얼음으로 구분 |
+| ラテ (a) | 라테 | 2 | word-rate | One tall clear glass of cafe latte seen from the front, showing three flat layers: pale beige milk at the bottom, a band of warm brown coffee in the middle and a thick white milk foam layer on top, no handle, no saucer, no spoon, no straw, no steam. | B 구성. 층이 보이는 유리잔으로 word-kokoa(흰 머그)·コーヒー(받침 있는 잔)와 구분 |
+| ミルク (a) | 우유 | 2 | word-miruku | One short thick glass milk bottle filled with white milk, with a rounded shoulder and a plain round pale sky blue paper cap on top, seen from the front, no label, no writing. | 물건. 일본 병우유 모양[지식]. 카페 메뉴에서는 복합어 안에서만 확인됐다(verification) |
+| トースト (b) | 토스트 | 1 | word-tosuto | One thick square slice of Japanese shokupan toast with a golden brown toasted top and pale crust edges, cut diagonally into two triangles placed side by side, a small square pat of pale yellow butter on one half, on a small round plain white plate, seen from the front and slightly above. | 물건. 리워드 아이템 후보 `toast`(머리, 식빵 한 장)와 같은 말이라 접시·대각선 자름·버터로 다르게 그린다(6.1) |
+| コーヒー (b) | 커피 | 1 | word-kohi | One white coffee cup with a small round handle on a matching white saucer, filled with very dark brown black coffee, a small plain teaspoon resting on the saucer, seen from the front and slightly above, no steam. | 물건. 띠 그림 thumb-cafe와 대상이 같아 새로 그림(6.1). word-kokoa(받침 없는 흰 머그, 옅은 갈색)와 받침·짙은 색·스푼으로 구분 |
+| ハム (b) | 햄 | 2 | word-hamu | Three round thin slices of ham in soft pale pink with a thin pale cream rim, fanned out and overlapping each other, seen from the front and slightly above, no plate, no bread. | 물건. 분홍은 팔레트 분홍(`#F5A7A0`) 쪽 옅은 색. 진한 분홍빨강이 나오면 탈락. 메뉴에서는 복합어(ハムサンド 등) 안에서만 확인 |
+
+### 6.3 장면 2 식당 (`restaurant`)
+
+| 단어 | 뜻 | 우선순위 | 파일 이름 | Subject | 방식·비고 |
+|---|---|---|---|---|---|
+| カレー (a) | 카레 | 1 | word-kare | A shallow oval plain white plate of Japanese curry rice seen from the front and slightly above: a neat mound of white rice on the left half and thick warm brown curry sauce on the right half with a few chunks of soft orange carrot and pale yellow potato, no spoon, no steam. | 물건. 띠 그림 thumb-restaurant와 대상이 같아 새로 그림. 당근·감자 덩이로 조금 다르게. 아이템 후보 `curry_rice`는 밥 색이라 물건이 겹치지 않는다 |
+| ヒレ (a) | 안심 | 1 | word-hirekatsu (재사용) | (재사용. 원래 Subject는 2.2 word-hirekatsu) | 재사용. 히라가나 2b ひれかつ와 같은 그림(두툼한 동그란 조각, 단면). allocation이 두 단어를 잇는다 |
+| ロース (a) | 등심 | 2 | word-rosu | One wide oval pork loin cutlet with a jagged golden panko crust, sliced crosswise into five strips lined up in a row, each cut face showing pale pink-white meat with a clear thick white band of fat along the top edge, seen from the front and slightly above, no plate, no cabbage. | B 구성. **구별**: 단면 위쪽의 흰 기름 띠가 등심의 단서. ヒレ(동그란 두툼한 조각, 기름 없음), カツ(한 줄을 젓가락으로 듦)와 모양이 다르다 |
+| カツ (a) | 커틀릿 | 1 | word-tonkatsu (재사용) | (재사용. 원래 Subject는 `item-art/source/tonkatsu.json`) | 재사용. 젓가락으로 든 돈카츠 한 줄. カツ는 ロースカツ, カツ丼처럼 쓰는 "커틀릿" 일반이라 대표 그림으로 충분하다 |
+| メンマ (b) | 죽순 절임 | 2 | word-menma | A small round dark indigo dish heaped with menma: about ten thick flat strips of seasoned bamboo shoot in warm light brown with fine lengthwise lines, seen from the front and slightly above, no chopsticks. | 물건. word-ramen에는 멘마가 없어 겹치지 않는다 |
+| マヨ (b) | 마요네즈 (줄임말) | 3 | word-mayo | One soft clear squeeze bottle filled with pale cream yellow mayonnaise, with a plain white cap and a thin star-shaped nozzle, a short curl of mayonnaise coming out of the nozzle, standing upright, completely plain with no label, no logo, no net bag. | 물건, 상표 주의. 일본 대표 상품의 빨간 뚜껑·그물 봉투는 상표 디자인이라 흰 뚜껑으로 적었다. 병만으로는 머스터드·소스와 헷갈릴 수 있어 우선순위 3. 단독 품명이 아니라 明太マヨ처럼 뒤에 붙는 말 |
+| オクラ (b) | 오크라 | 2 | word-okura | Two whole okra pods with short stems in muted moss olive and, in front of them, four round okra slices showing a pale cream star-shaped cross section with small white seeds, seen from the front and slightly above, no plate. | 물건, 색 주의. 오크라는 초록이라 MOSS(`#8C9A6B`, 금지 범위 밖)로 적었다. 넓은 면이라 생성 뒤 색 검사 필수. 별 모양 단면이 단서 |
+
+### 6.4 장면 3 술집 (`drinks`)
+
+**구별**: 이 장면은 유리잔이 많다. 잔 모양과 음료 색으로 가른다. 이미 그린 word-wain(다리 달린 잔, 짙은 빨강), word-remonsawa(손잡이 잔, 옅은 레몬색, 레몬 조각)와도 겹치지 않게 했다.
+
+| 단어 | 잔 | 음료 색 | 그 밖의 단서 |
+|---|---|---|---|
+| ビール | 손잡이 잔 | 금색 | 두꺼운 흰 거품, 얼음 없음 |
+| ハイボール | 손잡이 없는 가늘고 긴 잔 | 아주 옅은 금색 | 기포, 얼음, 거품 없음 |
+| サワー | 손잡이 잔 | 옅은 보라 | 잔 가장자리의 포도 |
+| カシス | 낮고 둥근 잔 | 아래 짙은 보라 + 위 주황 두 층 | 오렌지 조각 |
+| コーラ | 곧은 긴 잔 | 거의 검은 갈색 | 기포, 굽은 빨대 |
+| ウーロンハイ | 낮고 넓은 잔 | 맑은 붉은 호박색 | 기포 없음, 큰 얼음 |
+
+| 단어 | 뜻 | 우선순위 | 파일 이름 | Subject | 방식·비고 |
+|---|---|---|---|---|---|
+| ノンアルコール (a) | 무알코올 | 없음 | - | (그림 없음 권장) | **그림 없음 권장.** 뜻이 "알코올이 없음"이라 그릴 물건이 없다. 무알코올 맥주를 그리면 ビール와 같은 그림이 되어 "맥주"로 읽힌다. 금지 기호(사선 원)는 금지 색 빨강이 넓고 "술 금지"로 잘못 읽힌다. 대안은 6.10 |
+| ビール (a) | 맥주 | 1 | word-biru | One thick clear glass beer mug with a sturdy handle, filled with golden yellow beer with a few small bubbles and topped with a thick dome of white foam rising slightly over the rim, seen from the front, the mug plain with no print, no ice. | 물건. 띠 그림 thumb-drinks와 대상이 같아 새로 그림. 거품이 단서 |
+| ハイボール (a) | 하이볼 | 1 | word-haiboru | One tall slim straight clear highball glass without a handle, filled with very pale golden whisky soda with many tiny bubbles and three clear ice cubes outlined in pale sky blue, no foam on top, no fruit, no straw, seen from the front, the glass plain with no print. | B 구성. 체인 이자카야는 손잡이 잔(ジョッキ)에도 낸다[지식]. ビール와 가르려고 손잡이 없는 긴 잔으로 |
+| サワー (b) | 사와 (과즙 소주 칵테일) | 2 | word-sawa | One clear glass mug with a handle, filled with pale translucent lavender grape sour with ice cubes outlined in pale sky blue and a few small bubbles, a small cluster of three round plum purple grapes hanging on the rim, seen from the front, the glass plain with no print. | B 구성. 사와는 맛이 여러 가지다. 이미 그린 word-remonsawa(레몬)와 겹치지 않게 메뉴에 있는 ぶどうサワー(verification)로 |
+| カシス (b) | 카시스 | 3 | word-kashisu | One short round clear tumbler of cassis orange cocktail with two flat color layers, a deep plum purple layer at the bottom and a soft orange layer on top, two clear ice cubes outlined in pale sky blue, and one round orange slice on the rim, seen from the front, no straw. | B 구성. カシス는 단독 품명이 없고 カシスオレンジ 등으로만 쓰인다(verification). 가장 흔한 카시스 오렌지를 그린다. 열매만 그리면 블루베리로 보이기 쉽다. 그림이 "오렌지 칵테일"로 읽힐 수 있어 우선순위 3 |
+| コーラ (b) | 콜라 | 2 | word-kora | One tall straight clear glass of cola: very dark brown nearly black fizzy drink with many small bubbles and a few clear ice cubes outlined in pale sky blue at the top, a bent warm yellow straw, seen from the front, the glass plain with no print, no bottle, no can, no logo. | 물건, 상표 주의. 곡선 병과 빨간 캔은 특정 상표 디자인이라 피하고 유리잔에 담은 일반 콜라로. 아이스커피로도 보일 수 있는 약점 |
+| ウーロンハイ (b) | 우롱차 소주 | 2 | word-uronhai | One short wide clear tumbler filled with clear reddish amber brown oolong tea, no bubbles, with three large clear ice cubes outlined in pale sky blue, no fruit, no straw, no foam, seen from the front, the glass plain with no print. | B 구성. 소주는 그림에 안 보인다. 우롱차 색이 단서 |
+
+### 6.5 장면 4 편의점 (`konbini`)
+
+| 단어 | 뜻 | 우선순위 | 파일 이름 | Subject | 방식·비고 |
+|---|---|---|---|---|---|
+| フランク (a) | 프랑크소시지 | 1 | word-furanku | One thick grilled frankfurter sausage in warm orange brown with a few darker grill marks, on a straight wooden stick, upright with the bare stick end at the bottom, front view, no paper, no mustard, no ketchup. | 물건. 아이템 후보 `frank`(속재료, 꼬치 없는 소시지)와 같은 말이라 꼬치에 세운 모습으로(6.1). 분홍빨강으로 가지 않게 주황 갈색 |
+| コロッケ (a) | 고로케 | 1 | word-korokke | Two flat oval croquettes with a bumpy golden brown panko crust, one whole and one broken in half in front of it showing soft pale yellow mashed potato inside with a few tiny brown bits of minced meat, seen from the front and slightly above, no plate, no paper, no sauce. | B 구성. **구별**: 타원형 + 노란 감자 속. word-chikin(흰 종이 슬리브), word-hirekatsu(고기 단면)와 다르다 |
+| スイーツ (b) | 디저트류 | 2 | word-suitsu | One custard pudding in a small round clear plastic cup, pale yellow custard with a dark caramel brown layer on top and a small swirl of white whipped cream, seen from the front and slightly above, no lid, no spoon, no label. | 물건. 상품 분류 이름이라 대표 하나(편의점 푸딩[지식])로 보인다. 기리 설명은 "디저트류"로 해야 "푸딩"으로 외우지 않는다 |
+| レシート (b) | 영수증 | 2 | word-reshito | One long narrow strip of white receipt paper slightly curled at the bottom, with a zigzag torn top edge, printed with rows of short thin muted gray blue lines of different lengths in place of text and one short thick line near the bottom, front view, no letters, no numbers. | 물건. 글자 대신 줄. 모델이 가짜 글자·숫자를 그리면 탈락 |
+| カップヌードル (b) | 컵라면 상품명 | 1 | word-kappunudoru | One tall tapered paper instant noodle cup, warm off-white with one plain wide pale sky blue band around the middle, its plain paper lid peeled back halfway showing dry wavy pale yellow noodles with a few tiny toppings of soft orange shrimp, warm yellow egg bits and small brown meat cubes, seen from the front and slightly above, no chopsticks, no logo, no writing. | 물건, 상표 주의. 상품명이지만 일반 컵라면 모양으로 알아볼 수 있어 그린다. 실제 상품의 로고와 띠 디자인을 피하려 하늘색 띠. 띠 그림 thumb-konbini(남색 띠, 젓가락)와 띠 색·건더기로 다르게 |
+| レジ (b) | 계산대 | 2 | word-reji | One compact cash register seen from the front at a slight angle: a pale cream body with a small blank pale sky blue screen on a short stand, a grid of plain blank square keys and a closed cash drawer at the bottom, no numbers, no letters, no receipt. | 물건. 지금 편의점 계산대는 터치 화면 기계[지식]지만 작은 그림에서는 금전등록기 모양이 더 잘 읽힌다. 키에 숫자가 생기면 탈락 |
+
+### 6.6 장면 5 드럭스토어 (`drugstore`)
+
+| 단어 | 뜻 | 우선순위 | 파일 이름 | Subject | 방식·비고 |
+|---|---|---|---|---|---|
+| コスメ (a) | 화장품 | 1 | word-kosume | A small set of makeup standing side by side: one open lipstick with a soft orange red tip in a warm yellow metal case, and one round open compact with a pale sky blue mirror in the lid and a pale peach powder cake, seen from the front and slightly above, no brand marks, no letters. | 물건(묶음 둘). 립스틱은 분홍빨강 금지라 주황빨강 |
+| スキンケア (a) | 스킨케어 | 3 | word-sukinkea | One short round pale cream jar of skin cream with its warm wood lid leaning beside it and a smooth swirl of thick white cream showing at the top, and one slim pale cream lotion bottle with a dark indigo cap standing behind the jar, completely plain with no label and no writing. | B 구성. 분류 이름이라 크림 통 + 로션 병으로. コスメ(립스틱·콤팩트), リンス(펌프 병)와 구분되지만 "화장품"과의 경계가 약해 우선순위 3 |
+| ネイル (a) | 네일 | 2 | word-neiru | One small square glass bottle of nail polish filled with plum purple polish, with a tall dark indigo cap, and its thin brush lying in front of the bottle with a drop of plum purple on the tip, seen from the front, no label, no hand, no fingers. | 물건. 손은 그리지 않는다. 보라로 분홍빨강을 피함 |
+| ヘアカラー (a) | 염색약 | 3 | word-heakara | A small round dark indigo plastic mixing bowl filled with smooth warm brown hair dye cream, a flat hair dye brush with a pointed comb tail resting across the rim, and one small lock of warm wood brown hair tied with a band lying beside the bowl, seen from the front and slightly above. | C 장면의 물건. 상품 상자는 사진·글자가 있어 그리지 않는다. 머리카락 다발로 "염색"을 보이지만 초콜릿 소스로 읽힐 약점. 아이템 후보 `hair_color`(밥 색)와 물건이 겹치지 않는다 |
+| ドラッグストア (a) | 드럭스토어 | 2 | word-doraggusutoa | One dark indigo plastic shopping basket with two handles, seen from the front and slightly above, filled with a few plain drugstore goods: a small white medicine box, a pale sky blue pump bottle, a white pleated face mask and a small plain tube, all completely blank with no labels and no writing. | C 장면의 물건. 가게 앞모습은 간판을 비우면 편의점과 구분되지 않아 장바구니로. 노란 바구니는 특정 체인 색이라[지식] 남색. word-shanpu·word-masuku와 같은 물건이 들어 있어 "드럭스토어에서 사는 것"이 보인다 |
+| クスリ (b) | 약 | 1 | word-kusuri | One blister pack sheet of medicine seen from the front at a slight tilt: a flat rounded rectangle in pale sky blue silver with two rows of five round white tablets in clear bubbles, one bubble pressed open and empty, no writing on the foil. | 물건. 띠 그림 thumb-drugstore(약병)와 다른 물건으로. 은색은 옅은 회색이라 지워지기 쉬워 하늘색 쪽 |
+| リンス (b) | 린스 | 3 | word-rinsu | One conditioner pump bottle seen from the front: a tall rounded bottle in soft pale pink with a white pump head and nozzle, and a small round dollop of thick white conditioner cream on the tip of the nozzle, the bottle completely plain with no label and no writing. | B 구성. 이미 그린 word-shanpu(하늘색 펌프 병)와 모양이 같아 병 색과 크림으로만 갈린다. 샴푸로 보일 약점이라 우선순위 3. 분홍은 옅은 분홍(`#F5A7A0`) |
+| マツキヨ (b) | 마쓰모토키요시 (줄임말) | 없음 | - | (그림 없음 권장) | **그림 없음 권장.** 가게 이름(상표)이다. 로고·간판 색 없이 그리면 일반 드럭스토어가 되어 ドラッグストア 그림과 같아지고, 로고를 그리면 상표를 그리게 된다. 대안은 6.10 |
+
+### 6.7 장면 6 호텔 (`hotel`)
+
+**구별**: 호텔 관련 말이 여러 장면에 있다. ホテル(공항 장면)는 건물 바깥, ルーム은 객실 문, ツイン은 침대 둘, word-beddo(이미 그림)는 침대 하나, フロント는 나무 카운터와 벨, カウンター(공항)는 수하물 저울과 가방, トイレ는 변기 하나, ユニットバス는 욕조·변기·세면대가 한 방에 있는 모습.
+
+| 단어 | 뜻 | 우선순위 | 파일 이름 | Subject | 방식·비고 |
+|---|---|---|---|---|---|
+| フロント (a) | 프런트 | 1 | word-furonto | A hotel front desk counter seen straight from the front: a wide warm wood brown counter with a pale cream top, one round shiny warm yellow metal service call bell sitting on top in the middle, and a small plain dark indigo key tray beside it, no people, no sign, no letters. | C 장면의 물건. 호출 벨이 단서 |
+| ルーム (a) | 방 | 2 | word-rumu | One hotel room door seen straight from the front: a closed dark indigo door in a pale cream frame, a slim warm yellow metal handle, a small card key lock panel above the handle, and a small completely blank pale cream plate beside the door at eye level, no number, no letters, no walls beyond the frame. | C 장면의 물건. 띠 그림 thumb-hotel이 방 열쇠라 겹치지 않게 객실 문으로. 문 번호판은 비운다 |
+| ツイン (a) | 트윈룸 | 2 | word-tsuin | Two identical neatly made single hotel beds side by side seen from the front at a slight angle, each with a low warm wood frame, a smooth white duvet and one plain white pillow, with a small warm wood nightstand and a small lamp with a pale cream shade between them. | B 구성. word-beddo(침대 하나, 베개 둘)와 침대 수·협탁으로 구분 |
+| チェックイン (a) | 체크인 | 2 | word-chekkuin | One free-standing hotel self check-in kiosk seen from the front at a slight angle: a slim pale cream body on a short base, a tilted blank pale sky blue touch screen near the top, and a slot below it with one plain white card key sticking halfway out, no letters, no numbers, no logo. | C 장면의 물건. 단어의 현장이 자동 체크인기다(allocation 5.6, [공식 25]). 카드 키가 나오는 것이 단서. word-kippuuriba(발매기)와 비슷해 기둥형·카드 키로 구분. "체크인한다"는 행동은 그림으로 약하다 |
+| ロビー (a) | 로비 | 3 | word-robi | A small hotel lobby seating corner seen from the front: one long low dark indigo sofa with two cushions, a small round warm wood coffee table in front of it, and one tall potted plant in a pale cream pot at the side with muted moss olive leaves. | C 장면의 물건. "소파"로 읽힐 약점이라 우선순위 3. 잎은 MOSS로(초록 금지) |
+| ケトル (b) | 전기주전자 | 2 | word-ketoru | One electric kettle seen from the front at a slight angle: a rounded pale cream body with a short spout, a dark indigo handle and lid button, standing on a flat round dark indigo power base with a short cord, no steam, no letters, no light. | 물건 |
+| トイレ (b) | 화장실 | 1 | word-toire | One western-style toilet seen from the front at a slight angle: a white bowl with the seat and lid closed, a white tank behind it, and a small pale cream control panel attached at the side of the seat with a few plain round blank buttons, no letters, no symbols. | 물건. 옆의 비데 조작판이 일본 화장실의 단서. 버튼에 그림 기호가 생기면 탈락 |
+| ユニットバス (b) | 일체형 욕실 | 3 | word-yunittobasu | A compact hotel unit bathroom seen from the open doorway: smooth pale cream molded walls and floor all in one piece, a small white bathtub along the back with a pale sky blue shower curtain pulled to one side, a white toilet next to the tub, and a small white washbasin on the wall, no people, no towels. | B 구성. **공통 끝 문장의 "no floor"를 뺀다**(한 덩어리 욕실이 뜻). word-ofuro(편백 욕조), word-toire(변기 하나)와 구분. 물건이 많아 작은 크기에서 흐릴 수 있어 우선순위 3 |
+
+### 6.8 장면 7 렌터카·주유 (`rentacar`)
+
+| 단어 | 뜻 | 우선순위 | 파일 이름 | Subject | 방식·비고 |
+|---|---|---|---|---|---|
+| レンタカー (a) | 렌터카 | 1 | word-rentaka | One small rounded compact car seen from the side: a pale cream body, pale sky blue windows, black tires with plain light silver gray wheels, no roof sign, no license plate, no logo, no letters. | 물건. 렌터카 번호판의 わ·れ는 글자라 그리지 않아 그림은 "차"로 읽힌다(뜻과 어긋나지는 않음). 띠 그림 thumb-rentacar(정면, 주황빨강)와 색·옆모습으로, タクシー(남색, 지붕 표시등)와 구분 |
+| スマホ (a) | 스마트폰 | 2 | word-sumaho | One smartphone standing upright seen from the front: a rounded rectangle with a dark indigo body, a blank pale sky blue screen with no icons, and a small camera dot at the top, no letters, no hand. | 물건 |
+| カーナビ (a) | 내비게이션 | 2 | word-kanabi | One car navigation screen seen from the front: a wide dark charcoal gray frame with a few blank round buttons along the side, showing a simple flat map of pale cream roads on a pale sky blue background with one thick warm yellow route line and a small soft orange red arrow marker, no letters, no numbers, no green. | 물건. 지도에 공원 초록이 생기기 쉬워 no green. 차 안 계기판은 그리지 않는다 |
+| セルフ (b) | 셀프 주유소 | 1 | word-serufu | One self-service gas station pump seen from the front: a tall boxy pale cream pump with a dark indigo top band, a blank pale sky blue touch screen in the middle, and three fuel nozzles hanging in holsters on the side, one soft orange red, one warm yellow and one dark charcoal, the pump completely blank with no letters, no numbers, no logo. | C 장면의 물건. 주유기 한 대. "혼자 넣는다"는 터치 화면으로만 약하게 보인다. word-gasorin(노즐 하나와 호스)과 주유기 전체로 구분. 노즐 색은 6.10 ハイオク 참고(셋째 노즐은 초록 대신 짙은 회색) |
+| ハイオク (b) | 고급휘발유 | 없음 | - | (그림 없음 권장) | **그림 없음 권장.** 고급휘발유는 보통 휘발유와 겉모습이 같아 노즐 색으로만 가를 수 있다. 일본은 레귤러 빨강, 하이오크 노랑, 경유 초록 노즐이 일반적이라고 알고 있다[지식, 조사 필요]. 그런데 이미 그린 word-gasorin이 노란 노즐이라 새로 그리면 ガソリン과 같은 그림이 된다. 대안은 6.10 |
+| オイル (b) | 엔진오일 | 3 | word-oiru | One old-fashioned metal oil can with a round dark indigo body, a pale cream handle on top and a long thin straight spout, with one round drop of golden amber oil at the tip of the spout, seen from the side, no label, no letters. | 물건. 실제 엔진오일은 플라스틱 통[지식]이지만 작은 그림에서는 기름통 모양이 더 잘 읽힌다. "오일 교환"의 뜻은 약해 우선순위 3 |
+| カード (b) | 카드 | 2 | word-kado | One plain credit card seen from the front, slightly tilted: a rounded rectangle in dark indigo with a small warm yellow chip on the left and one thin pale sky blue stripe along the bottom, no numbers, no letters, no logo. | 물건. 숫자가 생기면 탈락. word-pasupoto(남색 책자 + 노란 원)와 색이 같아 칩·얇은 판 모양으로 구분 |
+
+### 6.9 장면 8 공항 (`airport`)
+
+| 단어 | 뜻 | 우선순위 | 파일 이름 | Subject | 방식·비고 |
+|---|---|---|---|---|---|
+| タクシー (a) | 택시 | 1 | word-takushi | One Japanese taxi seen from the side: a tall boxy rounded car in dark indigo with pale sky blue windows, a small blank warm yellow lamp sign standing on the roof, and black tires with plain silver gray wheels, no letters, no numbers, no logo, no checkered pattern. | 물건. 지붕 표시등이 단서(글자는 넣지 않음). word-rentaka(크림색, 표시등 없음)와 구분. 일본 택시 색은 회사마다 달라 남색은 한 예[지식] |
+| ターミナル (a) | 터미널 | 1 | word-taminaru | A wide low modern airport terminal building seen from the front and slightly above: a long glass front in pale sky blue under a big gently curved warm off-white roof, and a slim control tower with a rounded dark indigo top at one end, no airplanes, no letters, no signs. | 물건. **구별**: 넓고 낮은 유리 건물 + 관제탑. ホテル(높고 좁은 건물, 창 줄)와 다르다 |
+| ホテル (a) | 호텔 | 2 | word-hoteru | One tall narrow city hotel building seen from the front: a pale cream tower with even rows of small pale sky blue windows, a dark indigo entrance canopy at the bottom and a completely blank dark indigo sign board on the roof, no letters, no logo. | 물건. 이 장면에서는 리무진버스 행선지로 나오는 말. ルーム·ツイン(객실 안)과 건물 바깥으로 구분 |
+| モノレール (a) | 모노레일 | 2 | word-monoreru | A short rounded monorail train of two cars seen from the side, riding on top of a single thick warm beige concrete beam held up by one T-shaped pillar, the train body warm off-white with one soft orange red stripe and pale sky blue windows, no letters, no logo. | 물건. 굵은 선로 하나 위에 걸터앉은 모양이 단서. 실제 노선 도장은 따르지 않는다. word-basu(크림색 + 남색 줄)와 줄 색을 다르게. 콘크리트를 회색으로 쓰면 지워질 수 있어 beige |
+| カウンター (b) | 카운터 | 2 | word-kaunta | One airport check-in counter seen from the front: a long low pale cream desk with a flat baggage scale belt set into the front, a blank dark indigo display panel standing above it, and one plain warm yellow suitcase standing on the scale, no people, no letters, no numbers. | C 장면의 물건. フロント(나무 카운터·벨)와 수하물 저울·가방으로 구분. 공항의 カウンター는 체크인 말고도 있지만 대표로 |
+| エアライン (b) | 항공사 | 3 | word-earain | The tail fin of a passenger airplane seen from the side, standing up from a short section of the rear body: a tall swept-back tail in dark indigo with two plain broad warm yellow diagonal stripes, the body warm off-white, no letters, no logo. | C 장면의 물건. 항공사를 꼬리 날개 도장으로 가르는 점을 이용. "비행기"로 읽힐 수 있어 우선순위 3. 그림 없음으로 돌려도 된다(6.10). 복합어 "エアラインインフォメーション"의 앞부분 |
+| フライト (b) | 항공편 | 2 | word-furaito | One small rounded passenger airplane climbing upward at an angle seen from the side, warm off-white body with a dark indigo tail and pale sky blue windows, landing gear tucked away, with two small soft white clouds outlined in pale sky blue below it, no letters, no logo, no trail. | C 장면의 물건. 띠 그림 thumb-airport(옆모습 비행기)와 대상이 같아 기울어 오르는 모습과 구름으로. "항공편"이 "비행"으로 가깝게 읽힌다 |
+| エスカレーター (b) | 에스컬레이터 | 2 | word-esukareta | One escalator seen from the side: a diagonal run of flat pale silver blue steps rising from lower left to upper right between two dark indigo side panels with a black handrail on top, flat landing plates at the bottom and top, no people, no signs. | 물건 |
+
+### 6.10 그리는 순서와 정할 것
+
+**순서** (`gen_word_art.py --only`로 한 번에 한 장. 재사용 2개는 생성 없음, 그림 없음 3개는 넣지 않음):
+
+| 차례 | 우선순위 | 파일 (장면 순서) | 장수 |
+|---|---|---|---|
+| 1 | 1 | aisu, tosuto, kohi, kare, biru, haiboru, furanku, korokke, kappunudoru, kosume, kusuri, furonto, toire, rentaka, serufu, takushi, taminaru | 17 |
+| - | 1 | hire → word-hirekatsu, katsu → word-tonkatsu 연결 | 0 |
+| 2 | 2 | rate, miruku, hamu, rosu, menma, okura, sawa, kora, uronhai, suitsu, reshito, reji, neiru, doraggusutoa, rumu, tsuin, chekkuin, ketoru, sumaho, kanabi, kado, hoteru, monoreru, kaunta, furaito, esukareta | 26 |
+| 3 | 3 | mayo, kashisu, sukinkea, heakara, rinsu, robi, yunittobasu, oiru, earain | 9 |
+
+- 우선순위 1 끝에 장면별 확인 시트(`katakana_word_art_sheet.py`)를 한 번 보고, 구별 표(6.4, 6.7)대로 짝이 갈리는지 본 뒤 2로 넘어가기를 권한다.
+
+**그림 없음 권장 3개의 대안** (PM·사용자 결정):
+
+| 단어 | 대안 1 | 대안 2 |
+|---|---|---|
+| ノンアルコール | 그림 없이 둔다 (권장) | 방식 A: 빈 메뉴판(이자카야 나무 메뉴 판)에 ノンアルコール를 KanjiVG 획으로 합성. 7자라 판이 넓어야 하고, 그림이 글자 반복일 뿐이라 효과가 작다 |
+| マツキヨ | 그림 없이 둔다 (권장) | word-doraggusutoa 재사용. 기리 설명이 "드럭스토어 체인 이름"이면 어긋나지 않는다 |
+| ハイオク | 그림 없이 둔다 | 노즐 색 조사 후, 맞다면 word-gasorin(노란 노즐)을 ハイオク로 옮기고 ガソリン은 빨간(레귤러) 노즐로 다시 그린다. 이미 통과한 그림 하나를 다시 그리는 일이 생긴다 |
+
+**조사 필요** (researcher에게 넘길 질문):
+
+1. 일본 셀프 주유소 노즐 색: 레귤러·하이오크·경유가 빨강·노랑·초록으로 정해져 있는가(업계 기준인지, 회사마다 다른지). word-gasorin(노란 노즐)과 ハイオク, セルフ 그림에 걸린다.

@@ -1,0 +1,9 @@
+{
+  "prompt": "Flat vector illustration with a clean, modern look. Simple geometric shapes, smooth clean edges, no outlines, flat color fills with at most one soft shade per shape, gently rounded corners. Limited color palette of deep indigo blue, soft sky blue, warm cream, muted vermilion, sand beige and light gray. Calm, friendly, uncluttered composition with generous empty space. The artwork belongs to a gentle companion for a first trip to Japan. It captures the quiet excitement of arriving somewhere new and slowly starting to feel at home: curious, calm, welcoming and hopeful. Everyday travel moments seen at the eye level of one traveler, small and personal rather than grand or touristy. One clear idea per image, easy to take in at a glance during a short pause on the go. Single object spot illustration. A white passenger airplane seen from the side, climbing gently toward the upper right, with deep indigo windows and tail. One object only, large and centered, a simple silhouette that is still recognizable when shrunk to a tiny thumbnail. A solid soft sky blue background fills the entire square, with two small simple cream clouds. Pure illustration with no writing anywhere: no text, no letters, no numbers, no Japanese characters, no Korean characters, no logos, no watermark, no signature. Every sign, board, curtain and lantern is completely blank. Plain smooth surfaces, no photorealism, no 3D rendering, no grain texture, no bright pure green, no bright pure red.",
+  "seed": 101,
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16"
+}

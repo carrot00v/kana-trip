@@ -1,5 +1,5 @@
 {
- "comment": "읽기 규칙 카드 (docs/content/quiz-rules.md 12, 14.1, hiragana-allocation.md 11.4, docs/design/rule-cards.md 1). stepID 단계의 마지막 따라 쓰기 뒤, 단어 읽기 앞에 order 순서로 나온다. pair는 바꿈 패널(바탕 → 결과), emphasis는 결과 로마자에서 굵게·밑줄 칠 [시작, 길이]. examples의 to는 '이제 읽는 글자' 줄, word는 예 단어 행. 히라가나 요음 카드(ryokan-b)의 예 단어 まんじゅう는 2026-11-30에 단어로 더했다(hiragana-allocation.md 11.5).",
+ "comment": "읽기 규칙 카드 (docs/content/quiz-rules.md 12, 14.1, hiragana-allocation.md 11.4, docs/design/rule-cards.md 1). stepID 읽기 코스의 읽기 규칙 챕터(새 글자 다음, 글자 퀴즈 앞)에 order 순서로 나온다. 카드 안 확인 문제(check)는 없앴다(learning-steps.md 3.3). pair는 바꿈 패널(바탕 → 결과), emphasis는 결과 로마자에서 굵게·밑줄 칠 [시작, 길이]. examples의 to는 '이제 읽는 글자' 줄, word는 예 단어 행. 히라가나 요음 카드(ryokan-b)의 예 단어 まんじゅう는 2026-11-30에 단어로 더했다(hiragana-allocation.md 11.5).",
  "cards": [
   {
    "id": "hira-dakuten",
@@ -18,7 +18,6 @@
     { "from": "し", "to": "じ", "romaji": "ji", "note": "ji로 읽어요" }
    ],
    "footnote": "じ는 ji로 읽어요. ぢ·づ는 じ·ず와 소리가 같고 거의 안 써요.",
-   "check": { "prompt": "ど", "word": "うどん", "answer": "do", "choices": ["do", "to", "go", "ro"] },
    "giri": "바탕 글자를 다 쓰고 점 두 개를 찍어요",
    "giriWord": "ど는 と에 점 두 개예요. do로 읽어요"
   },
@@ -35,7 +34,6 @@
    "examples": [
     { "from": "つ", "to": "っ", "romaji": "", "word": "きっぷうりば" }
    ],
-   "check": { "prompt": "きっぷ", "answer": "kippu", "choices": ["kippu", "kitsupu", "kipu", "kiffu"] },
    "giri": "きっぷ는 kippu예요. 쉬는 만큼 p가 겹쳐요",
    "giriWord": "작은 っ에서 한 박 쉬고 읽어요"
   },
@@ -43,8 +41,8 @@
    "id": "hira-handakuten",
    "script": "hiragana",
    "rule": "handakuten",
-   "stepID": "station-a",
-   "order": 2,
+   "stepID": "station-b",
+   "order": 1,
    "mark": "゜",
    "name": "동그라미",
    "line": "동그라미를 붙이면 h가 p가 돼요",
@@ -54,7 +52,6 @@
     { "from": "ふ", "to": "ぷ", "romaji": "pu", "word": "きっぷうりば", "note": "ふ는 료칸에서 배워요" }
    ],
    "footnote": "きっぷ의 ぷ는 ふ에 동그라미예요. ふ는 료칸에서 배워요.",
-   "check": { "prompt": "ぴ", "answer": "pi", "choices": ["pi", "hi", "bi", "ki"] },
    "giri": "동그라미는 오른쪽 위에 작게 써요. ぷ는 pu예요",
    "giriWord": "ぷ는 ふ에 동그라미, pu예요"
   },
@@ -74,7 +71,6 @@
     { "from": "や", "to": "ゃ", "romaji": "", "note": "しや는 shiya, しゃ는 sha예요" }
    ],
    "footnote": "큰 や의 しや는 shiya, 작은 ゃ의 しゃ는 sha예요.",
-   "check": { "prompt": "じゅ", "word": "まんじゅう", "answer": "ju", "choices": ["ju", "jiyu", "ji", "zu"] },
    "giri": "じゅ는 ji-yu가 아니라 ju예요. 한 박에 읽어요",
    "giriWord": "じゅ를 ju 한 소리로 읽어요"
   },
@@ -91,7 +87,6 @@
    "examples": [
     { "from": "ト", "to": "トー", "romaji": "tō", "word": "トースト" }
    ],
-   "check": { "prompt": "トースト", "answer": "tōsuto", "choices": ["tōsuto", "tosuto", "tossuto", "tōsutō"] },
    "giri": "トー는 to를 길게, tō로 읽어요. 메뉴에 많아요",
    "giriWord": "ー에서 앞 소리를 길게 끌어요"
   },
@@ -112,7 +107,6 @@
     { "from": "ト", "to": "ド", "romaji": "do" }
    ],
    "footnote": "ジ는 ji로 읽어요. ヂ·ヅ는 ジ·ズ와 소리가 같고 거의 안 써요.",
-   "check": { "prompt": "ビ", "word": "ビール", "answer": "bi", "choices": ["bi", "hi", "ki", "ri"] },
    "giri": "점 두 개는 히라가나와 같아요. 바탕 글자 뒤에 찍어요",
    "giriWord": "ビ는 ヒ에 점 두 개, bi예요"
   },
@@ -121,7 +115,7 @@
    "script": "katakana",
    "rule": "sokuon",
    "stepID": "konbini-b",
-   "order": 1,
+   "order": 2,
    "mark": "ッ",
    "name": "작은",
    "line": "작은 ッ는 소리 없이 다음 소리 앞에서 한 박 쉬어요",
@@ -129,7 +123,6 @@
    "examples": [
     { "from": "ツ", "to": "ッ", "romaji": "", "word": "サンドイッチ" }
    ],
-   "check": { "prompt": "カップ", "answer": "kappu", "choices": ["kappu", "katsupu", "kapu", "kaffu"] },
    "giri": "カップ는 kappu예요. 쉬는 만큼 p가 겹쳐요",
    "giriWord": "작은 ッ에서 한 박 쉬고 읽어요"
   },
@@ -138,7 +131,7 @@
    "script": "katakana",
    "rule": "handakuten",
    "stepID": "konbini-b",
-   "order": 2,
+   "order": 1,
    "mark": "゜",
    "name": "동그라미",
    "line": "동그라미를 붙이면 h가 p가 돼요",
@@ -147,7 +140,6 @@
     { "from": "フ", "to": "プ", "romaji": "pu", "word": "カップヌードル" },
     { "from": "ヒ", "to": "ピ", "romaji": "pi" }
    ],
-   "check": { "prompt": "プ", "answer": "pu", "choices": ["pu", "fu", "bu", "ku"] },
    "giri": "동그라미는 오른쪽 위에 작게 써요. プ는 pu예요",
    "giriWord": "プ는 フ에 동그라미, pu예요"
   },
@@ -163,9 +155,9 @@
    "pair": { "from": "シ", "to": "シャ", "fromRomaji": "shi", "toRomaji": "sha", "emphasis": [2, 1] },
    "examples": [
     { "from": "シ", "to": "シャ", "romaji": "sha", "word": "シャンプー" },
-    { "from": "ヨ", "to": "ョ", "romaji": "", "word": "マツキヨ", "note": "マツキヨ의 ヨ는 큰 글자예요" }
+    { "from": "ヨ", "to": "ョ", "romaji": "", "word": "マツキヨ" }
    ],
-   "check": { "prompt": "シャ", "word": "シャンプー", "answer": "sha", "choices": ["sha", "shiya", "shi", "sa"] },
+   "footnote": "큰 ヨ의 キヨ는 kiyo, 작은 ョ의 キョ는 kyo예요. マツキヨ는 큰 ヨ예요.",
    "giri": "シャ는 shi-ya가 아니라 sha예요. 한 박에 읽어요",
    "giriWord": "シャ를 sha 한 소리로 읽어요"
   },
@@ -183,7 +175,6 @@
     { "from": "チ", "to": "チェ", "romaji": "che", "word": "チェックイン" },
     { "from": "フ", "to": "フェ", "romaji": "fe" }
    ],
-   "check": { "prompt": "チェ", "word": "チェックイン", "answer": "che", "choices": ["che", "chie", "chi", "se"] },
    "giri": "チェ는 chie가 아니라 che예요. 한 박에 읽어요",
    "giriWord": "チェ를 che 한 소리로 읽어요"
   }

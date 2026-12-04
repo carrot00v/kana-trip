@@ -1,7 +1,7 @@
 import SwiftUI
 
 // 연습 모드 화면 (docs/content/practice-modes.md, docs/design/home-map.md 13.4).
-// 문항 화면은 종합 퀴즈의 `QuizSessionView`를 그대로 쓴다. 새로 만든 것은 고르기 시트, 행 고르기, 완료 화면뿐이다.
+// 문항 화면은 코스의 챕터 화면(`ChapterIntroView`, `ChapterQuizView`)을 그대로 쓴다. 부 하나가 챕터 하나다(practice-modes.md 1번).
 
 /// 연습 덮개에 띄울 값.
 struct PracticeRoute: Identifiable, Hashable {
@@ -122,7 +122,7 @@ struct PracticeSessionView: View {
             if done, let run {
                 PracticeDoneView(run: run, waitingAfter: store.waitingCount(route.script), onAgain: again, onClose: onClose)
             } else if let run {
-                QuizSessionView(run: run, onClose: onClose) {
+                PracticeChaptersView(run: run, onClose: onClose) {
                     run.complete()
                     done = true
                 }
@@ -150,6 +150,71 @@ struct PracticeSessionView: View {
     }
 }
 
+/// 연습의 챕터 흐름: 부마다 챕터 시작 화면 → 문항 (practice-modes.md 1번 "챕터").
+struct PracticeChaptersView: View {
+    let run: PracticeRun
+    let onClose: () -> Void
+    let onFinished: () -> Void
+
+    @State private var part: Int?
+    @State private var showsIntro = true
+
+    var body: some View {
+        Group {
+            if let quiz = run.quiz, let index = part ?? quiz.currentPartIndex, quiz.parts.indices.contains(index) {
+                let current = quiz.parts[index]
+                let kind = Self.chapterKind(current.kind)
+                let name = run.mode == .pairs ? L.pairsChapterName : L.chapterName(kind)
+                let status = ChapterStatus(name: name, index: index + 1, count: quiz.parts.count,
+                                           done: current.done.count, total: current.items.count)
+                if showsIntro {
+                    ChapterIntroView(courseName: L.practiceModeName(run.mode), status: status,
+                                     task: task(current, kind: kind), isResume: !current.done.isEmpty || !current.missed.isEmpty,
+                                     onClose: onClose) { showsIntro = false }
+                } else {
+                    ChapterQuizView(
+                        kind: kind, chapterName: name, chapterIndex: index + 1, chapterCount: quiz.parts.count,
+                        part: current, isLastChapter: index == quiz.parts.count - 1, wordReadable: run.wordReadable,
+                        onAnswer: { _, correct, wrong in run.answer(part: index, correct: correct, wrongKana: wrong) },
+                        onGuideUsed: run.markGuideUsed, onDropListening: run.dropListening,
+                        onClose: onClose, onFinished: advance
+                    )
+                    .id(index)
+                }
+            } else {
+                Color.clear.skinBackground(SkinPolicy.learningLevel)
+            }
+        }
+        .fadeOnChange(of: "\(part ?? -1)-\(showsIntro)")
+    }
+
+    static func chapterKind(_ kind: QuizKind) -> ChapterKind {
+        switch kind {
+        case .wordReading, .listenWord: .words
+        case .recallWrite: .recall
+        default: .kanaQuiz
+        }
+    }
+
+    private func task(_ part: QuizProgress.Part, kind: ChapterKind) -> String {
+        if run.mode == .pairs { return L.practicePairsLine(part.items.count / 3) }
+        switch kind {
+        case .words: return L.practiceWordsTask(part.items.count)
+        case .recall: return L.recallTask(part.items.count)
+        default: return L.practiceKanaTask(part.items.count)
+        }
+    }
+
+    private func advance() {
+        guard let next = run.quiz?.currentPartIndex else {
+            onFinished()
+            return
+        }
+        part = next
+        showsIntro = true
+    }
+}
+
 /// (나) 행 고르기 (practice-modes.md 3.1). 행마다 배운 글자 수 / 전체, 배운 글자가 없는 행은 고를 수 없다.
 /// 안 배운 글자는 흐리게 보인다. 여러 행을 고를 수 있고 "배운 글자 전체"로 한 번에 고른다.
 struct PickRowsView: View {
@@ -165,7 +230,7 @@ struct PickRowsView: View {
         let rows = builder.rows
         let usable = rows.filter { !builder.learnedKana(in: $0).isEmpty }
         let count = rows.filter { chosen.contains($0.id) }.flatMap(builder.learnedKana(in:)).count
-        let waiting = builder.input.reviewQueue
+        let waiting = builder.input.boxes
         VStack(spacing: 0) {
             HStack {
                 Button(action: onClose) {
@@ -298,11 +363,12 @@ struct PracticeDoneView: View {
                 let kana = quiz?.kana ?? []
                 VStack(spacing: 12) {
                     ForEach(Array(stride(from: 0, to: kana.count, by: 5)), id: \.self) { start in
-                        KanaRow(kana: Array(kana[start..<min(start + 5, kana.count)]), marked: Set(run.progress.quizWrong))
+                        KanaRow(kana: Array(kana[start..<min(start + 5, kana.count)]), marked: Set(run.progress.wrong + run.progress.guided))
                     }
                 }
-                if !run.progress.quizWrong.isEmpty {
-                    Text(L.confusedThisTime(run.progress.quizWrong))
+                let wrong = run.progress.wrong + run.progress.guided.filter { !run.progress.wrong.contains($0) }
+                if !wrong.isEmpty {
+                    Text(L.confusedThisTime(wrong))
                         .font(.subheadline)
                         .foregroundStyle(Color.ink)
                 }
@@ -351,10 +417,10 @@ enum DebugPractice {
 
     static func finish(_ run: PracticeRun) {
         var missed = 0
-        while let item = run.quiz?.currentItem {
+        while let quiz = run.quiz, let index = quiz.currentPartIndex, let item = quiz.currentItem {
             let wrong = missed < 2 && item.kind != .recallWrite
             if wrong { missed += 1 }
-            run.answerCurrent(correct: !wrong, wrongKana: wrong ? item.wrongKana(picked: item.wrongs.first?.romaji ?? "") : nil)
+            run.answer(part: index, correct: !wrong, wrongKana: wrong ? item.wrongKana(picked: item.wrongs.first?.romaji ?? "") : nil)
         }
         run.complete()
     }

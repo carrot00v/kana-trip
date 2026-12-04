@@ -11,14 +11,6 @@ struct StepWordGroups {
     let rest: [TripWord]
 }
 
-/// 글자 소개에 보여 줄 단어와, 그 글자까지 배웠을 때 아는 글자.
-struct IntroWord {
-    let word: TripWord
-    /// 단어가 실린 단계. 대개 지금 단계이고, 후보가 없을 때만 같은 장면의 다른 단계다.
-    let step: TripStep
-    let known: Set<String>
-}
-
 extension TripWord {
     /// 가나 칸 가운데 `kana`에 드는 칸의 수. 같은 글자가 두 번 나오면 두 번 센다. 한자 칸은 세지 않는다.
     func count(in kana: Set<String>) -> Int {
@@ -56,31 +48,5 @@ extension ContentLibrary {
     /// 장면의 목표 단어: 두 단계의 목표 단어를 단계 순서대로 이은 것 (C2).
     func goalWords(for scene: TripScene) -> [TripWord] {
         scene.steps.flatMap { shownGoalWords(for: $0) }
-    }
-
-    /// 글자 소개에 보여 줄 단어 (scene-flow.md 8.1).
-    /// 후보는 이 단계 단어 가운데 지금 글자가 있는 단어, 없으면 같은 장면의 다른 단계 단어.
-    /// 아는 글자 비율이 가장 높은 단어를 고르고, 같으면 데이터에서 앞 단어. 저장된 진행은 보지 않는다.
-    func introWord(for char: String, in step: TripStep) -> IntroWord? {
-        guard let index = step.kana.firstIndex(of: char) else { return nil }
-        // 규칙 카드는 단계의 글자를 다 배운 뒤에 나오므로 이 단계의 카드는 아직 모른다 (quiz-rules.md 12.2).
-        let known = readableKana(before: step).union(step.kana[...index])
-
-        let others = scene(of: step)?.steps.filter { $0.id != step.id } ?? []
-        for candidates in [[step]] + others.map({ [$0] }) {
-            var best: (word: TripWord, step: TripStep, filled: Int)?
-            for source in candidates {
-                for word in source.words where word.kanaUnits.contains(where: { $0.kana == char }) {
-                    let filled = word.count(in: known)
-                    // 채워진 비율을 나눗셈 없이 비교한다. 같으면 앞 단어를 그대로 둔다.
-                    if let current = best, filled * current.word.kanaUnits.count <= current.filled * word.kanaUnits.count {
-                        continue
-                    }
-                    best = (word, source, filled)
-                }
-            }
-            if let best { return IntroWord(word: best.word, step: best.step, known: known) }
-        }
-        return nil
     }
 }

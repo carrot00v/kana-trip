@@ -73,7 +73,7 @@ def build(scripts: list, layout: dict) -> dict:
     지역마다 구간을 아래에서 위로 쌓는다. 첫 지역만 출발 구간이 있고, 지역의 끝 구간(`gate`)은
     다음 지역이 있으면 그 지역의 출발을 겸하는 경계 구간이다(home-map.md 12.1). 마지막 지역의 끝 구간은 "여행 끝".
     """
-    m = dict(layout["metrics"])
+    m = {k: v for k, v in layout["metrics"].items() if not k.startswith("_")}
     sec = layout["sections"]
     sc = sec["scene"]
     regions = []
@@ -138,7 +138,7 @@ def build_region(scenes_data: dict, layout: dict, first: bool, end: dict, prev):
         sid = scene["id"]
         steps = scene["steps"]
         a_id, b_id = steps[0]["id"], steps[1]["id"]
-        quiz_id = f"{sid}-quiz"
+        quiz_id = f"{sid}-write"
         h = sc["height"]
         ay, by, qy = sc["stepA"], sc["stepB"], sc["quiz"]
         xa, xb, xq = col["a"], col["b"], col["quiz"]
@@ -158,7 +158,7 @@ def build_region(scenes_data: dict, layout: dict, first: bool, end: dict, prev):
             "nodes": [
                 {"id": a_id, "kind": "step", "session": a_id, "x": xa, "y": ay},
                 {"id": b_id, "kind": "step", "session": b_id, "x": xb, "y": by},
-                {"id": quiz_id, "kind": "quiz", "session": quiz_id, "x": xq, "y": qy},
+                {"id": quiz_id, "kind": "write", "session": quiz_id, "x": xq, "y": qy},
                 # 장면 띠: 세 칸 위 끝(목적지). front = 장면을 넘을 때 기리가 거치는 띠 가운데 (R2.4).
                 {"id": sid, "kind": "band", "scene": sid, "x": 0.5, "y": band_center, "front": [0.5, band_center]},
             ],

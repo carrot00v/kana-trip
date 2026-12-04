@@ -8,7 +8,7 @@
   python3 tools/issue_poll.py wait [--interval 60] [--hours 6]
   python3 tools/issue_poll.py check [--quiet]           # 한 번만 확인 (맥 launchd용)
 
-맥에서 상시로 돌리려면 tools/issue_poll_agent.sh install (2분마다 check, 새 코멘트는
+맥에서 상시로 돌리려면 tools/issue_poll_agent.sh install (1시간마다 check, 새 코멘트는
 build/issue-inbox.jsonl 에 쌓이고 맥 알림이 뜬다). 끄기는 tools/issue_poll_agent.sh uninstall.
 
 wait는 새 코멘트가 올 때까지 기다렸다가 JSON 한 줄씩 출력하고 끝난다(종료 코드 0).

@@ -114,7 +114,8 @@ def main() -> int:
 
     head = 70
     row_h = TILE + LABEL + GAP
-    width = GAP + 2 * (TILE + GAP) + BAND_W + GAP + 200
+    most = max((len(ws) for ws in by_scene.values()), default=2)  # 장면당 그림 수(16장일 때 2, 우선순위 1 뒤로 4~5)
+    width = GAP + most * (TILE + GAP) + BAND_W + GAP + 200
     width = max(width, GAP + len(a.hiragana) * (TILE + GAP))
     height = head + 28 + row_h + 40 + len(order) * row_h + GAP
     sheet = Image.new("RGB", (width, height), BG)

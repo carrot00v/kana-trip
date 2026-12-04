@@ -1,54 +1,43 @@
 import SwiftUI
 
-// 보상 연동: 재화 지급 키는 세션 id(`sushi-a`, `sushi-b`, `sushi-quiz`)이고, 세션을 처음 끝낼 때마다 100엔이다.
-// 장면의 아이템은 종합 퀴즈를 처음 통과할 때 열린다. 지급 자리는 `SessionRun.complete()` → `ProgressStore.complete(_:quizWrong:)`.
+// 보상 연동: 재화 지급 키는 코스 id(`sushi-a`, `sushi-b`, `sushi-write`)이고, 코스를 처음 끝낼 때마다 100엔이다.
+// 장면의 아이템은 쓰기 코스를 처음 끝낼 때 열린다. 지급 자리는 `CourseRun.complete()` → `ProgressStore.complete(_:progress:)`.
 
-/// C1 세션 완료 (scene-flow.md 13번). 단계 a·b를 처음 끝냈을 때와 끝낸 세션을 다시 했을 때 나온다.
-struct StepDoneView: View {
-    let run: SessionRun
-    /// 이번 지급. 다시 한 세션이면 받은 엔이 0이라 받은 엔 줄을 그리지 않는다.
+/// C1 코스 완료 (scene-flow.md 12.1). 읽기 코스를 처음 끝냈을 때와 끝낸 코스를 다시 했을 때 나온다.
+struct CourseDoneView: View {
+    let run: CourseRun
+    /// 이번 지급. 다시 한 코스면 받은 엔이 0이라 받은 엔 줄을 그리지 않는다.
     let grant: RewardGrant
-    /// 같은 덮개 안에서 다음 세션을 시작한다.
-    let onContinue: (TripSession) -> Void
+    /// 같은 덮개 안에서 다음 코스를 시작한다.
+    let onContinue: (TripCourse) -> Void
     let onClose: () -> Void
 
+    @Environment(ProgressStore.self) private var store
     @State private var appearTick = 0
 
     var body: some View {
         let library = ContentLibrary.shared
-        let next = run.isReplay ? nil : library.session(after: run.session)
+        let next = run.isReplay ? nil : library.course(after: run.course)
+        let confused = run.isReplay ? [] : (run.progress.wrong + run.progress.guided).filter { !BoxRules.notBoxed.contains($0) }
         CompletionLayout(giriLine: giriLine, level: .medium) {
-            Text(title).font(.title2.bold())
+            Text(L.courseDone(scene: run.scene.name, course: L.courseName(run.course))).font(.title2.bold())
             Text(summary).font(.body).foregroundStyle(Color.inkSecondary)
         } detail: {
-            if let step = run.step {
-                KanaRow(kana: step.kana, marked: [])
-                let goalWords = library.shownGoalWords(for: step)
-                if !goalWords.isEmpty {
-                    GoalWordsBlock(title: L.nowReadable, words: goalWords)
+            VStack(spacing: 16) {
+                CourseOrderLine(scene: run.scene, next: next)
+                if !confused.isEmpty {
+                    Text(L.confusedReturns(confused))
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ink)
                 }
-            } else {
-                // 다시 한 종합 퀴즈: 이번에 틀린 글자 밑에 점과 안내 한 줄 (scene-flow.md 11번 3).
-                let wrong = run.scene.kana.filter(run.progress.quizWrong.contains)
-                VStack(spacing: 16) {
-                    KanaRow(kana: run.scene.kana, marked: Set(wrong))
-                    if !run.progress.quizWrong.isEmpty {
-                        Text(L.confusedThisTime(run.progress.quizWrong))
-                            .font(.subheadline)
-                            .foregroundStyle(Color.ink)
-                    }
+                if grant.coins > 0 {
+                    CoinsReceivedLine(received: grant.coins, balance: grant.balance)
+                        .padding(.top, 8)
                 }
-                let goalWords = library.goalWords(for: run.scene)
-                if !goalWords.isEmpty {
-                    GoalWordsBlock(title: L.nowReadable, words: goalWords)
-                }
-            }
-            if grant.coins > 0 {
-                CoinsReceivedLine(received: grant.coins, balance: grant.balance)
             }
         } buttons: {
             if let next {
-                PrimaryButton(title: next.isQuiz ? L.quizSessionStart : L.stepAction(next.step?.name ?? "", resume: false)) {
+                PrimaryButton(title: L.courseStartTitle(L.courseName(next))) {
                     onContinue(next)
                 }
                 Button(action: onClose) {
@@ -61,7 +50,7 @@ struct StepDoneView: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                // 세션을 닫으면 늘 지도로 돌아간다 (home-map.md 3.4).
+                // 코스를 닫으면 늘 지도로 돌아간다 (home-map.md 3.4).
                 PrimaryButton(title: L.backToSceneList, action: onClose)
             }
         }
@@ -73,7 +62,7 @@ struct StepDoneView: View {
     private var giriLine: String {
         let completion: GiriSpeech.Completion
         if run.isReplay {
-            completion = run.session.isQuiz ? .quizReplay : .stepReplay
+            completion = run.course.isWriting ? .writingReplay : .stepReplay
         } else if let step = run.step, step.index == 0, let next = ContentLibrary.shared.step(after: step) {
             completion = .stepA(step: step.speechName, next: next.speechName)
         } else {
@@ -82,22 +71,58 @@ struct StepDoneView: View {
         return GiriSpeech.completion(completion)
     }
 
-    private var title: String {
-        L.stepDone(scene: run.scene.name, step: run.step?.name ?? L.quizSessionName)
-    }
-
     private var summary: String {
-        guard let step = run.step else { return L.quizAllCorrect(run.progress.quiz?.totalCount ?? 0) }
-        return L.stepSummary(kana: step.kana.count, words: step.words.count)
+        guard run.step != nil else { return L.writingSummary(run.progress.newKana.count) }
+        let chapters = run.chapters
+        let kana = chapters.first { $0.kind == .newKana }?.items.count { if case .kana = $0 { true } else { false } } ?? 0
+        let rules = chapters.first { $0.kind == .rules }?.items.count ?? 0
+        let words = chapters.first { $0.kind == .words }?.total ?? 0
+        return L.readingSummary(kana: kana, rules: rules, words: words)
     }
 }
 
-/// C2 장면 완료 (scene-flow.md 14번). 종합 퀴즈를 처음 통과했을 때만 나온다.
+/// 코스 순서 줄 "✓ 간판 읽기 › 메뉴 읽기 › 쓰기" (scene-flow.md 12.1 4번). 끝낸 코스는 체크, 다음 코스는 굵게 + 노랑 캡슐.
+private struct CourseOrderLine: View {
+    let scene: TripScene
+    let next: TripCourse?
+
+    @Environment(ProgressStore.self) private var store
+
+    var body: some View {
+        let courses = ContentLibrary.shared.courses(in: scene)
+        HStack(spacing: 4) {
+            ForEach(Array(courses.enumerated()), id: \.element.id) { offset, course in
+                if offset > 0 {
+                    Text("›").foregroundStyle(Color.inkSecondary)
+                }
+                let done = store.isCompleted(course)
+                let isNext = course.id == next?.id
+                HStack(spacing: 2) {
+                    if done { Image(systemName: "checkmark").font(.footnote.bold()) }
+                    Text(L.courseName(course)).fontWeight(isNext ? .bold : .regular)
+                }
+                .foregroundStyle(isNext ? Color.ink : Color.inkSecondary)
+                .padding(.horizontal, isNext ? 8 : 0)
+                .frame(height: 22)
+                .background {
+                    if isNext { Capsule().fill(Color.highlight.opacity(0.45)) }
+                }
+            }
+        }
+        .font(.subheadline)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L.courseOrderLabel(courses.map(L.courseName), doneCount: courses.count { store.isCompleted($0) }))
+    }
+}
+
+/// C2 장면 완료 (scene-flow.md 12.2). 쓰기 코스를 처음 끝냈을 때만 나온다.
 /// 배운 글자 줄과 다음 장면의 새 글자 줄은 빼고 리워드 묶음을 넣는다 (reward-flow.md 6번).
 struct SceneDoneView: View {
     let scene: TripScene
-    /// 이번 종합 퀴즈에서 틀린 글자. 다음 장면 퀴즈에 다시 나온다.
-    let quizWrong: [String]
+    /// 이 장면 코스 3개에서 틀린 글자. 다음 여행지의 복습에 다시 나온다.
+    let wrong: [String]
     let grant: RewardGrant
     let onBackToList: () -> Void
     let onCustomize: () -> Void
@@ -114,13 +139,14 @@ struct SceneDoneView: View {
         let backdrop = SkinStore.shared.backdrops.newlyUnlocked(bySceneCompletion: scene.id)
         // 살 수 있는 아이템이 있거나, 이번에 아이템을 받았거나, 홈 바탕이 열렸을 때만 "기리 꾸미기"를 둔다.
         let showsCustomize = store.canBuyAnyItem || !grant.grantedItemIDs.isEmpty || backdrop != nil
-        let giriLine = GiriSpeech.completion(.scene(scene: scene.speechName, hadWrong: !quizWrong.isEmpty, isLastScene: next == nil))
+        let confused = wrong.filter { !BoxRules.notBoxed.contains($0) }
+        let giriLine = GiriSpeech.completion(.scene(scene: scene.speechName, hadWrong: !confused.isEmpty, isLastScene: next == nil))
         CompletionLayout(giriLine: giriLine, level: .strong) {
             Text(L.sceneDone(scene.name)).font(.title2.bold())
             Text(L.sceneSummary(scene.kana.count, script: library.title(of: scene.script))).font(.body).foregroundStyle(Color.inkSecondary)
-            // 틀린 글자 줄 (scene-flow.md 14번). 다음 장면이 있으면 그 퀴즈에 다시 나온다.
-            if !quizWrong.isEmpty {
-                Text(next == nil ? L.confusedKana(quizWrong) : L.wrongKanaReturns(quizWrong))
+            // 헷갈린 글자 줄 (scene-flow.md 12.2). 문자의 마지막 장면이면 연습에서 다시 본다.
+            if !confused.isEmpty {
+                Text(next?.script == scene.script ? L.confusedReturnsNextScene(confused) : L.confusedInPractice(confused))
                     .font(.subheadline)
                     .foregroundStyle(Color.ink)
                     .padding(.top, -4)

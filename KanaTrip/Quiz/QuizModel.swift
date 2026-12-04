@@ -1,23 +1,21 @@
 import Foundation
 
-// 종합 퀴즈의 저장 모델과 진행 규칙 (docs/content/quiz-rules.md 3, 5번).
-// SwiftUI에 의존하지 않는다. 문항 만들기는 QuizBuilder.swift.
+// 고르기·쓰기 문항의 저장 모델과 진행 규칙 (docs/content/quiz-rules.md 2, 5번, learning-steps.md 3.4~3.7).
+// SwiftUI에 의존하지 않는다. 코스의 채점 챕터 하나가 `QuizProgress.Part` 하나다. 연습 모드는 부 여러 개를 쓴다.
 
-/// 문항 유형. 퀴즈는 유형별 부(part)를 이 순서로 푼다 (quiz-rules.md 3.1).
-/// 유형을 더하려면 case를 두고 `QuizBuilder`와 `QuizSessionView`에 잇는다.
+/// 문항 유형 (quiz-rules.md 2번). 유형을 더하려면 case를 두고 `CourseBuilder`와 `ChapterQuizView`에 잇는다.
 enum QuizKind: String, Codable, CaseIterable {
-    /// 1부 (가) 글자 보고 발음 고르기.
+    /// (가) 글자 보고 소리 고르기 (QA). 글자 퀴즈, 읽기 코스 복습.
     case readingChoice
-    /// 2부 (라) 단어 보고 읽기 고르기.
+    /// (라) 단어 보고 읽기 고르기 (WQ). 단어 읽기.
     case wordReading
-    /// 3부 (다) 발음 보고 가이드 없이 기억으로 쓰기.
+    /// (다) 소리와 로마자만 보고 안 보고 쓰기 (QC). 안 보고 쓰기, 쓰기 코스 복습.
     case recallWrite
-    /// 1부 안의 (바) 소리 듣고 글자 고르기 (quiz-rules.md 13.2). 부의 유형은 `readingChoice` 그대로다.
+    /// (바) 소리 듣고 글자 고르기 (QL). 글자 퀴즈, 읽기 코스 복습.
     case listenKana
-    /// 2부 안의 (사) 소리 듣고 단어 고르기. 부의 유형은 `wordReading` 그대로다.
+    /// (사) 소리 듣고 단어 고르기. 연습 모드 총정리에만.
     case listenWord
-    /// (나) 발음(로마자) 보고 글자 고르기. 연습 모드 (가) 헷갈리는 쌍에만 쓴다 (practice-modes.md 2.3).
-    /// 보기는 글자 4개. 부의 유형은 `readingChoice` 그대로다.
+    /// (나) 로마자 보고 글자 고르기 (QB). 소리를 못 들을 때 (바) 대신, 연습 (가) 닮은 글자.
     case romajiChoice
 
     /// 소리를 듣고 푸는 문항인지.
@@ -70,10 +68,10 @@ struct QuizItem: Codable, Equatable, Identifiable {
         }
     }
 
-    /// 소리 없이 내는 꼴: (바) → (가), (사) → (라). 듣기 문항이 아니면 그대로.
+    /// 소리 없이 내는 꼴: (바) → (나)(learning-steps.md 3.4, 같은 방향을 지킨다), (사) → (라). 듣기 문항이 아니면 그대로.
     func withoutSound() -> QuizItem {
         guard kind.isListening, let fallback else { return self }
-        return QuizItem(id: id, kind: kind == .listenKana ? .readingChoice : .wordReading, kana: kana, word: word,
+        return QuizItem(id: id, kind: kind == .listenKana ? .romajiChoice : .wordReading, kana: kana, word: word,
                         answer: fallback.answer, wrongs: fallback.wrongs, isReview: isReview)
     }
 
@@ -82,7 +80,7 @@ struct QuizItem: Codable, Equatable, Identifiable {
     }
 }
 
-/// 종합 퀴즈의 진행. 부마다 큐의 맨 앞이 다음에 낼 문항이고, 틀린 문항은 그 부의 줄 끝에 다시 붙는다 (5.1).
+/// 연습 모드의 진행. 부(챕터)마다 큐의 맨 앞이 다음에 낼 문항이고, 틀린 문항은 그 부의 줄 끝에 다시 붙는다 (5.1).
 struct QuizProgress: Codable, Equatable {
     struct Part: Codable, Equatable {
         var kind: QuizKind
@@ -105,14 +103,33 @@ struct QuizProgress: Codable, Equatable {
 
         /// 지금 낼 문항이 다시 내는 차례인지.
         var isRetrying: Bool { queue.first.map(missed.contains) ?? false }
+        var currentItem: QuizItem? { queue.first.flatMap(item(id:)) }
+        var isFinished: Bool { queue.isEmpty }
+
+        /// 지금 문항의 결과. 맞으면 끝낸 문항으로, 틀리면 줄 끝으로 보낸다 (챕터 끝에 다시 내기).
+        mutating func answerCurrent(correct: Bool) {
+            guard let id = queue.first else { return }
+            queue.removeFirst()
+            if correct {
+                if !done.contains(id) { done.append(id) }
+            } else {
+                queue.append(id)
+                if !missed.contains(id) { missed.append(id) }
+            }
+        }
+
+        /// 듣기 문항을 모두 소리 없는 꼴로 바꾼다. 진행은 그대로다.
+        mutating func dropListening() {
+            items = items.map { $0.withoutSound() }
+        }
     }
 
-    /// 이 장면의 새 글자(N).
+    /// 이번 연습의 글자(Q).
     var kana: [String]
-    /// 복습 글자(R). 끝낸 퀴즈를 다시 하면 비어 있다.
+    /// 총정리에 낸 상자 글자. 통과할 때 상자를 고친다 (practice-modes.md 4.3).
     var review: [String]
     var parts: [Part]
-    /// 한 번이라도 답했는지. 다시 들어갈 때 QI를 건너뛸지 정한다 (scene-flow.md 2.5).
+    /// 한 번이라도 답했는지.
     var touched = false
 
     var doneCount: Int { parts.reduce(0) { $0 + $1.done.count } }
@@ -133,50 +150,14 @@ struct QuizProgress: Codable, Equatable {
     /// 이 퀴즈의 듣기 문항을 모두 소리 없는 꼴로 바꾼다 ("지금 들을 수 없어요", quiz-rules.md 13.6).
     /// 진행(차례, 맞힌 문항, 틀린 문항)은 그대로다. 바꾼 결과는 저장해 이어 하기 때도 듣기로 돌아가지 않는다.
     mutating func dropListening() {
-        for index in parts.indices {
-            parts[index].items = parts[index].items.map { $0.withoutSound() }
-        }
+        for index in parts.indices { parts[index].dropListening() }
     }
 
     /// 지금 문항의 결과. 맞으면 끝낸 문항으로, 틀리면 그 부의 줄 끝으로 보낸다.
     mutating func answerCurrent(correct: Bool) {
-        guard let index = currentPartIndex, let id = parts[index].queue.first else { return }
+        guard let index = currentPartIndex else { return }
         touched = true
-        parts[index].queue.removeFirst()
-        if correct {
-            if !parts[index].done.contains(id) { parts[index].done.append(id) }
-        } else {
-            parts[index].queue.append(id)
-            if !parts[index].missed.contains(id) { parts[index].missed.append(id) }
-        }
-    }
-}
-
-/// 복습 대기 목록: 글자 → 들어온 장면 번호 (quiz-rules.md 5.4).
-enum ReviewQueue {
-    /// 종합 퀴즈에 섞는 복습 글자 수의 상한. 파생 글자를 포함한 전체 수 (quiz-rules.md 12.5, 15번 선택 4: 3자 → 2자).
-    static let limit = 2
-    /// 대기 목록에 넣지 않는 칸: 혼자서는 소리가 없거나 앞 소리에 붙는 っ ッ ー (12.5). 장면의 틀린 글자 기록에는 남는다.
-    static let notQueued: Set<String> = ["っ", "ッ", "ー"]
-
-    /// 장면 `sceneOrder`의 복습 글자: 들어온 장면이 이 장면보다 앞인 글자를
-    /// 오래 기다린 것 → 배우는 순서가 빠른 것 순으로 최대 `limit`자.
-    static func pick(from queue: [String: Int], sceneOrder: Int, learnOrder: (String) -> Int) -> [String] {
-        queue.filter { $0.value < sceneOrder }
-            .sorted { ($0.value, learnOrder($0.key)) < ($1.value, learnOrder($1.key)) }
-            .prefix(limit)
-            .map(\.key)
-    }
-
-    /// 종합 퀴즈를 통과할 때 한 번에 고친다. 이번 복습 글자 가운데 틀리지 않은 것은 빼고,
-    /// 이번에 틀린 글자는 모두 넣어 들어온 장면을 이 장면으로 바꾼다.
-    static func update(_ queue: inout [String: Int], review: [String], wrong: [String], sceneOrder: Int) {
-        for char in review where !wrong.contains(char) {
-            queue[char] = nil
-        }
-        for char in wrong where !notQueued.contains(char) {
-            queue[char] = sceneOrder
-        }
+        parts[index].answerCurrent(correct: correct)
     }
 }
 
