@@ -1,0 +1,19 @@
+{
+  "word": "word-korokke",
+  "kana": "コロッケ",
+  "prompt": "Flat sticker illustration of a real Japanese object, simple and clean: thick uniform dark chocolate brown outlines (#4A2219) around every shape, flat solid fills, rounded soft shapes, no gradients, no texture, no shading, no highlights, no drop shadow. Color the object in its real natural colors, slightly softened and warm, using as few colors as possible. Never rainbow or multicolor: parts of the same kind share the same color. Clean plain surfaces. Subject: One single deep-fried Japanese korokke croquette, a flat thick oval patty like a small fried cutlet, not a potato: its whole outside is a crunchy golden brown breadcrumb panko coating, drawn as many small rounded bumps all along the outline and many small irregular darker golden crumbs scattered over the whole surface. A big bite is taken out of one end, and the bitten end shows a smooth pale cream mashed potato filling inside a thin golden crust rim. Seen from the front and slightly above, lying flat. Only the croquette, no plate, no paper bag, no wrapper, no sauce, no cabbage. Single isolated object, centered, generous empty margin around it. The object is not a character: it has no face, no eyes, no mouth, no blush. No ground shadow, no floor, no character, no animal, no creature, no head under it, no hands, no text, no letters, no numbers, no logo. Plain solid flat light gray background filling the whole image.",
+  "seed": 20261207,
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16",
+  "selected": {
+    "candidate": "candidates/word-korokke_20261207.png",
+    "cut": "tools/remove_bg.py",
+    "clean": "tools/clean_word_art.py (tools/word_art_clean.json)",
+    "date": "2026-12-06",
+    "retouch": "스티커 흰 테 지움(64616px)",
+    "note": "가타카나 우선순위 1 편의점. 오돌토돌한 외곽선과 빵가루 알갱이의 크로켓 하나, 한 입 베어 문 자리에 크림색 감자. 20261205·20261206은 매끈한 껍질이라 날감자로 보여 탈락, Subject를 고쳐 다시 그림(2026-12-06)"
+  }
+}

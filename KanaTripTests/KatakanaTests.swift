@@ -28,7 +28,7 @@ struct KatakanaDataTests {
     private let steps = library.steps(.katakana)
 
     /// 그림이 들어간 가타카나 단어 → 그림 이름 (tools/word_art_katakana.json, home-map.md 12.6 C의 스티커 후보).
-    /// 스티커 후보 16개와 word-images.md 6번 우선순위 1에서 그린 15개(コロッケ는 보류). 장면 띠 스티커는 MapTests.katakanaStickers.
+    /// 스티커 후보 16개와 word-images.md 6번 우선순위 1에서 그린 16개(コロッケ는 2026-12-06에 다시 그림). 장면 띠 스티커는 MapTests.katakanaStickers.
     static let wordArt: [String: String] = [
         "ココア": "kokoa", "トマト": "tomato", "ライス": "raisu", "ラーメン": "ramen",
         "ワイン": "wain", "レモンサワー": "remonsawa",
@@ -39,7 +39,7 @@ struct KatakanaDataTests {
         "アイス": "aisu", "トースト": "tosuto", "コーヒー": "kohi",
         "カレー": "kare",
         "ビール": "biru", "ハイボール": "haiboru",
-        "フランク": "furanku",
+        "フランク": "furanku", "コロッケ": "korokke",
         "コスメ": "kosume", "クスリ": "kusuri",
         "フロント": "furonto", "トイレ": "toire",
         "レンタカー": "rentaka", "セルフ": "serufu",
