@@ -1,0 +1,19 @@
+{
+  "word": "word-tosuto",
+  "kana": "トースト",
+  "prompt": "Flat sticker illustration of a real Japanese object, simple and clean: thick uniform dark chocolate brown outlines (#4A2219) around every shape, flat solid fills, rounded soft shapes, no gradients, no texture, no shading, no highlights, no drop shadow. Color the object in its real natural colors, slightly softened and warm, using as few colors as possible. Never rainbow or multicolor: parts of the same kind share the same color. Clean plain surfaces. Subject: One thick square slice of Japanese shokupan toast with a golden brown toasted top and pale crust edges, cut diagonally into two triangles placed side by side, a small square pat of pale yellow butter on one half, on a small round plain white plate, seen from the front and slightly above. Single isolated object, centered, generous empty margin around it. The object is not a character: it has no face, no eyes, no mouth, no blush. No ground shadow, no floor, no character, no animal, no creature, no head under it, no hands, no text, no letters, no numbers, no logo. Plain solid flat light gray background filling the whole image.",
+  "seed": 20261206,
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16",
+  "selected": {
+    "candidate": "candidates/word-tosuto_20261206.png",
+    "cut": "tools/remove_bg.py",
+    "clean": "tools/clean_word_art.py (tools/word_art_clean.json)",
+    "date": "2026-12-06",
+    "retouch": "스티커 흰 테 지움(550px)",
+    "note": "가타카나 우선순위 1 카페. 흰 접시 위 식빵 토스트 한 장과 버터. 대각선으로 자르지는 않음. 20261205는 두꺼운 정육면체 덩이라 케이크처럼 보여 탈락"
+  }
+}

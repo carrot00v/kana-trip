@@ -1,0 +1,19 @@
+{
+  "word": "word-serufu",
+  "kana": "セルフ",
+  "prompt": "Flat sticker illustration of a real Japanese object, simple and clean: thick uniform dark chocolate brown outlines (#4A2219) around every shape, flat solid fills, rounded soft shapes, no gradients, no texture, no shading, no highlights, no drop shadow. Color the object in its real natural colors, slightly softened and warm, using as few colors as possible. Never rainbow or multicolor: parts of the same kind share the same color. Clean plain surfaces. Subject: One self-service gas station pump seen from the front: a tall boxy pale cream pump with a dark indigo top band, a blank pale sky blue touch screen in the middle, and three fuel nozzles hanging in holsters on the side, one soft orange red, one warm yellow and one dark charcoal, the pump completely blank with no letters, no numbers, no logo. Single isolated object, centered, generous empty margin around it. The object is not a character: it has no face, no eyes, no mouth, no blush. No ground shadow, no floor, no character, no animal, no creature, no head under it, no hands, no text, no letters, no numbers, no logo. Plain solid flat light gray background filling the whole image.",
+  "seed": 20261205,
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16",
+  "selected": {
+    "candidate": "candidates/word-serufu_20261205.png",
+    "cut": "tools/remove_bg.py",
+    "clean": "tools/clean_word_art.py (tools/word_art_clean.json)",
+    "date": "2026-12-06",
+    "retouch": "스티커 흰 테 지움(6902px)",
+    "note": "가타카나 우선순위 1 렌터카. 셀프 주유기와 노즐 셋. 호스와 몸통 사이에 갇힌 흰 테를 clear로 지움"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "word": "word-aisu",
+  "kana": "アイス",
+  "prompt": "Flat sticker illustration of a real Japanese object, simple and clean: thick uniform dark chocolate brown outlines (#4A2219) around every shape, flat solid fills, rounded soft shapes, no gradients, no texture, no shading, no highlights, no drop shadow. Color the object in its real natural colors, slightly softened and warm, using as few colors as possible. Never rainbow or multicolor: parts of the same kind share the same color. Clean plain surfaces. Subject: One tall clear plastic cafe takeout cup with a flat clear lid and a straight warm yellow straw, packed to the top with large clear ice cubes outlined in pale sky blue, light warm brown iced coffee filling the gaps between the ice, seen from the front, the cup completely plain with no logo and no print. Single isolated object, centered, generous empty margin around it. The object is not a character: it has no face, no eyes, no mouth, no blush. No ground shadow, no floor, no character, no animal, no creature, no head under it, no hands, no text, no letters, no numbers, no logo. Plain solid flat light gray background filling the whole image.",
+  "seed": 20261205,
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "shift": 3.0,
+  "model": "z_image_turbo_bf16",
+  "selected": {
+    "candidate": "candidates/word-aisu_20261205.png",
+    "cut": "tools/remove_bg.py",
+    "clean": "tools/clean_word_art.py (tools/word_art_clean.json)",
+    "date": "2026-12-06",
+    "retouch": "스티커 흰 테 지움(48498px); 얼룩 6곳 메움(좌표): (579,664,r30), (506,670,r15), (615,713,r28), (428,756,r32), (495,808,r32), (576,795,r34); 지키고 남긴 점 1개",
+    "note": "가타카나 우선순위 1 카페. 커피 속 갈색 동그라미 6개가 버블티 펄로 읽혀 fill로 메움. 컵 속 빨대 끝은 keep"
+  }
+}

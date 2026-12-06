@@ -28,7 +28,7 @@ struct KatakanaDataTests {
     private let steps = library.steps(.katakana)
 
     /// 그림이 들어간 가타카나 단어 → 그림 이름 (tools/word_art_katakana.json, home-map.md 12.6 C의 스티커 후보).
-    /// 16개 모두. 장면 띠 스티커는 MapTests.katakanaStickers.
+    /// 스티커 후보 16개와 word-images.md 6번 우선순위 1에서 그린 15개(コロッケ는 보류). 장면 띠 스티커는 MapTests.katakanaStickers.
     static let wordArt: [String: String] = [
         "ココア": "kokoa", "トマト": "tomato", "ライス": "raisu", "ラーメン": "ramen",
         "ワイン": "wain", "レモンサワー": "remonsawa",
@@ -36,6 +36,14 @@ struct KatakanaDataTests {
         "タオル": "taoru", "ベッド": "beddo",
         "タイヤ": "taiya", "ガソリン": "gasorin",
         "バス": "basu", "パスポート": "pasupoto",
+        "アイス": "aisu", "トースト": "tosuto", "コーヒー": "kohi",
+        "カレー": "kare",
+        "ビール": "biru", "ハイボール": "haiboru",
+        "フランク": "furanku",
+        "コスメ": "kosume", "クスリ": "kusuri",
+        "フロント": "furonto", "トイレ": "toire",
+        "レンタカー": "rentaka", "セルフ": "serufu",
+        "タクシー": "takushi", "ターミナル": "taminaru",
     ]
 
     /// PLAN.md 4번 표, katakana-allocation.md 2.1·4.1.
@@ -73,7 +81,7 @@ struct KatakanaDataTests {
                 #expect(library.kana(unit.kana) != nil || library.derivedKana(.katakana)[unit.kana] != nil, "\(word.text) \(unit.kana)")
                 #expect(unit.isLong == (unit.kana == "ー"))
             }
-            // 단어 그림은 스티커 겸용으로 그린 단어에만 있다(home-map.md 12.6 C). 기리 설명은 giri-lines.md 12.4에서 옮겼다.
+            // 단어 그림은 그린 단어에만 있다(home-map.md 12.6 C 스티커 후보, word-images.md 6번). 기리 설명은 giri-lines.md 12.4에서 옮겼다.
             #expect(word.art == Self.wordArt[word.text], "\(word.text) 그림")
             #expect(!(word.giri ?? "").isEmpty)
         }
