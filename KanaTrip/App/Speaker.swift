@@ -189,7 +189,11 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     private var lastUtterance: AVSpeechUtterance?
     /// 지금 재생 중인 음성 파일.
     private var player: AVAudioPlayer?
+    /// `prepare`로 미리 연 다음 소리의 파일. 같은 파일을 읽으면 새로 열지 않고 이것을 쓴다.
+    private var preparedPlayer: (name: String, player: AVAudioPlayer)?
     private var sessionConfigured = false
+    /// 내장 음성을 한 번이라도 썼는지. 쓴 적이 없으면 끊을 것도 없다(처음 건드리면 수십 ms가 걸려 보기를 누른 뒤 소리가 늦어진다).
+    private var synthesizerUsed = false
     /// 예약한 재생과 세션 닫기를 무효로 만드는 번호. 새로 읽거나 멈출 때마다 올린다.
     private var generation = 0
     private static let log = Logger(subsystem: "com.carrotlab.kanatrip", category: "Speaker")
@@ -197,6 +201,9 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     override init() {
         super.init()
         synthesizer.delegate = self
+        #if DEBUG
+        SoundTrace.observeSession()
+        #endif
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
                                                object: nil, queue: .main) { [weak self] _ in
             self?.stop()
@@ -204,10 +211,16 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     }
 
     func speak(_ text: String, as kind: SpeechKind, owner: UUID? = nil) {
+        #if DEBUG
+        traceHalt(reason: "speak")
+        #endif
         haltAll()
         self.owner = owner
 
         let plan = SpeechStyle.plan(for: text, as: kind, index: index) { VoiceIndex.url(of: $0) != nil }
+        #if DEBUG
+        SoundTrace.begin(text: text, kind: kind, plan: plan, owner: owner)
+        #endif
         switch plan {
         case .silent:
             // 끊은 내장 음성의 didCancel이 늦게 와도 세션은 여기서 닫는다.
@@ -215,27 +228,64 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
             self.owner = nil
             deactivateSession(force: true)
         case .file(let name, let repeats):
-            guard let url = VoiceIndex.url(of: name), let player = try? AVAudioPlayer(contentsOf: url) else {
+            guard let player = takePreparedPlayer(name) ?? VoiceIndex.url(of: name).flatMap({ try? AVAudioPlayer(contentsOf: $0) }) else {
+                #if DEBUG
+                SoundTrace.emit(.playerFailed)
+                #endif
                 speakSynthesized(SpeechStyle.spokenText(text, as: kind), kind: kind,
                                  repeats: SpeechStyle.repeats(for: kind))
                 return
             }
             // 끊은 내장 음성의 didCancel이 파일 재생 중에 세션을 닫지 않게 한다.
             lastUtterance = nil
+            #if DEBUG
+            SoundTrace.emit(.playerCreated)
+            #endif
             activateSession()
+            // 앞 여백은 세션을 켠 때부터 센다. 디코드 준비(prepareToPlay)는 여백 안에서 끝난다.
+            let deadline = DispatchTime.now() + SpeechStyle.leadIn
+            #if DEBUG
+            SoundTrace.emit(.sessionActive)
+            #endif
             player.delegate = self
             player.numberOfLoops = max(0, repeats - 1)
             player.prepareToPlay()
+            #if DEBUG
+            SoundTrace.emit(.prepared)
+            #endif
             self.player = player
-            play(player, after: SpeechStyle.leadIn)
+            play(player, at: deadline)
         case .synthesized(let spoken, let repeats):
             speakSynthesized(spoken, kind: kind, repeats: repeats)
         }
     }
 
+    /// 곧 읽을 글자·단어의 소리 파일을 미리 연다(문항이 나타날 때. 보기를 누르면 바로 정답 소리를 낸다).
+    /// 소리를 내지 않고 오디오 세션도 켜지 않는다(켜면 다른 앱 소리가 줄어든다). 세션 종류만 처음 한 번 정해 둔다.
+    /// 디코드 준비(prepareToPlay)는 세션을 켜는 일이 될 수 있어 여기서 하지 않고 `speak`의 앞 여백 안에서 한다.
+    func prepare(_ text: String, as kind: SpeechKind) {
+        configureSession()
+        let plan = SpeechStyle.plan(for: text, as: kind, index: index) { VoiceIndex.url(of: $0) != nil }
+        guard case .file(let name, _) = plan, preparedPlayer?.name != name,
+              let url = VoiceIndex.url(of: name), let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        preparedPlayer = (name, player)
+    }
+
+    private func takePreparedPlayer(_ name: String) -> AVAudioPlayer? {
+        guard let prepared = preparedPlayer, prepared.name == name else { return nil }
+        preparedPlayer = nil
+        #if DEBUG
+        SoundTrace.emit(.mark("preloaded"))
+        #endif
+        return prepared.player
+    }
+
     /// `owner`가 주어지면 그 화면이 시작한 소리일 때만 멈춘다.
     func stop(owner: UUID? = nil) {
         if let owner, owner != self.owner { return }
+        #if DEBUG
+        traceHalt(reason: owner == nil ? "stop" : "stop(owner)")
+        #endif
         self.owner = nil
         let wasPlayingFile = player != nil
         haltAll()
@@ -247,30 +297,44 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
         generation += 1
         player?.stop()
         player = nil
-        synthesizer.stopSpeaking(at: .immediate)
+        if synthesizerUsed { synthesizer.stopSpeaking(at: .immediate) }
     }
 
     // MARK: 음성 파일
 
     /// `delay`만큼 기다렸다가 재생한다. 오디오 경로가 열리는 동안 앞이 잘리지 않게 한다.
-    private func play(_ player: AVAudioPlayer, after delay: TimeInterval) {
+    private func play(_ player: AVAudioPlayer, at deadline: DispatchTime) {
         let token = generation
         // play(atTime:)은 출력 장치 시계에 기대므로 쓰지 않고, 기다렸다가 바로 재생한다.
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: deadline) { [weak self] in
             guard let self, token == self.generation, player === self.player else { return }
             if !player.play() {
+                #if DEBUG
+                SoundTrace.emit(.playFailed)
+                #endif
                 Self.log.error("음성 파일 재생을 시작하지 못함")
                 self.player = nil
                 self.deactivateSession()
             } else {
                 // 어떤 번들 파일을 재생했는지 확인용(시뮬레이터 로그로 재생 여부를 본다)
                 Self.log.info("음성 파일 재생: \(player.url?.lastPathComponent ?? "-", privacy: .public) \(player.duration, format: .fixed(precision: 2))초")
+                #if DEBUG
+                SoundTrace.emit(.playStarted(file: player.url?.lastPathComponent ?? "-", duration: player.duration))
+                // 재생 위치가 실제로 나아가는지 본다(출력이 막혀 있으면 0에 머문다).
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak player] in
+                    guard let player else { return }
+                    SoundTrace.emit(player.isPlaying && player.currentTime > 0 ? .advancing(player.currentTime) : .notAdvancing)
+                }
+                #endif
             }
         }
     }
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         guard player === self.player else { return }  // 다시 눌러 바뀐 뒤 늦게 온 알림
+        #if DEBUG
+        SoundTrace.emit(.finished(success: flag))
+        #endif
         self.player = nil
         owner = nil
         deactivateSession()
@@ -278,6 +342,9 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
 
     func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
         guard player === self.player else { return }
+        #if DEBUG
+        SoundTrace.emit(.decodeError)
+        #endif
         self.player = nil
         owner = nil
         deactivateSession()
@@ -286,7 +353,11 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     // MARK: 내장 음성
 
     private func speakSynthesized(_ spoken: String, kind: SpeechKind, repeats: Int) {
+        synthesizerUsed = true
         activateSession()
+        #if DEBUG
+        SoundTrace.emit(.sessionActive)
+        #endif
         for index in 0..<repeats {
             let utterance = AVSpeechUtterance(string: spoken)
             utterance.voice = voice
@@ -306,8 +377,27 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        #if DEBUG
+        if utterance === lastUtterance { SoundTrace.emit(.finished(success: true)) }
+        #endif
         finished(utterance)
     }
+
+    #if DEBUG
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        // preUtteranceDelay(leadIn)가 끝나고 실제로 말하기 시작한 때.
+        if utterance === lastUtterance { SoundTrace.emit(.synthStarted) }
+    }
+
+    /// 하던 소리가 있으면 무엇이 끊는지 남긴다(재생 중 / 재생 대기 중 / 내장 음성).
+    private func traceHalt(reason: String) {
+        if let player {
+            SoundTrace.emit(.halted(by: reason, wasPlaying: player.isPlaying, at: player.currentTime))
+        } else if synthesizerUsed, synthesizer.isSpeaking {
+            SoundTrace.emit(.halted(by: reason, wasPlaying: true, at: 0))
+        }
+    }
+    #endif
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         finished(utterance)
@@ -318,24 +408,29 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     /// 발음은 사용자가 소리를 켜고 직접 눌러야 나므로 무음 스위치와 상관없이 들리게 한다(.playback).
     /// 다른 앱의 음악은 읽는 동안만 줄인다.
     private func activateSession() {
-        let session = AVAudioSession.sharedInstance()
-        if !sessionConfigured {
-            do {
-                try session.setCategory(.playback, mode: .default, options: [.duckOthers])
-                sessionConfigured = true
-            } catch {
-                Self.log.error("오디오 세션 설정 실패: \(error.localizedDescription)")
-            }
-        }
-        do { try session.setActive(true) } catch {
+        configureSession()
+        do { try AVAudioSession.sharedInstance().setActive(true) } catch {
             Self.log.error("오디오 세션 켜기 실패: \(error.localizedDescription)")
+        }
+    }
+
+    private var isSynthesizing: Bool { synthesizerUsed && synthesizer.isSpeaking }
+
+    /// 세션 종류를 처음 한 번 정한다. 켜지는 않으므로 다른 앱 소리에 영향이 없다.
+    private func configureSession() {
+        guard !sessionConfigured else { return }
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.duckOthers])
+            sessionConfigured = true
+        } catch {
+            Self.log.error("오디오 세션 설정 실패: \(error.localizedDescription)")
         }
     }
 
     /// 읽는 것이 없을 때 세션을 닫아 줄였던 다른 앱 소리를 되돌린다.
     /// `force`는 방금 모두 끊은 직후에 쓴다(끊은 내장 음성이 아직 말하는 중으로 보일 수 있다).
     private func deactivateSession(force: Bool = false) {
-        guard force || (player == nil && !synthesizer.isSpeaking) else { return }
+        guard force || (player == nil && !isSynthesizing) else { return }
         if force {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             return
@@ -343,7 +438,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
         // 바로 닫지 않는다. 이어서 누를 때마다 출력을 다시 열면 짧은 소리의 앞이 잘린다.
         let token = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + SpeechStyle.sessionLinger) { [weak self] in
-            guard let self, token == self.generation, self.player == nil, !self.synthesizer.isSpeaking else { return }
+            guard let self, token == self.generation, self.player == nil, !self.isSynthesizing else { return }
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }

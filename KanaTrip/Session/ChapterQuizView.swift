@@ -135,11 +135,23 @@ struct ChapterQuizView: View {
         let correct = picked == item.answer
         playAnswerSound(item)
         onAnswer(item, correct, correct ? nil : item.wrongKana(picked: picked))
+        #if DEBUG
+        SoundTrace.emit(.mark("onAnswer done"))
+        DispatchQueue.main.async { SoundTrace.emit(.mark("main runloop free")) }
+        #endif
     }
 
     /// 보기를 누르면 그 문항의 정답(글자 또는 단어) 소리를 한 번 들려준다(2026-12-03 사용자 요청).
     /// 맞혔든 틀렸든 정답 소리다. 발음 소리가 꺼져 있거나, 녹음이 없는 단어이거나, VoiceOver가 판정을 읽는 중이면 내지 않는다.
     private func playAnswerSound(_ item: QuizItem) {
+        #if DEBUG
+        SoundTrace.answerTap(item: "\(item.kind) \(item.word ?? item.kana ?? "-")")
+        if !answerSoundStore.soundOn || cannotListen || answerVoiceOver {
+            SoundTrace.skipped(!answerSoundStore.soundOn ? "soundOff" : cannotListen ? "cannotListen" : "voiceOver")
+        } else if let word = item.word, !VoiceIndex.wordSoundAvailable(word) {
+            SoundTrace.skipped("noWordFile")
+        }
+        #endif
         guard answerSoundStore.soundOn, !cannotListen, !answerVoiceOver else { return }
         if let word = item.word {
             guard VoiceIndex.wordSoundAvailable(word) else { return }
@@ -159,6 +171,17 @@ struct ChapterQuizView: View {
         itemSerial += 1
         let isFirst = part.done.isEmpty && part.missed.isEmpty && part.items.first?.id == item.id
         shown = (item, part.isRetrying, isFirst)
+        prepareAnswerSound(item)
+    }
+
+    /// 보기를 누르자마자 정답 소리를 낼 수 있게 소리 파일을 미리 연다. 소리는 내지 않는다.
+    private func prepareAnswerSound(_ item: QuizItem) {
+        guard item.kind != .recallWrite, answerSoundStore.soundOn, !cannotListen, !answerVoiceOver else { return }
+        if let word = item.word {
+            Speaker.shared.prepare(word, as: .word)
+        } else if let kana = item.kana {
+            Speaker.shared.prepare(kana, as: .kana)
+        }
     }
 
     /// 지금 문항을 소리 없는 꼴로 바꿔 다시 그린다(저장 값도 같은 꼴로 바뀌었다).
@@ -240,6 +263,9 @@ struct WordQuestionView: View {
         .onAppear {
             if options.isEmpty { options = ([item.answer] + item.wrongs.map(\.romaji)).shuffled() }
         }
+        #if DEBUG
+        .debugAutoAnswer(answer: item.answer, options: { options }, pick: pick, next: onNext)
+        #endif
     }
 
     /// 맞힌 뒤의 자리: 정답 줄(44) + 그 아래 남는 높이 가운데에 단어 그림 (9번 5).

@@ -67,6 +67,15 @@ struct RuleCardView: View {
                 }
             }
         }
+        #if DEBUG
+        // 스크린샷용: -debugRulePage n으로 카드의 n번째 화면(R1 0, R2 1, R3 2)부터 보인다.
+        .onAppear {
+            let args = ProcessInfo.processInfo.arguments
+            if let at = args.firstIndex(of: "-debugRulePage"), at + 1 < args.count, let n = Int(args[at + 1]) {
+                page = min(n, pages.count - 1)
+            }
+        }
+        #endif
     }
 
     @ViewBuilder

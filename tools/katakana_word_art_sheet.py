@@ -3,6 +3,7 @@
 
   .venv/bin/python tools/katakana_word_art_sheet.py
   .venv/bin/python tools/katakana_word_art_sheet.py --hiragana udon kitsune ofuro youkoso --out docs/review/x.png
+  .venv/bin/python tools/katakana_word_art_sheet.py --only aisu tosuto ... --out docs/review/y.png   # 이 단어들만
 
 시트 구성 (위에서 아래로)
 1. 비교 줄: 히라가나 단어 그림 몇 장(앱 에셋과 같은 build/word-art/word-{art}.png, 600px)을 같은 칸 크기로.
@@ -94,10 +95,14 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--hiragana", nargs="*", default=["udon", "takoyaki", "yukata", "ofuro"],
                    help="비교 줄에 놓을 히라가나 단어 그림 이름")
+    p.add_argument("--only", nargs="+", metavar="이름", help="이 단어 그림만 장면 줄에 놓는다(word- 없이)")
+    p.add_argument("--title", default="가타카나 단어 그림(스티커 겸용) 확인 시트")
     p.add_argument("--out", type=Path, default=OUT)
     a = p.parse_args()
 
     words = json.loads(KATA.read_text())["words"]
+    if a.only:
+        words = [w for w in words if w["name"] in set(a.only)]
     scenes = json.loads(SCENES.read_text())["scenes"]
     names = {s["id"]: s["name"] for s in scenes}
     order = [s["id"] for s in sorted(scenes, key=lambda s: s["order"])]
@@ -120,7 +125,7 @@ def main() -> int:
     height = head + 28 + row_h + 40 + len(order) * row_h + GAP
     sheet = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(sheet)
-    d.text((GAP, 18), "가타카나 단어 그림(스티커 겸용) 확인 시트", fill=INK, font=font(30))
+    d.text((GAP, 18), a.title, fill=INK, font=font(30))
 
     d.text((GAP, head - 4), "비교: 히라가나 단어 그림", fill=INK, font=font(22))
     y = head + 28

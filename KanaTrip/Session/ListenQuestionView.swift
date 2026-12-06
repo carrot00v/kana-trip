@@ -100,6 +100,9 @@ struct ListenQuestionView: View {
             }
         }
         .onDisappear { Speaker.shared.stop(owner: owner) }
+        #if DEBUG
+        .debugAutoAnswer(answer: item.answer, options: { options }, pick: pick, next: onNext)
+        #endif
     }
 
     private var cannotListenButton: some View {

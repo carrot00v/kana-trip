@@ -48,6 +48,13 @@ struct ChapterIntroView: View {
         } bottom: {
             PrimaryButton(title: isResume ? L.chapterResume : L.chapterStart, action: onStart)
         }
+        #if DEBUG
+        .task {
+            guard DebugAutoAnswer.enabled else { return }
+            try? await Task.sleep(for: .milliseconds(1000))
+            if !Task.isCancelled { onStart() }
+        }
+        #endif
         .onAppear {
             AccessibilityNotification.Announcement(
                 L.chapterIntroLabel(course: courseName, index: status.index, count: status.count, name: status.name, task: task)

@@ -127,6 +127,9 @@ struct ChoiceQuestionView<Problem: View>: View {
         .onAppear {
             if options.isEmpty { options = ([item.answer] + item.wrongs.map(\.romaji)).shuffled() }
         }
+        #if DEBUG
+        .debugAutoAnswer(answer: item.answer, options: { options }, pick: pick, next: onNext)
+        #endif
     }
 
     @ViewBuilder
