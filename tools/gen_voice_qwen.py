@@ -19,6 +19,7 @@ VOICEVOX용 tools/gen_voice.py와 따로 둔다. 앱 파일(KanaTrip/Resources/V
     .venv-tts/bin/python -I tools/gen_voice_qwen.py words-extra     # 최종 적용 5: words에서 남은 단어(たこ)를 Serena로 더 시도
     HF_HUB_OFFLINE=1 .venv-tts/bin/python -I tools/gen_voice_qwen.py extra-kana   # 최종 적용 6: 빠진 탁음·반탁음·요음·외래어 조합 글자
     HF_HUB_OFFLINE=1 .venv-tts/bin/python -I tools/gen_voice_qwen.py kata-words   # 최종 적용 6: 가타카나 단어 73개
+    HF_HUB_OFFLINE=1 .venv-tts/bin/python -I tools/gen_voice_qwen.py retry8 --kana ぱ   # 최종 적용 8: 녹음 없는 글자(A 새 시드 → B 입력 바꿔 자르기 → C 단어에서 자르기)
     HF_HUB_OFFLINE=1 .venv-tts/bin/python -I tools/gen_voice_qwen.py hira-words   # 색인에 없는 히라가나 단어(まんじゅう, kata-words와 같은 방식)
 
 모델 mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16 은 첫 실행 때 ~/.cache/huggingface/hub/에 받아진다(4.5GB).
@@ -1787,6 +1788,218 @@ def cmd_retry7(only: list[str] | None = None, tag: str = "retry7") -> None:
     print(json.dumps({"missingKana": index["missingKana"], "missingWords": index["missingWords"]}, ensure_ascii=False))
 
 
+# ---------------------------------------------------------------- 최종 적용 8: 녹음 없는 6글자(ぱ ぶ ぽ じょ でぃ うぉ) 다시 시도
+# 사용자 신고(2026-12-07) "파 소리가 이상하다": ぱ가 녹음이 없어 내장 음성으로 읽혔다. 기준은 최종 적용 7 그대로다
+# (letter_take7과 같은 이상치·음높이·RMS·끝 잡음·파일 길이, 받아쓰기 P·R3 중 하나, 넣기 전 m4a 다시 받아쓰기).
+# 방법은 위에서부터 시도하고, 한 방법에서 넣으면 그 글자는 멈춘다.
+#  A: 예전과 같은 입력(「ぱ。」「パ。」)을 새 시드로.
+#  B: 입력을 바꿔(「パ、パ、パ。」 등) 읽게 하고 소리 묶음 하나(첫째·가운데)를 잘라 낸다. 잘라 낸 뒤 뒤처리는 final_post와 같다.
+#  C: 이미 넣은 단어 녹음(같은 Serena)에서 그 박을 잘라 낸다(パスポート의 パ·ポ).
+RETRY8 = {
+    "a_takes": 12,            # A: 입력꼴마다 새 시드 수(히라가나 12 + 가타카나 12 = 글자당 24번)
+    "a_take0": 41,            # 최종 적용 6·7의 take 1~32와 겹치지 않게
+    "b_forms": ["{k}、{k}、{k}。", "{k}、{k}。"],   # B: 입력꼴(가타카나 표기로 넣는다). 묶음 첫째와(3번이면) 가운데를 후보로 쓴다
+    "b_takes": 12,            # B: 입력꼴마다 새 시드 수(2꼴 x 12 = 글자당 24번 합성, 후보는 최대 36개)
+    "b_take0": 101,
+    "b_max_tokens": 80,
+    "c_words": {"ぱ": ("word_pasupoto", 0), "ぽ": ("word_pasupoto", 1)},  # C: 단어 wav와 몇째 소리 묶음(0부터)
+    "c_fric_db": -3.0,        # C: 3kHz 위 에너지 비율(dB)이 이 이상이면 마찰(ス)로 보고 끊는다
+    "c_fric_zcr": 0.4,        # C: 그리고 영교차율이 이 이상
+}
+
+
+def kata_of(kana: str) -> str:
+    return "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c for c in kana)
+
+
+def cut_piece(y: np.ndarray, which: str) -> tuple[np.ndarray | None, int]:
+    """X、X(、X)。에서 묶음(-40 dBFS) 하나를 잘라 낸다. which: first | middle.
+    경계는 cut_middle과 같다: 묶음 바깥으로 -60 dBFS까지 넓히되 이웃 틈의 가운데를 넘지 않는다. 페이드는 뒤처리에서 한다."""
+    sp = CFG["split"]
+    segs = segments(y, sp["seg_dbfs"], sp["min_gap_s"], sp["min_seg_s"])
+    if which == "middle" and len(segs) != 3 or which == "first" and len(segs) < 2:
+        return None, len(segs)
+    i = 1 if which == "middle" else 0
+    s1, e1 = segs[i]
+    lo = (segs[i - 1][1] + s1) // 2 if i else 0
+    hi = (e1 + segs[i + 1][0]) // 2
+    n = SR // 100
+    thr = 10 ** (CFG["measure"]["floor_dbfs"] / 20)
+    a = s1
+    while a - n >= lo and np.sqrt(np.mean(y[a - n:a] ** 2)) >= thr:
+        a -= n
+    b = e1
+    while b + n <= hi and np.sqrt(np.mean(y[b:b + n] ** 2)) >= thr:
+        b += n
+    return y[a:b], len(segs)
+
+
+def cut_word_mora(y: np.ndarray, seg: int) -> tuple[np.ndarray | None, dict]:
+    """단어 wav에서 seg번째 소리 묶음(-40 dBFS, cut_piece와 같은 경계)을 잘라 내고, 그 안에서 뒤 자음의 마찰
+    (3kHz 위 에너지 비율이 c_fric_db 이상이고 영교차율이 c_fric_zcr 이상인 10ms 창, 묶음 시작 50ms 뒤부터)이
+    시작되면 거기서 끊는다(パス의 ス). 단어 녹음은 주기성(NACF)이 낮아 모음 구간을 F0로는 가르지 못했다."""
+    sp = CFG["split"]
+    segs = segments(y, sp["seg_dbfs"], sp["min_gap_s"], sp["min_seg_s"])
+    info: dict = {"segs": [[round(a / SR, 3), round(b / SR, 3)] for a, b in segs]}
+    if seg >= len(segs):
+        return None, info
+    n = SR // 100
+    s1, e1 = segs[seg]
+    lo = (segs[seg - 1][1] + s1) // 2 if seg else 0
+    hi = (e1 + segs[seg + 1][0]) // 2 if seg + 1 < len(segs) else len(y)
+    thr = 10 ** (CFG["measure"]["floor_dbfs"] / 20)
+    a = s1
+    while a - n >= lo and np.sqrt(np.mean(y[a - n:a] ** 2)) >= thr:
+        a -= n
+    b = e1
+    while b + n <= hi and np.sqrt(np.mean(y[b:b + n] ** 2)) >= thr:
+        b += n
+    freqs = np.fft.rfftfreq(2 * n, 1 / SR)
+    for i in range(s1 + 5 * n, e1, n):
+        x = y[i:i + 2 * n]
+        if len(x) < 2 * n:
+            break
+        spec = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+        hf = 10 * math.log10(spec[freqs >= 3000].sum() / (spec.sum() + 1e-12) + 1e-12)
+        zcr = float(np.mean(np.abs(np.diff(np.sign(x)))) / 2)
+        if hf >= RETRY8["c_fric_db"] and zcr >= RETRY8["c_fric_zcr"]:
+            b = i
+            info["fricative_s"] = round(i / SR, 3)
+            break
+    info["cut_s"] = [round(a / SR, 3), round(b / SR, 3)]
+    return y[a:b], info
+
+
+def judge_letter_wav(ctx: dict, L: dict, key: str, raw: np.ndarray, center: float, meta: dict) -> dict:
+    """잘라 낸 원본(raw)을 final_post로 처리하고 letter_take7과 같은 기준으로 판정한다."""
+    vv = ctx["vv"]
+    y = final_post(raw)
+    write(ctx["tdir"] / f"{key}.wav", y)
+    m = measure(y)
+    m["score"] = score(m)
+    fe = letter_features(y)
+    vs, ve = voiced_bounds(raw, CFG["measure"]["silence_dbfs"])
+    checks = []
+    off = round(abs(1200 * math.log2(m["f0"] / center))) if m["f0"] else None
+    if off is None or off > FINAL["pitch_off_c"]:
+        checks.append("pitch_off")
+    if L["kana"] in EXTRA["h_kana"] and (fe["h_noise_s"] or 0) < FINAL["h_noise_min_s"]:
+        checks.append("no_h")
+    if abs(m["rms_dbfs"] - CFG["post"]["rms_dbfs"]) > EXTRA["rms_tol_db"]:
+        checks.append("rms")
+    r = {**meta, "key": key, "raw_s": round(len(raw) / SR, 3),
+         "raw_rms_dbfs": db(float(np.sqrt(np.mean(raw[vs:ve] ** 2)))) if ve > vs else -120.0,
+         **{k: m[k] for k in ("duration", "voiced", "rms_dbfs", "peak_dbfs", "decay_s", "segs", "f0", "f0_sd_c",
+                              "f0_jump_c", "flags", "score")},
+         "pitch_off_c": off, "h_noise_s": fe["h_noise_s"], "onset_s": fe["onset_s"], "checks": checks}
+    rejudge_long(r, L)
+    r["tail_noise_dbfs"] = tail_noise(raw, r["rms_dbfs"])
+    if r["tail_noise_dbfs"] is not None and r["tail_noise_dbfs"] > RETRY7["tail_noise_max_dbfs"]:
+        checks.append("tail_noise")
+    if r["duration"] > RETRY7["kana_file_max_s"]:
+        checks.append("file_long")
+    if not r["flags"] and not checks:
+        v = vv.check_mora(ctx["rec"], y, L["kana"], vv.KANA_METHODS)
+        r["whisper"] = {k: v[k]["text"] for k in vv.KANA_METHODS}
+        r["whisper_ok"] = any(v[k]["ok"] for k in vv.KANA_METHODS)
+        if not r["whisper_ok"]:
+            checks.append("whisper")
+    r["good"] = not r["flags"] and not checks
+    return r
+
+
+def retry8_method(ctx: dict, L: dict, method: str, center: float) -> list[dict]:
+    """한 방법의 후보를 모두 만들고 판정한다(넣기는 부른 쪽에서)."""
+    kana, rows = L["kana"], []
+    if method == "A":
+        for text in (kana, kata_of(kana)):
+            base = RETRY8["a_take0"] + (0 if text == kana else 20)
+            for t in range(base, base + RETRY8["a_takes"]):
+                r = letter_take7(ctx, {**L, "text": text}, t, center)
+                r["method"] = "A"
+                rows.append(r)
+        return rows
+    if method == "B":
+        kata = kata_of(kana)
+        for fi, form in enumerate(RETRY8["b_forms"]):
+            text = form.format(k=kata)
+            for j in range(RETRY8["b_takes"]):
+                t = RETRY8["b_take0"] + 20 * fi + j
+                seed = 1000 * t + sum(ord(c) for c in kana)
+                skey = f"{L['file']}_b{fi}_{t}"
+                raw, gen_s = synth_cached(ctx, skey, text, FINAL["instruct"], seed, RETRY8["b_max_tokens"])
+                for which in ("first", "middle") if form.count("{k}") == 3 else ("first",):
+                    piece, nseg = cut_piece(raw, which)
+                    meta = {"method": "B", "take": t, "seed": seed, "text": text, "cut": which, "raw_segs": nseg,
+                            "gen_s": round(gen_s, 2) if gen_s else None, "src_s": round(len(raw) / SR, 3)}
+                    if piece is None:
+                        rows.append({**meta, "key": f"{skey}_{which}", "good": False, "flags": [],
+                                     "checks": [f"segs_{nseg}"], "voiced": None, "f0": None, "pitch_off_c": None})
+                        continue
+                    rows.append(judge_letter_wav(ctx, L, f"{skey}_{which}", piece, center, meta))
+        return rows
+    if method == "C":
+        if kana not in RETRY8["c_words"]:
+            return []
+        name, run = RETRY8["c_words"][kana]
+        src = ROOT / WORDS["wav_dir"] / f"{name}.wav"
+        y, _ = sf.read(src, dtype="float64")
+        piece, info = cut_word_mora(y, run)
+        meta = {"method": "C", "take": 0, "text": name, "src": str(src.relative_to(ROOT)), **info}
+        if piece is None:
+            return [{**meta, "key": f"{L['file']}_c_{name}", "good": False, "flags": [], "checks": ["no_run"]}]
+        return [judge_letter_wav(ctx, L, f"{L['file']}_c_{name}", piece, center, meta)]
+    raise SystemExit(f"모르는 방법: {method}")
+
+
+def cmd_retry8(only: list[str] | None, methods: list[str], tag: str = "retry8") -> None:
+    ctx = extra_ctx()
+    center = json.loads((ROOT / FINAL["measurements"]).read_text(encoding="utf-8"))["f0_center"]
+    mpath = ROOT / EXTRA["measurements"]
+    meas = json.loads(mpath.read_text(encoding="utf-8"))
+    index_path = ROOT / FINAL["app_dir"] / "voice_index.json"
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    t_start = time.perf_counter()
+    letters = {L["kana"]: L for L in extra_letters_all()}
+    out = []
+    for kana in only or list(index["missingKana"]):
+        if kana not in index["missingKana"]:
+            print(f"{kana}: missingKana에 없어 건너뜀", flush=True)
+            continue
+        L = dict(letters[kana])
+        row = {"kana": kana, "rule": L["rule"], "file": L["file"], "methods": {}, "result": "failed"}
+        for method in methods:
+            cands = retry8_method(ctx, L, method, center)
+            good = [r for r in cands if r["good"]]
+            res = install_letter7(ctx, L, good) if good else None
+            row["methods"][method] = cands
+            fails: dict = {}
+            for r in cands:
+                for x in r["flags"] + r["checks"]:
+                    fails[x] = fails.get(x, 0) + 1
+            print(f"{kana} {method}: 후보 {len(cands)}, 받아쓰기 {sum(1 for r in cands if 'whisper' in r)}, "
+                  f"좋음 {len(good)}, 걸린 것 {fails}", flush=True)
+            for r in cands:
+                if "whisper" in r:
+                    print("    ", r.get("text"), r.get("cut", ""), r["take"], r["voiced"], r["f0"], r["pitch_off_c"],
+                          r["whisper"], r.get("m4a_whisper"), flush=True)
+            if res:
+                row.update(res, method=method)
+                index["kana"][kana] = L["file"]
+                index["missingKana"].remove(kana)
+                print(f"{kana}: 넣음 방법 {method} pick {res['pick']} m4a {res['m4a_whisper']}", flush=True)
+                break
+        out.append(row)
+    meas[tag] = {"settings": {"retry8": {k: (list(v) if isinstance(v, tuple) else v) for k, v in RETRY8.items()},
+                              "retry7": RETRY7, "methods": methods},
+                 "generated": time.strftime("%Y-%m-%d"), "wall_s": round(time.perf_counter() - t_start),
+                 "whisper_calls": ctx["rec"].calls, "kana": out, "still_missing_kana": index["missingKana"]}
+    mpath.write_text(json.dumps(meas, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    write_extra_comment(index)
+    index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps({"missingKana": index["missingKana"], "wall_s": meas[tag]["wall_s"]}, ensure_ascii=False))
+
+
 def extra_letters_all() -> list[dict]:
     """extra_letters와 같지만 이미 색인에 있는 글자도 돌려준다(다시 시도용)."""
     derived = json.loads((ROOT / "KanaTrip/Resources/derived_kana.json").read_text(encoding="utf-8"))
@@ -1808,6 +2021,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("speakers")
+    r8 = sub.add_parser("retry8")
+    r8.add_argument("--kana", default="", help="쉼표로 구분한 글자만(기본: missingKana 전부)")
+    r8.add_argument("--methods", default="A,B,C", help="위에서부터 시도할 방법(A 새 시드, B 입력 바꿔 자르기, C 단어에서 자르기)")
+    r8.add_argument("--tag", default="retry8", help="measurements-qwen-extra.json에 남길 키")
     r7x = sub.add_parser("retry7")
     r7x.add_argument("--kana", default="", help="쉼표로 구분한 글자만 다시(단어는 건너뜀)")
     r7x.add_argument("--tag", default="retry7", help="measurements-qwen-extra.json에 남길 키")
@@ -1836,6 +2053,8 @@ def main() -> None:
         CFG["temperature"] = a.temperature
     if a.cmd == "speakers":
         cmd_speakers()
+    elif a.cmd == "retry8":
+        cmd_retry8([x for x in a.kana.split(",") if x] or None, [x for x in a.methods.split(",") if x], a.tag)
     elif a.cmd == "retry7":
         cmd_retry7([x for x in a.kana.split(",") if x] or None, a.tag)
     elif a.cmd == "extra-kana":

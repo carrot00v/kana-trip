@@ -1,6 +1,6 @@
 {
  "comment": "글자 m4a는 tools/gen_voice_qwen.py final, 단어 m4a는 tools/gen_voice_qwen.py words(둘 다 Qwen3-TTS Serena)가 만든다. たこ는 words 뒤에 words-extra로 다시 만든다. 탁음·반탁음·요음·외래어 조합 글자는 extra-kana, 가타카나 단어는 kata-words가 더한다(ぢ·づ는 じ·ず 파일을 같이 쓴다). 가타카나 글자는 같은 소리의 히라가나 키로 찾는다. 값은 번들 안 m4a 파일 이름(확장자 제외).",
- "generated": "2026-11-30",
+ "generated": "2026-12-07",
  "kana": {
   "あ": "kana_a",
   "い": "kana_i",
@@ -105,15 +105,15 @@
   "ぼ": "kana_bo",
   "にゃ": "kana_nya",
   "ちょ": "kana_cho",
-  "ちぇ": "kana_che"
+  "ちぇ": "kana_che",
+  "ぱ": "kana_pa",
+  "ぽ": "kana_po",
+  "じょ": "kana_jo",
+  "でぃ": "kana_di"
  },
  "missingKana": [
   "うぉ",
-  "じょ",
-  "でぃ",
-  "ぱ",
-  "ぶ",
-  "ぽ"
+  "ぶ"
  ],
  "missingWords": [
   "ハイオク",

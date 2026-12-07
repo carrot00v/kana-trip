@@ -201,10 +201,12 @@ struct BundledVoiceTests {
 
     /// 처음 58자(기본 46자 + 히라가나 단어 칸의 탁음·반탁음 12자)는 모두 번들 파일로 있다.
     /// 2026-11-30에 파생 글자 44자(최종 적용 6의 35 + 최종 적용 7의 9)와 같은 소리 글자 ぢ·づ를 더해 104개다.
+    /// 2026-12-07에 녹음 없던 글자 중 ぱ ぽ じょ でぃ를 더해(최종 적용 8) 108개다. 남은 missingKana는 ぶ うぉ.
     /// 넣지 못한 것은 파생 글자(missingKana)와 가타카나 단어(missingWords)뿐이고, 히라가나 단어 칸 글자·단어는 빠지지 않는다.
     @Test func bundledKanaAndMissingLists() throws {
         let index = try index()
-        #expect(index.kana.count == 104)
+        #expect(index.kana.count == 108)
+        #expect(index.missingKana.sorted() == ["うぉ", "ぶ"])
         let wordUnits = Set(library.scenes(.hiragana).flatMap(\.words).flatMap(\.kanaUnits).map(\.kana))
         #expect(wordUnits.isDisjoint(with: index.missingKana))
         #expect(index.missingKana.allSatisfy { library.derivedKana[$0] != nil || library.derivedKana[$0.applyingTransform(.hiraganaToKatakana, reverse: false) ?? ""] != nil })

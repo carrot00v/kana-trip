@@ -61,6 +61,22 @@ final class SpeakerTimingTests {
         Speaker.shared.stop()
     }
 
+    /// ぱ·パ는 녹음 파일(kana_pa)로, 다른 글자와 같은 지연으로 재생된다(2026-12-07 신고 "파 소리가 이상하다", 최종 적용 8).
+    @Test func paPlaysRecordingNearLeadIn() async throws {
+        for char in ["ぱ", "パ"] {
+            Speaker.shared.stop()
+            records.removeAll()
+            Speaker.shared.speak(.bundled(char, as: .kana))
+            #expect(!records.contains { if case .speak(_, let plan) = $0.event { plan.hasPrefix("tts") } else { false } }, "\(char)")
+            await wait(timeout: 2) { started("kana_pa.m4a") != nil }
+            let play = try #require(started("kana_pa.m4a"), "\(char): 녹음 파일 재생 기록이 없음")
+            print("SoundTrace test: \(char) 녹음 시작 \(play.elapsed)ms")
+            #expect(play.elapsed < SpeechStyle.leadIn * 1000 + 150, "\(char): \(play.elapsed)ms")
+            #expect(records.allSatisfy { $0.event != .synthStarted }, "\(char)")
+        }
+        Speaker.shared.stop()
+    }
+
     /// 빠르게 두 번 누르면 앞 소리는 재생 전에 끊기고 뒤 소리만 난다.
     @Test func rapidTapsPlayOnlyTheLast() async throws {
         records.removeAll()
@@ -87,10 +103,10 @@ final class SpeakerTimingTests {
         Speaker.shared.stop()
     }
 
-    /// 녹음이 없는 글자(ぱ 등 missingKana)는 내장 음성으로 읽는다. 처음 읽을 때는 음성을 불러오느라 파일보다 늦다.
+    /// 녹음이 없는 글자(ぶ·うぉ, missingKana)는 내장 음성으로 읽는다. 처음 읽을 때는 음성을 불러오느라 파일보다 늦다.
     @Test func synthesizedKanaStarts() async throws {
         records.removeAll()
-        Speaker.shared.speak(.bundled("ぱ", as: .kana))
+        Speaker.shared.speak(.bundled("ぶ", as: .kana))
         #expect(records.contains { if case .speak(_, let plan) = $0.event { plan.hasPrefix("tts") } else { false } })
         await wait(timeout: 5) { records.contains { $0.event == .synthStarted } }
         let first = records.first { $0.event == .synthStarted }
@@ -98,7 +114,7 @@ final class SpeakerTimingTests {
         print("SoundTrace test: 내장 음성 첫 시작 \(first!.elapsed)ms")
         await wait(timeout: 3) { records.contains { $0.event == .finished(success: true) } }
         records.removeAll()
-        Speaker.shared.speak(.bundled("ぽ", as: .kana))
+        Speaker.shared.speak(.bundled("うぉ", as: .kana))
         await wait(timeout: 5) { records.contains { $0.event == .synthStarted } }
         let second = try #require(records.first { $0.event == .synthStarted })
         print("SoundTrace test: 내장 음성 두 번째 시작 \(second.elapsed)ms")

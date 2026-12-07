@@ -169,8 +169,10 @@ struct ContentMediaTests {
             #expect(target.kind == .word)
             #expect(SpeechStyle.plan(target) == oldPlan(word.text, as: .word, index: index), "\(word.text)")
         }
-        // 내장 음성으로 읽는 글자(ぶ ぱ 등)와 녹음이 없는 단어도 예전처럼 내장 음성이다.
-        #expect(SpeechStyle.plan(.bundled("ぱ", as: .kana)) == .synthesized(text: "ぱ", repeats: 1))
+        // 녹음이 있는 ぱ(2026-12-07 최종 적용 8)는 파일, 내장 음성으로 읽는 글자(ぶ うぉ)와 녹음이 없는 단어는 예전처럼 내장 음성이다.
+        #expect(SpeechStyle.plan(.bundled("ぱ", as: .kana)) == .file(name: "kana_pa", repeats: 1))
+        #expect(SpeechStyle.plan(.bundled("パ", as: .kana)) == .file(name: "kana_pa", repeats: 1))
+        #expect(SpeechStyle.plan(.bundled("ぶ", as: .kana)) == .synthesized(text: "ぶ", repeats: 1))
         #expect(SpeechStyle.plan(.bundled("ヒレ", as: .word)) == .synthesized(text: "ヒレ", repeats: 1))
         #expect(SpeechStyle.plan(.bundled("っ", as: .kana)) == .silent)
     }
