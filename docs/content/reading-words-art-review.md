@@ -1,6 +1,7 @@
 # 가타카나 단어 읽기 목록 검토: 코스에 안 나오는 단어 그림 6장
 
 - 작성: 2026-12-07, planner
+- 결과(2026-12-07, PM): 사용자가 안 B를 골랐고, コロッケ는 호텔 프런트에 넣지 않기로 했다. 반영된 것은 トイレ·タクシー(바꾸기)와 コスメ·レンタカー(4번째)다. 아래는 제안 당시의 글이다.
 - 상태: **제안.** 데이터(`katakana_scenes.json`)와 코드는 고치지 않았다. 결정은 사용자가 한다.
 - 문제: 2026-12-06에 넣은 가타카나 단어 그림 16장 가운데 ハイボール, コロッケ, コスメ, トイレ, レンタカー, タクシー 6장은 어느 코스의 `readingWords`에도 없다. 단어 그림은 단어 읽기에서 맞힌 뒤에만 뜨므로(`ChapterQuizView.swift`의 `WordArtView`) 본 코스에서는 이 6장이 보이지 않는다.
 - 읽은 것: `PLAN.md` 3·5·8번, `learning-steps.md` 3.5·4번, `word-images.md` 6번, `katakana-allocation.md` 4·5·8번, `practice-modes.md` 4.2, `KanaTrip/Resources/katakana_scenes.json`, `KanaTrip/Course/CourseBuilder.swift`, `KanaTripTests/CourseRulesTests.swift`, `docs/design/word-art/brief.md` 5.6. 웹 검색은 하지 않았다.
