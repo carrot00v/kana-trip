@@ -376,6 +376,29 @@ final class ProgressStore {
         commit(next)
     }
 
+    /// 안 보고 쓰기의 힌트 열기 (docs/content/write-hint.md 4번). 엔을 쓸 때만 엔 차감과 `hintedKana` 추가를 한 번에 저장한다.
+    /// 무료·이미 산 글자·엔 모자람은 저장하지 않는다.
+    fileprivate func openWriteHint(_ char: String, courseID: String, pricing: WriteHintPricing,
+                                   progress: inout CourseProgress) -> WriteHintOpen {
+        var next = state
+        var updated = progress
+        let result = WriteHintRules.open(char, pricing: pricing, progress: &updated, rewards: &next.rewards)
+        guard case .spent = result else { return result }
+        next.courses[courseID] = updated
+        progress = updated
+        commit(next)
+        return result
+    }
+
+    #if DEBUG
+    /// 디버그 실행 인자 `-debugCoins`: 메모리 진도의 가진 엔을 정한다.
+    func debugSetCoins(_ coins: Int) {
+        var next = state
+        next.rewards.coins = max(0, coins)
+        commit(next)
+    }
+    #endif
+
     /// 코스 완료를 저장하고, 같은 저장에서 상자를 고치고 엔을 주고 아이템을 연다 (learning-steps.md 3.7, reward-system.md 6.2).
     /// 항목 진행은 비운다. - Returns: 이번 지급 결과.
     fileprivate func complete(_ course: TripCourse, progress: CourseProgress) -> RewardGrant {
@@ -438,6 +461,22 @@ final class CourseRun {
         self.library = library
         isReplay = store.isCompleted(course)
         progress = isReplay ? CourseProgress() : store.progress(for: course.id)
+        hintPricing = WriteHintRules.pricing(isReplay: isReplay, courseID: course.id, paid: store.rewards.paid)
+    }
+
+    /// 안 보고 쓰기 힌트의 값 모드. 코스를 열 때 한 번 정한다 (docs/content/write-hint.md 3.6).
+    let hintPricing: WriteHintPricing
+
+    // MARK: 힌트 보기
+
+    /// 이 글자 힌트 버튼의 지금 상태.
+    func hintOffer(_ char: String) -> WriteHintOffer {
+        WriteHintRules.offer(char, pricing: hintPricing, hinted: progress.hintedKana ?? [], coins: store.rewards.coins)
+    }
+
+    /// 힌트를 연다. 엔을 쓰면 진도에 저장한다.
+    func openHint(_ char: String) -> WriteHintOpen {
+        store.openWriteHint(char, courseID: course.id, pricing: hintPricing, progress: &progress)
     }
 
     var step: TripStep? { course.step }

@@ -161,6 +161,30 @@ enum L {
     static let recallFinishedWithGuide = "완성, 이 글자는 뒤에 한 번 더 나와요"
     static let showGuide = "가이드 보기"
 
+    // MARK: 안 보고 쓰기의 힌트 보기 (docs/design/write-hint.md 4.1, 4.4, 6.1; docs/content/write-hint.md 3.4)
+    /// 버튼 글자. 동사는 VoiceOver 레이블에 둔다.
+    static let writeHintButton = "힌트"
+    static let writeHintFreeButton = "힌트 무료"
+    static let writeHintLabel = "힌트 보기"
+    static func writeHintValuePrice(_ price: Int) -> String { yen(price) }
+    static let writeHintValueFree = "무료"
+    static func writeHintValueShort(price: Int, short: Int) -> String { "\(yen(price)), \(yen(short)) 모자람" }
+    static let writeHintValueOpened = "봤어요"
+    static let writeHintA11yHint = "새 글자에서 본 외우는 힌트를 기리가 말해 줘요"
+    /// 엔을 쓰고 연 순간의 판정 줄. `balance`는 뺀 뒤 값.
+    static func writeHintSpent(price: Int, balance: Int) -> String { "\(yen(price))을 썼어요 · 남은 엔 \(yen(balance))" }
+    /// 엔 부족을 눌렀을 때의 판정 줄.
+    static func writeHintShort(_ short: Int) -> String { "\(yen(short))이 더 있으면 볼 수 있어요" }
+    /// 탁음·반탁음 힌트의 덧붙임 줄: "to에 탁점(゛)을 찍으면 do". 기호는 단독형 ゛(U+309B), ゜(U+309C).
+    /// "탁점", "반탁점"은 받침 ㅁ으로 끝나 조사는 늘 "을"이다.
+    static func writeHintAddendum(baseRomaji: String, rule: ReadingRule, romaji: String) -> String {
+        "\(baseRomaji)에 \(rule == .handakuten ? "반탁점(\u{309C})" : "탁점(\u{309B})")을 찍으면 \(romaji)"
+    }
+    /// VoiceOver용 덧붙임: 기호 괄호를 뺀다 ("to에 탁점을 찍으면 do").
+    static func writeHintAddendumSpoken(baseRomaji: String, rule: ReadingRule, romaji: String) -> String {
+        "\(baseRomaji)에 \(rule == .handakuten ? "반탁점" : "탁점")을 찍으면 \(romaji)"
+    }
+
     // MARK: 완료
     static func readableWords(_ scene: String) -> String { "이제 읽을 수 있는 \(scene) 단어" }
     static let stopHere = "여기까지 하기"

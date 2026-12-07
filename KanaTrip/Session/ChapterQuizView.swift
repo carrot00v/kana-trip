@@ -20,6 +20,8 @@ struct ChapterQuizView: View {
     var wordExplanation: ((TripWord) -> String)? = nil
     let onAnswer: (_ item: QuizItem, _ correct: Bool, _ wrongKana: String?) -> Void
     let onGuideUsed: (String) -> Void
+    /// 안 보고 쓰기의 힌트 보기 (docs/content/write-hint.md). 코스는 `CourseRun`이 값을 정하고, 연습은 무료.
+    var writeHints: WriteHintAccess = .free
     let onDropListening: () -> Void
     let onClose: () -> Void
     let onFinished: () -> Void
@@ -120,7 +122,10 @@ struct ChapterQuizView: View {
         case .recallWrite:
             if let char = item.kana, let kana = library.strokeKana(char) {
                 RecallWriteView(
-                    kana: kana, giriQuestion: giriQuestion, status: status, nextTitle: nextTitle, onClose: onClose,
+                    kana: kana, giriQuestion: giriQuestion, status: status, nextTitle: nextTitle,
+                    hint: library.recallHint(kana.char), hintOffer: writeHints.offer(kana.char),
+                    onOpenHint: { writeHints.open(kana.char) },
+                    onClose: onClose,
                     onGuideUsed: { onGuideUsed(kana.char) },
                     // 가이드를 본 글자는 챕터 끝에 다시 낸다. 가이드 없이 끝냈으면 도중의 획 실수는 맞힌 것으로 본다 (3.6).
                     onCompleted: { usedGuide in onAnswer(item, !usedGuide, usedGuide ? kana.char : nil) },

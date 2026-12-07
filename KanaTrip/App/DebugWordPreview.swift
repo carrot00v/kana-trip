@@ -41,6 +41,10 @@ enum DebugCourse {
     static var courseID: String? { value("-debugCourse") }
     static var chapter: ChapterKind? { value("-debugChapter").flatMap(ChapterKind.init(rawValue:)) }
     static var item: Int { value("-debugItem").flatMap(Int.init) ?? 0 }
+    /// `-debugCoins <엔>`: 앞 코스를 끝낸 뒤 가진 엔을 이 값으로 정한다(힌트 보기 확인용, write-hint.md).
+    static var coins: Int? { value("-debugCoins").flatMap(Int.init) }
+    /// `-debugSeed <n>`: 그 코스의 문항 순서를 고정한다. 정한 챕터의 문항 글자를 콘솔에 찍는다(`-debugItem` 고르기용).
+    static var seed: UInt64? { value("-debugSeed").flatMap(UInt64.init) }
 
     private static func value(_ name: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
@@ -61,9 +65,18 @@ struct DebugCoursePreview: View {
             for earlier in library.courses where earlier.globalIndex < course.globalIndex {
                 DebugCourse.complete(earlier, store: store, library: library)
             }
+            if let coins = DebugCourse.coins { store.debugSetCoins(coins) }
             if let kind = DebugCourse.chapter {
                 let run = CourseRun(course: course, store: store, library: library)
-                run.prepare()
+                if let seed = DebugCourse.seed {
+                    var rng = SeededGenerator(seed: seed)
+                    run.prepare(using: &rng)
+                } else {
+                    run.prepare()
+                }
+                if let part = run.chapters.first(where: { $0.kind == kind })?.quiz {
+                    print("debugCourse \(kind) items:", part.items.compactMap { $0.kana ?? $0.word }.joined(separator: " "))
+                }
                 DebugCourse.advance(run, toChapter: kind, item: DebugCourse.item)
             }
         }

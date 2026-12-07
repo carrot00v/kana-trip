@@ -31,6 +31,11 @@ struct GiriSpeechRow: View {
     var customFigure: AnyView? = nil
     /// 나타날 때 VoiceOver 초점을 말풍선으로 옮길지(퀴즈 문항이 바뀔 때, 6.1).
     var focusOnAppear = false
+    /// 두 부분 말풍선의 덧붙임 (write-hint.md 4.5, 안 보고 쓰기의 탁음·반탁음 힌트). `text` 뒤에 강제 줄바꿈으로 잇는다.
+    /// 말풍선 자리(`maxLines`) 안에 드는 첫 후보를 고른다: ① 15pt 둘 다 ② 13pt 한 줄씩 ③ `text`만.
+    var addendum: String? = nil
+    /// VoiceOver 레이블. nil이면 말풍선 문구 그대로.
+    var accessibilityText: String? = nil
 
     @Environment(ProgressStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -161,7 +166,7 @@ struct GiriSpeechRow: View {
         ZStack(alignment: .leading) {
             if let text, bubbleShown {
                 bubbleBody(text, tail: tail, tailFromTop: tailFromTop)
-                    .id(text)
+                    .id(text + (addendum.map { "\n" + $0 } ?? ""))
                     .transition(
                         reduceMotion ? .identity : .asymmetric(
                             insertion: .scale(scale: 0.92, anchor: .leading).combined(with: .opacity),
@@ -176,8 +181,7 @@ struct GiriSpeechRow: View {
 
     private func bubbleBody(_ text: String, tail: Bool, tailFromTop: CGFloat?) -> some View {
         let tailWidth: CGFloat = tail ? 8 : 0
-        return BubbleLabel(text: text, maxLines: lineLimit)
-            .fixedSize(horizontal: false, vertical: true)
+        return bubbleText(text)
             .padding(.vertical, 10)
             .padding(.leading, 12 + tailWidth)
             .padding(.trailing, 12)
@@ -189,9 +193,60 @@ struct GiriSpeechRow: View {
                     .stroke(Color.outline, style: StrokeStyle(lineWidth: AppStyle.outlineWidth, lineJoin: .round))
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(GiriBubbleText.attributed(text)))
+            .accessibilityLabel(Text(GiriBubbleText.attributed(accessibilityText ?? text)))
             .accessibilityAddTraits(.isStaticText)
             .accessibilityFocused($focused)
+    }
+
+    /// 말풍선 글. 덧붙임이 있으면 세 후보 가운데 말풍선 자리에 드는 첫 것 (write-hint.md 4.5.4).
+    @ViewBuilder
+    private func bubbleText(_ text: String) -> some View {
+        if let addendum {
+            let both = text + "\n" + addendum
+            ViewThatFits(in: .vertical) {
+                // ① 15pt, 바탕 문구는 줄바꿈 허용.
+                BubbleLabel(text: both, maxLines: nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                // ② 13pt, 두 부분이 한 줄씩. 한 줄에 들지 않으면 줄이 늘어 높이를 넘으므로 ③으로 간다.
+                BubbleLabel(text: both, maxLines: nil, textStyle: .footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+                // ③ 15pt, 바탕 문구만 (안전망).
+                BubbleLabel(text: text, maxLines: lineLimit)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // 말풍선 자리(최대 줄 수)의 글 높이 안에서 고른다. 크기는 고른 후보의 높이 그대로다.
+            .modifier(HeightLimitedProposal(maxHeight: lineLimit.map { Self.bubbleHeight(lines: $0, typeSize: typeSize) - 20 }))
+        } else {
+            BubbleLabel(text: text, maxLines: lineLimit)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// 자식에게 넘기는 높이 제안만 `maxHeight`로 묶고, 크기는 자식이 고른 그대로 보고한다.
+/// `.frame(maxHeight:)`는 제안 높이까지 늘어나므로 두 부분 말풍선의 `ViewThatFits`에는 이것을 쓴다 (write-hint.md 4.5.4).
+private struct HeightLimitedProposal: ViewModifier {
+    let maxHeight: CGFloat?
+
+    func body(content: Content) -> some View {
+        Limit(maxHeight: maxHeight) { content }
+    }
+
+    private struct Limit: Layout {
+        let maxHeight: CGFloat?
+
+        private func limited(_ proposal: ProposedViewSize) -> ProposedViewSize {
+            guard let maxHeight else { return proposal }
+            return ProposedViewSize(width: proposal.width, height: min(proposal.height ?? maxHeight, maxHeight))
+        }
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            subviews.first?.sizeThatFits(limited(proposal)) ?? .zero
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+        }
     }
 }
 
@@ -277,6 +332,8 @@ private struct BubbleLabel: UIViewRepresentable {
     let text: String
     /// nil이면 줄 수 제한 없음.
     let maxLines: Int?
+    /// 글자 스타일. 말풍선은 `.subheadline`(15pt), 두 부분 말풍선의 작은 후보만 `.footnote`(13pt).
+    var textStyle: UIFont.TextStyle = .subheadline
 
     func makeUIView(context: Context) -> WordWrapLabel {
         let label = WordWrapLabel()
@@ -289,7 +346,7 @@ private struct BubbleLabel: UIViewRepresentable {
     func updateUIView(_ label: WordWrapLabel, context: Context) {
         // SwiftUI 쪽 글자 크기(쓰기 화면의 accessibility1 상한 포함)를 따른다.
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(context.environment.dynamicTypeSize))
-        label.configure(text: text, maxLines: maxLines, font: UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits))
+        label.configure(text: text, maxLines: maxLines, font: UIFont.preferredFont(forTextStyle: textStyle, compatibleWith: traits))
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView label: WordWrapLabel, context: Context) -> CGSize? {
@@ -337,20 +394,23 @@ final class WordWrapLabel: UILabel {
 
     /// 낱말을 앞에서부터 채운다. 줄 수를 넘으면 남은 낱말을 마지막 줄에 이어 붙여 UILabel이 말줄임표로 자르게 한다.
     /// 화면이 줄 수를 미리 셀 때(캔버스 300pt 계산)도 같은 함수를 쓴다.
+    /// 줄바꿈 문자(`\n`)는 강제 줄바꿈이다: 그 앞뒤를 따로 채운다 (write-hint.md 4.5.1).
     static func wrap(_ source: String, width: CGFloat, font: UIFont, maxLines: Int? = nil) -> [String] {
-        let words = source.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         var lines: [String] = []
-        var current = ""
-        for word in words {
-            let candidate = current.isEmpty ? word : current + " " + word
-            if current.isEmpty || attributed(candidate, font: font).size().width <= width {
-                current = candidate
-            } else {
-                lines.append(current)
-                current = word
+        for paragraph in source.split(separator: "\n", omittingEmptySubsequences: true) {
+            let words = paragraph.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+            var current = ""
+            for word in words {
+                let candidate = current.isEmpty ? word : current + " " + word
+                if current.isEmpty || attributed(candidate, font: font).size().width <= width {
+                    current = candidate
+                } else {
+                    lines.append(current)
+                    current = word
+                }
             }
+            if !current.isEmpty { lines.append(current) }
         }
-        if !current.isEmpty { lines.append(current) }
         if let maxLines, maxLines > 0, lines.count > maxLines {
             let kept = Array(lines.prefix(maxLines - 1))
             let rest = lines.dropFirst(maxLines - 1).joined(separator: " ")

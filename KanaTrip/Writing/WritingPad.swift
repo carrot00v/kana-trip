@@ -96,6 +96,8 @@ struct VerdictLine: View {
         case hint, good, bad, finished, guide
         /// 소리를 들을 수 없을 때의 안내 (rule-cards.md 3.5): 아이콘은 흐리게, 문구는 `Ink`.
         case soundOff
+        /// 안 보고 쓰기의 힌트: 엔을 쓰고 엶 / 엔 부족 (write-hint.md 4.4). 문구는 `Ink`, 아이콘만 색.
+        case coinsSpent, coinsShort
 
         var icon: String? {
             switch self {
@@ -105,15 +107,17 @@ struct VerdictLine: View {
             case .finished: "checkmark.seal.fill"
             case .guide: "lightbulb.fill"
             case .soundOff: "speaker.slash.fill"
+            case .coinsSpent: "yensign.circle.fill"
+            case .coinsShort: "yensign.circle"
             }
         }
 
         var tint: Color {
             switch self {
-            case .hint, .soundOff: .inkSecondary
+            case .hint, .soundOff, .coinsShort: .inkSecondary
             case .good, .finished: .correct
             case .bad: .wrong
-            case .guide: .highlightStrong
+            case .guide, .coinsSpent: .highlightStrong
             }
         }
     }

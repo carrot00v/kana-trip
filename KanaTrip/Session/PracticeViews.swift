@@ -176,7 +176,10 @@ struct PracticeChaptersView: View {
                         kind: kind, chapterName: name, chapterIndex: index + 1, chapterCount: quiz.parts.count,
                         part: current, isLastChapter: index == quiz.parts.count - 1, wordReadable: run.wordReadable,
                         onAnswer: { _, correct, wrong in run.answer(part: index, correct: correct, wrongKana: wrong) },
-                        onGuideUsed: run.markGuideUsed, onDropListening: run.dropListening,
+                        onGuideUsed: run.markGuideUsed,
+                        // 연습은 엔을 얻지 못하는 곳이라 힌트가 무료다 (docs/content/write-hint.md 3.6).
+                        writeHints: .free,
+                        onDropListening: run.dropListening,
                         onClose: onClose, onFinished: advance
                     )
                     .id(index)

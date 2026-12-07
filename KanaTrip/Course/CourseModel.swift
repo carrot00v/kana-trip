@@ -73,6 +73,9 @@ struct CourseProgress: Codable, Equatable {
     var carriedKana: [String] = []
     /// 글자 퀴즈의 규칙 글자 d.
     var ruleKana: String?
+    /// 안 보고 쓰기에서 엔을 내고 힌트를 연 글자 (docs/content/write-hint.md 4번). 이 코스 안에서 다시 나오면 무료.
+    /// 옵셔널로 둔다: 자동 `Codable`이라 기본값 배열로 더하면 이 키가 없는 예전 저장을 읽지 못해 코스 진도가 모두 비워진다.
+    var hintedKana: [String]?
 
     init() {}
 

@@ -8,6 +8,8 @@ enum RewardRules {
     static let sessionCoins = 100
     /// 히라가나 장면을 모두 끝냈을 때 더 받는 엔.
     static let hiraganaMilestoneCoins = 600
+    /// 안 보고 쓰기의 힌트 보기 값. 글자당 한 번 (docs/content/write-hint.md 결정 1). 100엔 단위의 예외다.
+    static let writeHintPrice = 30
 
     static let hiraganaMilestoneKey = "milestone/hiragana"
     static let allMilestoneKey = "milestone/all"

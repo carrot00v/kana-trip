@@ -215,6 +215,17 @@ struct ChoiceQuestionView<Problem: View>: View {
 
 // MARK: - QC 안 보고 쓰기
 
+/// 안 보고 쓰기 화면에 넘기는 힌트 보기 입력 (docs/design/write-hint.md 8번): 버튼 상태는 바깥에서 받고, 엶은 콜백으로 저장한다.
+struct WriteHintAccess {
+    /// 글자 → 지금 버튼 상태.
+    let offer: (String) -> WriteHintOffer
+    /// 글자 → 연 결과. 엔을 쓰면 부르는 쪽이 저장한다.
+    let open: (String) -> WriteHintOpen
+
+    /// 연습 모드: 늘 무료, 저장하지 않는다 (docs/content/write-hint.md 3.6).
+    static let free = WriteHintAccess(offer: { _ in .free }, open: { _ in .free })
+}
+
 struct RecallWriteView: View {
     /// 한 글자에서 획을 이만큼 틀리면 가이드가 켜진다.
     static let mistakesBeforeGuide = 3
@@ -223,25 +234,47 @@ struct RecallWriteView: View {
     let giriQuestion: String
     let status: ChapterStatus
     let nextTitle: String
+    /// 힌트 보기 문구. nil이면 버튼을 그리지 않는다 (write-hint.md 4.1의 1번, 데이터가 빠진 경우만).
+    var hint: RecallHint? = nil
+    /// 힌트 버튼의 지금 상태 (값 모드와 가진 엔, 산 글자에서 정해진다).
+    var hintOffer: WriteHintOffer = .free
+    /// 힌트 버튼을 눌렀다. 엔을 쓰면 부르는 쪽이 저장한다.
+    var onOpenHint: () -> WriteHintOpen = { .free }
     let onClose: () -> Void
     let onGuideUsed: () -> Void
     let onCompleted: (_ usedGuide: Bool) -> Void
     let onNext: () -> Void
 
+    /// 판정 줄을 잠깐 대신하는 안내. 다음 획을 그으면 사라진다. 겹치면 나중 것이 쓴다 (write-hint.md 4.4).
+    private enum Notice: Equatable {
+        case guide
+        case hintSpent(price: Int, balance: Int)
+        case hintShort(Int)
+    }
+
     @Environment(ProgressStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var attempt = WritingAttempt()
     @State private var guideOn = false
-    /// 가이드가 방금 켜져서 판정 줄에 안내를 보여 주는 중인지. 다음 획을 그으면 꺼진다.
-    @State private var showsGuideNotice = false
+    @State private var notice: Notice?
     @State private var isDrawing = false
+    /// 이 문항에서 힌트를 열었는지. 저장하지 않는다(다음 문항이면 닫힌다, write-hint.md 3.2).
+    @State private var hintOpen = false
+    @State private var hintTick = 0
 
     private var finished: Bool { attempt.isFinished(strokeCount: kana.strokes.count) }
 
-    /// 답하는 동안 생각. 가이드가 켜지면 말하기 + 쓰기 포인트. 완성하면 말풍선이 사라지고, 가이드 없이 썼으면 웃으며 깡충 (3.8).
+    /// 말풍선에 힌트를 보이는 중인지: 열었고, 다른 글자 안내·가이드가 앞서지 않음 (write-hint.md 4.3의 3번).
+    private var showsHint: Bool {
+        hintOpen && hint != nil && !finished && !guideOn && writingHint == nil
+    }
+
+    /// 답하는 동안 생각. 가이드가 켜지면 말하기 + 쓰기 포인트. 힌트를 열면 손 들기(N1과 같은 자세, write-hint.md 4.3).
+    /// 완성하면 말풍선이 사라지고, 가이드 없이 썼으면 웃으며 깡충 (3.8).
     private var giriPose: GiriPose {
         if finished { return guideOn ? .normal : .happy }
-        return guideOn || writingHint != nil ? .talk : .think
+        if guideOn || writingHint != nil { return .talk }
+        return showsHint ? .point : .think
     }
 
     /// 다른 글자를 쓴 것 같을 때의 말 (katakana-tips.md 5번). 다음 획을 그으면 사라진다.
@@ -250,16 +283,21 @@ struct RecallWriteView: View {
                                rival: KanaStrokeStore.rivalChar(of: kana, at: attempt.lookedLike), lookup: ContentLibrary.shared)
     }
 
+    /// 말풍선 우선순위: 다른 글자 안내 → 가이드 쓰기 포인트 → 힌트 → 질문 (write-hint.md 4.3).
     private var giriText: String? {
         if finished { return nil }
         if let writingHint { return writingHint }
-        return guideOn ? GiriSpeech.guideTip(kana.tip) : giriQuestion
+        if guideOn { return GiriSpeech.guideTip(kana.tip) }
+        if showsHint, let hint { return hint.base }
+        return giriQuestion
     }
 
     /// 기리 크기 (giri-companion.md 2.4.1). 걸침 배치라 작은 화면에서도 96pt.
     static let giriSize: CGFloat = 96
     /// 발음 줄 높이 (로마자 48pt, 2.4.3).
     static let romajiHeight: CGFloat = 58
+    /// 힌트 버튼 크기와 오른쪽 여백 (write-hint.md 3.3). 기리가 걸친 왼쪽 자리(16 + 96 + 8)와 좌우 대칭이다.
+    static let hintButtonSize = CGSize(width: 96, height: 44)
 
     /// 발음 줄이 기리 오른쪽에 걸칠 수 있는지: 가운데 정렬한 발음 줄의 왼쪽 끝이 기리 오른쪽 끝 + 8pt 이상 (2.4.3).
     static func romajiFitsBeside(romajiWidth: CGFloat, screenWidth: CGFloat) -> Bool {
@@ -304,15 +342,7 @@ struct RecallWriteView: View {
                     giriBlock(lines: lines, beside: beside, typeSize: type)
                     Spacer(minLength: 0)
 
-                    if showsGuideNotice {
-                        VerdictLine(kind: .guide, text: L.guideOn)
-                    } else {
-                        VerdictLine.forAttempt(
-                            attempt.feedback,
-                            idleText: L.recallHint,
-                            finishedText: guideOn ? L.recallFinishedWithGuide : L.recallFinished
-                        )
-                    }
+                    verdictLine
 
                     WritingPad(
                         kana: kana,
@@ -337,8 +367,9 @@ struct RecallWriteView: View {
             .allowsHitTesting(!isDrawing)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .sensoryFeedback(.selection, trigger: hintTick)
         .onChange(of: isDrawing) { _, drawing in
-            if drawing { showsGuideNotice = false }
+            if drawing { notice = nil }
         }
         .onChange(of: attempt.feedback) { _, feedback in
             // 완성한 시점에 결과를 저장한다. "다음"을 누르기 전에 나가도 남는다.
@@ -346,8 +377,26 @@ struct RecallWriteView: View {
         }
     }
 
-    /// 기리 + 말풍선 + 발음 줄. 기리는 말풍선과 위 끝을 맞추고 발음 줄 왼쪽까지 내려온다(걸침 배치, 2.4.3).
-    /// 질문 줄 대신 기리가 말한다. 쓰기 화면이라 숨쉬지 않는다.
+    @ViewBuilder
+    private var verdictLine: some View {
+        switch notice {
+        case .guide:
+            VerdictLine(kind: .guide, text: L.guideOn)
+        case .hintSpent(let price, let balance):
+            VerdictLine(kind: .coinsSpent, text: L.writeHintSpent(price: price, balance: balance))
+        case .hintShort(let short):
+            VerdictLine(kind: .coinsShort, text: L.writeHintShort(short))
+        case nil:
+            VerdictLine.forAttempt(
+                attempt.feedback,
+                idleText: L.recallHint,
+                finishedText: guideOn ? L.recallFinishedWithGuide : L.recallFinished
+            )
+        }
+    }
+
+    /// 기리 + 말풍선 + 발음 줄 + 힌트 버튼. 기리는 말풍선과 위 끝을 맞추고 발음 줄 왼쪽까지 내려온다(걸침 배치, 2.4.3).
+    /// 질문 줄 대신 기리가 말한다. 쓰기 화면이라 숨쉬지 않는다. 힌트 버튼은 발음 줄 오른쪽 끝 (write-hint.md 2번).
     private func giriBlock(lines: Int, beside: Bool, typeSize: DynamicTypeSize) -> some View {
         let showsFigure = !typeSize.isAccessibilitySize
         let bubble = GiriSpeechRow.bubbleHeight(lines: lines, typeSize: typeSize)
@@ -356,7 +405,9 @@ struct RecallWriteView: View {
         return ZStack(alignment: .top) {
             GiriSpeechRow(pose: giriPose, text: giriText, size: Self.giriSize, maxLines: lines, reservedLines: lines,
                           hangs: true, breathes: false,
-                          limitsLinesAtLargeType: true, focusOnAppear: true)
+                          limitsLinesAtLargeType: true, focusOnAppear: true,
+                          addendum: showsHint ? hint?.addendum : nil,
+                          accessibilityText: showsHint ? hint?.spoken : nil)
             HStack(spacing: 4) {
                 Text(kana.romaji).font(.system(size: 48))
                 if store.soundOn { SpeakerBadge() }
@@ -364,14 +415,125 @@ struct RecallWriteView: View {
             .frame(height: Self.romajiHeight)
             .speaks(.kana(kana), enabled: store.soundOn)
             .padding(.top, romajiTop)
+            if hint != nil {
+                hintButton
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .frame(height: Self.romajiHeight)
+                    .padding(.trailing, 16)
+                    .padding(.top, romajiTop)
+            }
         }
         .frame(height: Self.blockHeight(lines: lines, typeSize: typeSize, beside: beside), alignment: .top)
+    }
+
+    // MARK: 힌트 보기 (docs/design/write-hint.md 3.3, 4.1, 6.1)
+
+    /// 버튼을 누를 수 없는 때: 완성, 연 뒤, 가이드 켜짐 (4.1의 2~4번). 엔 부족은 누를 수 있다.
+    private var hintDisabled: Bool { finished || hintOpen || guideOn }
+
+    private var hintButton: some View {
+        Button(action: openHint) {
+            hintButtonLabel
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.roundedRectangle(radius: 12))
+        .tint(SkinColor.accentText)
+        // `.mini`의 안쪽 여백(좌우 약 7pt)이 설계의 안쪽 여백 7과 맞는다. 크기는 아래 틀이 96×44로 정한다.
+        .controlSize(.mini)
+        .frame(width: Self.hintButtonSize.width, height: Self.hintButtonSize.height)
+        .disabled(hintDisabled)
+        .opacity(hintOpen ? AppStyle.dimmedOpacity : 1)
+        .animation(.easeInOut(duration: 0.15), value: hintOpen)
+        .animation(.easeInOut(duration: 0.15), value: hintDisabled)
+        .allowsHitTesting(!isDrawing)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityShowsLargeContentViewer()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L.writeHintLabel)
+        .accessibilityValue(hintAccessibilityValue)
+        .accessibilityHint(hintOpen || hintOffer.isShort ? "" : L.writeHintA11yHint)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// 버튼 글자 (4.1): 연 뒤 "✓ 힌트", 무료 "힌트 무료", 유료 "힌트 ⓨ30", 엔 부족 "힌트 ◯30".
+    @ViewBuilder
+    private var hintButtonLabel: some View {
+        if hintOpen {
+            HStack(spacing: 4) {
+                Image(systemName: "checkmark")
+                Text(L.writeHintButton)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(SkinColor.accentText)
+        } else {
+            switch hintOffer {
+            case .free, .owned:
+                Text(L.writeHintFreeButton)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(SkinColor.accentText)
+            case .price(let price):
+                HStack(spacing: 0) {
+                    Text(L.writeHintButton)
+                    Image(systemName: "yensign.circle.fill")
+                        .foregroundStyle(Color.highlightStrong)
+                        .padding(.leading, 6)
+                        .padding(.trailing, 2)
+                    Text(verbatim: "\(price)").monospacedDigit()
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(SkinColor.accentText)
+            case .short(let price, _):
+                HStack(spacing: 0) {
+                    Text(L.writeHintButton)
+                    Image(systemName: "yensign.circle")
+                        .padding(.leading, 6)
+                        .padding(.trailing, 2)
+                    Text(verbatim: "\(price)").monospacedDigit()
+                }
+                .font(.subheadline)
+                .foregroundStyle(Color.inkSecondary)
+            }
+        }
+    }
+
+    private var hintAccessibilityValue: String {
+        if hintOpen { return L.writeHintValueOpened }
+        switch hintOffer {
+        case .free, .owned: return L.writeHintValueFree
+        case .price(let price): return L.writeHintValuePrice(price)
+        case .short(let price, let by): return L.writeHintValueShort(price: price, short: by)
+        }
+    }
+
+    private func openHint() {
+        guard !hintDisabled, let hint else { return }
+        let result = onOpenHint()
+        switch result {
+        case .notEnoughCoins(let short):
+            // 열지 않는다. 엔을 쓰지 않는다. 햅틱 없음 (4.1의 7번).
+            notice = .hintShort(short)
+            AccessibilityNotification.Announcement(L.writeHintShort(short)).post()
+        case .spent(let price, let balance):
+            hintOpen = true
+            notice = .hintSpent(price: price, balance: balance)
+            hintTick += 1
+            AccessibilityNotification.Announcement("\(L.writeHintSpent(price: price, balance: balance)). \(hint.spoken)").post()
+        case .owned, .free:
+            // 무료로 열면 판정 줄은 바꾸지 않는다 (4.4).
+            hintOpen = true
+            hintTick += 1
+            AccessibilityNotification.Announcement(hint.spoken).post()
+        }
     }
 
     private func turnGuideOn() {
         guard !guideOn, !finished else { return }
         guideOn = true
-        showsGuideNotice = true
+        notice = .guide
         onGuideUsed()
         AccessibilityNotification.Announcement([L.guideOn, kana.tip].compactMap { $0 }.joined(separator: ". ")).post()
     }

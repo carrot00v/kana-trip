@@ -127,6 +127,7 @@ struct CourseView: View {
                 wordExplanation: { word in explanation(run, word: word) },
                 onAnswer: { _, correct, wrong in run.answer(chapter: index, correct: correct, wrongKana: wrong) },
                 onGuideUsed: run.markGuideUsed,
+                writeHints: WriteHintAccess(offer: run.hintOffer, open: run.openHint),
                 onDropListening: run.dropListening,
                 onClose: onClose,
                 onFinished: { advance(run) }
