@@ -175,10 +175,10 @@ enum L {
     static func writeHintSpent(price: Int, balance: Int) -> String { "\(yen(price))을 썼어요 · 남은 엔 \(yen(balance))" }
     /// 엔 부족을 눌렀을 때의 판정 줄.
     static func writeHintShort(_ short: Int) -> String { "\(yen(short))이 더 있으면 볼 수 있어요" }
-    /// 탁음·반탁음 힌트의 덧붙임 줄: "to에 탁점(゛)을 찍으면 do". 기호는 단독형 ゛(U+309B), ゜(U+309C).
+    /// 탁음·반탁음 힌트의 덧붙임 줄: "to에 탁점을 찍으면 do". 기호(゛ ゜)는 넣지 않는다(괄호 안이 벌어져 보여 2026-12-07에 뺌).
     /// "탁점", "반탁점"은 받침 ㅁ으로 끝나 조사는 늘 "을"이다.
     static func writeHintAddendum(baseRomaji: String, rule: ReadingRule, romaji: String) -> String {
-        "\(baseRomaji)에 \(rule == .handakuten ? "반탁점(\u{309C})" : "탁점(\u{309B})")을 찍으면 \(romaji)"
+        "\(baseRomaji)에 \(rule == .handakuten ? "반탁점" : "탁점")을 찍으면 \(romaji)"
     }
     /// VoiceOver용 덧붙임: 기호 괄호를 뺀다 ("to에 탁점을 찍으면 do").
     static func writeHintAddendumSpoken(baseRomaji: String, rule: ReadingRule, romaji: String) -> String {

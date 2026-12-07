@@ -239,7 +239,7 @@ struct WriteHintTextTests {
             let base = try #require(entry.base)
             let baseRomaji = try #require(library.romaji(of: base))
             let romaji = try #require(entry.romaji)
-            let mark = entry.rule == .handakuten ? "반탁점(゜)" : "탁점(゛)"
+            let mark = entry.rule == .handakuten ? "반탁점" : "탁점"
             #expect(hint.base == library.readHint(base))
             #expect(hint.addendum == "\(baseRomaji)에 \(mark)을 찍으면 \(romaji)")
             #expect(hint.text == "\(hint.base)\n\(hint.addendum!)")
@@ -251,10 +251,10 @@ struct WriteHintTextTests {
 
     /// 기획 3.4의 예 그대로.
     @Test func documentedExamples() {
-        #expect(library.recallHint("ど")?.text == "쫑긋 선 토(to)끼 귀와 얼굴\nto에 탁점(゛)을 찍으면 do")
-        #expect(library.recallHint("ぴ")?.text == "히죽 웃는 입 모양, 히(hi)\nhi에 반탁점(゜)을 찍으면 pi")
-        #expect(library.recallHint("ビ")?.text == "의자에 앉아 히히(hi) 웃는 사람\nhi에 탁점(゛)을 찍으면 bi")
-        #expect(library.recallHint("ポ")?.text == "木처럼 생긴 호(ho)두나무\nho에 반탁점(゜)을 찍으면 po")
+        #expect(library.recallHint("ど")?.text == "쫑긋 선 토(to)끼 귀와 얼굴\nto에 탁점을 찍으면 do")
+        #expect(library.recallHint("ぴ")?.text == "히죽 웃는 입 모양, 히(hi)\nhi에 반탁점을 찍으면 pi")
+        #expect(library.recallHint("ビ")?.text == "의자에 앉아 히히(hi) 웃는 사람\nhi에 탁점을 찍으면 bi")
+        #expect(library.recallHint("ポ")?.text == "木처럼 생긴 호(ho)두나무\nho에 반탁점을 찍으면 po")
         #expect(library.recallHint("ど")?.spoken == "쫑긋 선 토(to)끼 귀와 얼굴. to에 탁점을 찍으면 do")
     }
 
