@@ -97,7 +97,7 @@ struct SpeechTrialView: View {
 
             HStack(spacing: 16) {
                 Button {
-                    Speaker.shared.speak(word.text, as: .word)
+                    Speaker.shared.speak(.bundled(word.text, as: .word))
                 } label: {
                     Label("들어 보기", systemImage: "speaker.wave.2.fill")
                 }

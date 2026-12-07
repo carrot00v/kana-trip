@@ -315,14 +315,14 @@ struct KatakanaVoiceTests {
         let index = try #require(VoiceIndex.load(from: Bundle(for: ProgressStore.self)))
         for kana in KanaStrokeStore.loadKatakana() {
             let name = try #require(index.fileName(for: kana.char, as: .kana), "\(kana.char)")
-            #expect(name == index.kana[VoiceIndex.hiraganaForm(of: kana.char) ?? ""])
+            #expect(name == index.kana[KanaScript.hiraganaForm(of: kana.char) ?? ""])
         }
         #expect(index.fileName(for: "ヲ", as: .kana) == index.kana["を"])
         #expect(index.fileName(for: "ド", as: .kana) == index.kana["ど"])
         #expect(index.isSilent("ッ", as: .kana) && index.isSilent("ー", as: .kana))
         #expect(!index.isSilent("ツ", as: .kana))
-        #expect(VoiceIndex.hiraganaForm(of: "シャ") == "しゃ")
-        #expect(VoiceIndex.hiraganaForm(of: "ー") == nil)
+        #expect(KanaScript.hiraganaForm(of: "シャ") == "しゃ")
+        #expect(KanaScript.hiraganaForm(of: "ー") == nil)
         // 가타카나 단어도 소리 파일이 있다(2026-11-30, 최종 적용 6). 넣지 못한 단어는 missingWords에 있고 소리 버튼을 숨긴다.
         let katakanaWords = library.steps(.katakana).flatMap(\.words)
         #expect(katakanaWords.count == 73)
@@ -343,7 +343,7 @@ struct KatakanaVoiceTests {
         let index = try #require(VoiceIndex.load(from: Bundle(for: ProgressStore.self)))
         for char in library.derivedKana.keys.sorted() {
             if index.isSilent(char, as: .kana) { continue }
-            let hira = VoiceIndex.hiraganaForm(of: char) ?? char
+            let hira = KanaScript.hiraganaForm(of: char) ?? char
             if index.missingKana.contains(hira) { continue }
             let name = try #require(index.fileName(for: char, as: .kana), "\(char): 목록에 없음")
             #expect(VoiceIndex.url(of: name, in: Bundle(for: ProgressStore.self)) != nil, "\(char): \(name).m4a 없음")

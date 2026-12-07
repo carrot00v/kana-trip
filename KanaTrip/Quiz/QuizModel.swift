@@ -80,6 +80,21 @@ struct QuizItem: Codable, Equatable, Identifiable {
     }
 }
 
+// 문항의 소리. 문항은 저장되는 진도라 표기 문자열만 든다. 소리 타입(`SpeakTarget`)으로는 읽기 직전에 여기서만 바꾼다.
+extension QuizItem {
+    /// 묻는 단어(`.word`) 또는 글자(`.kana`)의 소리. 듣기 문항이 재생한다.
+    func sound(as kind: SpeechKind) -> SpeakTarget {
+        .bundled((kind == .word ? word : kana) ?? "", as: kind)
+    }
+
+    /// 보기를 누르면 들려주는 정답 소리: 단어가 있으면 단어, 없으면 글자. 둘 다 없으면 nil.
+    var answerSound: SpeakTarget? {
+        if word != nil { return sound(as: .word) }
+        if kana != nil { return sound(as: .kana) }
+        return nil
+    }
+}
+
 /// 연습 모드의 진행. 부(챕터)마다 큐의 맨 앞이 다음에 낼 문항이고, 틀린 문항은 그 부의 줄 끝에 다시 붙는다 (5.1).
 struct QuizProgress: Codable, Equatable {
     struct Part: Codable, Equatable {

@@ -103,7 +103,7 @@ struct ChapterQuizView: View {
             let isWord = item.kind == .listenWord
             ListenQuestionView(
                 giriQuestion: giriQuestion, item: item, status: status, nextTitle: nextTitle,
-                sound: (isWord ? item.word : item.kana) ?? "", soundKind: isWord ? .word : .kana,
+                sound: item.sound(as: isWord ? .word : .kana),
                 answerReading: isWord ? (word?.spelledReading ?? "") : (item.kana.flatMap(library.romaji(of:)) ?? ""),
                 onClose: onClose,
                 wrongLine: { picked in GiriSpeech.wrongAnswer(item: item, picked: picked, word: word, lookup: library) },
@@ -148,17 +148,13 @@ struct ChapterQuizView: View {
         SoundTrace.answerTap(item: "\(item.kind) \(item.word ?? item.kana ?? "-")")
         if !answerSoundStore.soundOn || cannotListen || answerVoiceOver {
             SoundTrace.skipped(!answerSoundStore.soundOn ? "soundOff" : cannotListen ? "cannotListen" : "voiceOver")
-        } else if let word = item.word, !WordVoice.bundled(word).isAvailable {
+        } else if case .word(let voice)? = item.answerSound?.voice, !voice.isAvailable {
             SoundTrace.skipped("noWordFile")
         }
         #endif
-        guard answerSoundStore.soundOn, !cannotListen, !answerVoiceOver else { return }
-        if let word = item.word {
-            guard WordVoice.bundled(word).isAvailable else { return }
-            Speaker.shared.speak(word, as: .word)
-        } else if let kana = item.kana {
-            Speaker.shared.speak(kana, as: .kana)
-        }
+        guard answerSoundStore.soundOn, !cannotListen, !answerVoiceOver, let sound = item.answerSound else { return }
+        if case .word(let voice) = sound.voice, !voice.isAvailable { return }
+        Speaker.shared.speak(sound)
     }
 
     /// 다음 문항. 챕터를 다 맞혔으면 끝낸다.
@@ -177,11 +173,7 @@ struct ChapterQuizView: View {
     /// 보기를 누르자마자 정답 소리를 낼 수 있게 소리 파일을 미리 연다. 소리는 내지 않는다.
     private func prepareAnswerSound(_ item: QuizItem) {
         guard item.kind != .recallWrite, answerSoundStore.soundOn, !cannotListen, !answerVoiceOver else { return }
-        if let word = item.word {
-            Speaker.shared.prepare(word, as: .word)
-        } else if let kana = item.kana {
-            Speaker.shared.prepare(kana, as: .kana)
-        }
+        if let sound = item.answerSound { Speaker.shared.prepare(sound) }
     }
 
     /// 지금 문항을 소리 없는 꼴로 바꿔 다시 그린다(저장 값도 같은 꼴로 바뀌었다).
@@ -236,7 +228,7 @@ struct WordQuestionView: View {
 
                 WordBlock(word: word, learned: learned, soundOn: store.soundOn)
                     .padding(.top, 8)
-                    .speaks(word: word.text, enabled: isCorrect && store.soundOn && word.voice.isAvailable)
+                    .speaks(.word(word), enabled: isCorrect && store.soundOn && word.voice.isAvailable)
                 Text(word.meaning)
                     .font(.body)
                     .foregroundStyle(Color.inkSecondary)
@@ -278,7 +270,7 @@ struct WordQuestionView: View {
                 if sound { SpeakerBadge() }
             }
             .frame(minHeight: 44)
-            .speaks(word: word.text, enabled: sound)
+            .speaks(.word(word), enabled: sound)
             .padding(.top, 8)
             GeometryReader { proxy in
                 WordArtView(art: word.art, revealed: true, side: WordArtView.side(forArea: proxy.size.height))

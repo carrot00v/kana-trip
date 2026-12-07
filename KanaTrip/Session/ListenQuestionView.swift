@@ -9,8 +9,7 @@ struct ListenQuestionView: View {
     let status: ChapterStatus
     let nextTitle: String
     /// 재생할 글자나 단어.
-    let sound: String
-    let soundKind: SpeechKind
+    let sound: SpeakTarget
     /// 정답 보기의 읽기 로마자.
     let answerReading: String
     let onClose: () -> Void
@@ -217,12 +216,12 @@ struct ListenQuestionView: View {
 
     private func play() {
         playedOnce = true
-        Speaker.shared.speak(sound, as: soundKind, owner: owner)
+        Speaker.shared.speak(sound, owner: owner)
         // Speaker는 끝난 때를 알리지 않으므로 대략의 길이 동안만 재생 중으로 본다(앞 여백 0.3초 포함).
         playSerial += 1
         let serial = playSerial
         isPlaying = true
-        let length: Duration = soundKind == .word ? .milliseconds(1800) : .milliseconds(1100)
+        let length: Duration = sound.kind == .word ? .milliseconds(1800) : .milliseconds(1100)
         Task {
             try? await Task.sleep(for: length)
             if serial == playSerial { isPlaying = false }

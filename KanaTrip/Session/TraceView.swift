@@ -75,7 +75,7 @@ struct TraceView: View {
                     Text(kana.romaji).font(.title2).foregroundStyle(Color.inkSecondary)
                     if store.soundOn { SpeakerBadge() }
                 }
-                .speaks(kana: kana.char, enabled: store.soundOn)
+                .speaks(.kana(kana), enabled: store.soundOn)
                 Spacer()
             }
             .frame(height: 52)

@@ -16,6 +16,31 @@ enum KanaScript: String, Codable, CaseIterable, Hashable {
         default: return nil
         }
     }
+
+    /// 가타카나를 같은 소리의 히라가나로 바꾼다(ァ~ヶ → ぁ~ゖ). 가타카나가 없거나 바꿀 수 없는 글자(ー)가 있으면 nil.
+    /// 소리 파일 찾기(`VoiceIndex`)와 소리 짝(`ChoiceMaker.soundPartners`)이 쓴다.
+    static func hiraganaForm(of text: String) -> String? {
+        var scalars = String.UnicodeScalarView()
+        var changed = false
+        for scalar in text.unicodeScalars {
+            if (0x30A1...0x30F6).contains(scalar.value), let hira = Unicode.Scalar(scalar.value - 0x60) {
+                scalars.append(hira)
+                changed = true
+            } else if (0x3041...0x3096).contains(scalar.value) {
+                scalars.append(scalar)
+            } else {
+                return nil
+            }
+        }
+        return changed ? String(scalars) : nil
+    }
+
+    /// 히라가나를 같은 소리의 가타카나로 바꾼다(ぁ~ゖ → ァ~ヶ). 다른 글자는 그대로 둔다.
+    static func katakanaForm(of text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.map { scalar in
+            (0x3041...0x3096).contains(scalar.value) ? Unicode.Scalar(scalar.value + 0x60)! : scalar
+        }))
+    }
 }
 
 /// 장면에 실리는 단어 하나.

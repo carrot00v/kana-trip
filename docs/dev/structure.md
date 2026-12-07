@@ -1,6 +1,6 @@
 # 앱 코드 구조: 콘텐츠와 재료
 
-2026-12-07 구조 정리(동작 변화 없음)의 결과다. 콘텐츠(단어, 글자, 장면 등)와 그 재료(그림 에셋, 소리 파일, 획 데이터, 힌트)가 어디서 이어지는지 적는다.
+2026-12-07 구조 정리(동작 변화 없음, 두 번에 나눠 함)의 결과다. 콘텐츠(단어, 글자, 장면 등)와 그 재료(그림 에셋, 소리 파일, 획 데이터, 힌트)가 어디서 이어지는지 적는다.
 에셋 이름이나 소리 판정을 바꿀 때는 아래 표의 "정하는 곳" 한 군데만 고친다.
 
 ## 1. 도메인 객체와 재료
@@ -22,7 +22,7 @@
 | `.synthesized` | 목록을 못 읽음, 또는 목록에 있으나 파일이 없음 | 둔다 | 내지 않는다 | 내장 음성 |
 | `.none` | 목록에 없음(`missingWords`: ハイオク, ヒレ) | 두지 않는다 | 내지 않는다 | (불리면) 내장 음성 |
 
-문자열만 있는 곳(퀴즈 문항 `QuizItem.word`, 말하기 연습)은 `WordVoice.bundled(text)`를 쓴다.
+문자열만 있는 곳(퀴즈 문항 `QuizItem.word`, 말하기 연습)은 `WordVoice.bundled(text)`를 쓴다. 읽을 때는 아래 "Speaker에 넘기는 값"을 쓴다.
 
 ### 글자 (`Kana`, KanaTrip/Writing/KanaStrokes.swift)
 
@@ -39,7 +39,23 @@
 | 파생 글자(탁음·요음 등) | `library.derivedKana` | `ReadingRules` | derived_kana.json |
 
 `KanaVoice`는 `.silent`(っ·ッ·ー), `.recorded(file:)`, `.synthesized(spoken:)`다. 가타카나는 같은 소리의 히라가나 파일을 쓴다(`VoiceIndex.fileName`).
+히라가나 ↔ 가타카나 변환은 `KanaScript.hiraganaForm(of:)`(소리 파일 찾기, 소리 짝)과 `KanaScript.katakanaForm(of:)`(소리 짝) 한 곳이다(Content/SceneContent.swift).
 소리 파일 위치 규칙(확장자 m4a, `Voice` 폴더)은 `VoiceIndex.url(of:)` 한 곳이다. 파일 이름 자체는 voice_index.json이 정한다.
+
+### Speaker에 넘기는 값 (`SpeakTarget`, KanaTrip/Content/ContentVoice.swift)
+
+`Speaker.shared.speak(_:owner:)`와 `prepare(_:)`는 판정이 끝난 소리 값 `SpeakTarget`(표기 + `KanaVoice`/`WordVoice`)을 받는다. 글자열을 받는 API는 없다.
+`Speaker`는 `SpeechStyle.plan(target)`으로 읽는 횟수만 붙여 재생한다. 표기는 녹음 파일을 열지 못했을 때 내장 음성으로 읽거나(글자는 へ → ヘ), 녹음 없는 단어를 읽거나, 소리 추적 로그에 남길 때 쓴다.
+
+| 부르는 곳이 가진 것 | 만드는 법 | 쓰는 곳 |
+|---|---|---|
+| 글자 객체 `Kana` | `.kana(kana)` (= `kana.voice`) | 새 글자, 닮은 글자, 따라 쓰기, 안 보고 쓰기 |
+| 단어 객체 `TripWord` | `.word(word)` (= `word.voice`) | 단어 읽기 정답 줄·단어 블록, 규칙 카드 예 단어 행 |
+| 퀴즈 문항 `QuizItem`(저장 형식이라 표기만 든다) | `item.answerSound`(보기 탭 정답 소리, 미리 열기), `item.sound(as:)`(듣기 문항) | ChapterQuizView, ListenQuestionView. 변환은 Quiz/QuizModel.swift의 이 두 줄뿐이다 |
+| 표기 문자열만(규칙 카드 칸, 단어 블록 칸, 문제 글자, 말하기 연습) | `.bundled(text, as: .kana/.word)` | RuleCardView, WordGlyphs, QuestionViews, SpeechTrialView |
+
+화면의 누르면 읽기는 `.speaks(target, enabled:)`(Session/SessionChrome.swift) 하나다.
+`.kana(kana)`와 `.bundled(kana.char, as: .kana)`는 같은 값이다(`ContentMediaTests.speakTargetMatchesOldSpeakerPlan`이 모든 칸·단어에서 확인한다).
 
 ### 장면 (`TripScene`, KanaTrip/Content/SceneContent.swift)
 
@@ -81,12 +97,11 @@
 
 | 후보 | 하지 않은 이유 |
 |---|---|
-| `Speaker.speak`가 `WordVoice`/`KanaVoice`를 직접 받기 | 퀴즈 문항(`QuizItem`)과 규칙 카드가 표기 문자열을 들고 있어 부르는 곳 15곳 정도가 바뀐다. 지금은 `Speaker` 안에서 같은 판정(`SpeechStyle.plan` → `KanaVoice`/`WordVoice`)을 쓰므로 결과는 한 곳에서 나온다. |
 | `QuizItem`이 단어·글자 객체를 들기 | `QuizItem`은 저장되는 진도(`Codable`)라 형식을 바꾸면 진도 옮기기가 필요하다. |
-| `VoiceIndex`를 App/Speaker.swift에서 Content로 옮기기 | 파일 이동만이라 이득이 작고 diff가 커진다. 다음에 Speaker를 손볼 때 같이 한다. |
+| `VoiceIndex`를 App/Speaker.swift에서 Content로 옮기기 | 파일 이동만이라 이득이 작다. `SpeakTarget` 작업(2차)은 API만 바꾸고 파일은 옮기지 않았다. |
 | 글자 재료를 한 값(`KanaProfile` 등)으로 묶기 | 힌트·짝·쓰기 힌트는 각각 한 화면에서만 쓴다. 묶으면 부르는 곳보다 타입이 늘어난다. |
-| 히라가나 ↔ 가타카나 변환 | `VoiceIndex.hiraganaForm`(소리)과 `ChoiceMaker.katakanaForm`(소리 짝)에 나뉘어 있다. `KanaScript` 쪽 유틸로 모을 만하나 소리·퀴즈 양쪽 테스트를 같이 봐야 한다. |
-| 말하기 연습 단어(`SpeechTrialWord`) | 디버그 전용 화면의 따로 된 단어 타입이다. `WordVoice.bundled(text)`로 소리만 맞췄다. |
+| 말하기 판정의 가타카나 → 히라가나(`SpeechJudge.toHiragana`) | 한 글자씩 바꾸고 바꿀 수 없는 글자는 그대로 두는 규칙이라 `KanaScript.hiraganaForm`(하나라도 못 바꾸면 nil)과 다르다. 디버그 전용 말하기 시험 쪽이라 그대로 두었다. |
+| 말하기 연습 단어(`SpeechTrialWord`) | 디버그 전용 화면의 따로 된 단어 타입이다. `WordVoice.bundled(text)`, `SpeakTarget.bundled(text, as: .word)`로 소리만 맞췄다. |
 | `KanaStrokeStore`가 획 JSON을 여러 번 읽음 | 구조가 아니라 성능 문제다(앱 시작 때 `ContentLibrary`와 `rivalTable`이 따로 읽는다). |
 | MapTests의 `map_sticker_` 이름 | 테스트가 이름을 직접 적어 두는 것은 독립 확인이라 그대로 두었다. |
 

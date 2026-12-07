@@ -278,7 +278,7 @@ struct RulePanel: View {
             }
             .frame(height: 28)
         }
-        .speaks(kana: chars, enabled: speaks)
+        .speaks(.bundled(chars, as: .kana), enabled: speaks)
     }
 
     private func tile(_ chars: String, isResult: Bool) -> some View {
@@ -474,7 +474,7 @@ struct RuleExamplePage: View {
                 .accessibilityHidden(true)
         }
         .frame(width: cell)
-        .speaks(kana: glyph.chars, enabled: speaks)
+        .speaks(.bundled(glyph.chars, as: .kana), enabled: speaks)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(KanaText.japanese(glyph.chars)))
         .accessibilityAddTraits(speaks ? .isButton : [])
@@ -517,6 +517,6 @@ struct RuleExamplePage: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(KanaText.japanese(word.text)) + Text(", \(word.meaning)"))
         .accessibilityAddTraits(soundOn ? .isButton : [])
-        .speaks(word: word.text, enabled: soundOn)
+        .speaks(.word(word), enabled: soundOn)
     }
 }

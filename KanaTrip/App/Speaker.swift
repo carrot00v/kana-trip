@@ -43,7 +43,7 @@ struct VoiceIndex: Decodable {
     /// 가타카나 글자는 같은 소리의 히라가나 파일을 같이 쓴다(ア → あ, ヲ → を. quiz-rules.md 13.7, 14.5).
     func fileName(for text: String, as kind: SpeechKind) -> String? {
         switch kind {
-        case .kana: kana[text] ?? Self.hiraganaForm(of: text).flatMap { kana[$0] }
+        case .kana: kana[text] ?? KanaScript.hiraganaForm(of: text).flatMap { kana[$0] }
         case .word: word[text]
         }
     }
@@ -51,7 +51,7 @@ struct VoiceIndex: Decodable {
     /// 소리가 없는 글자: っ·ッ, 장음 ー (rule-cards.md 2.3).
     func isSilent(_ text: String, as kind: SpeechKind) -> Bool {
         guard kind == .kana else { return false }
-        return text == Self.longMark || silentKana.contains(text) || Self.hiraganaForm(of: text).map(silentKana.contains) == true
+        return text == Self.longMark || silentKana.contains(text) || KanaScript.hiraganaForm(of: text).map(silentKana.contains) == true
     }
 
     /// 단어가 소리 목록에 있는지. 목록에 없는 단어(missingWords)는 소리 버튼을 숨긴다(내장 음성으로 읽지 않는다).
@@ -62,23 +62,6 @@ struct VoiceIndex: Decodable {
     }
 
     static let longMark = "ー"
-
-    /// 가타카나를 같은 소리의 히라가나로 바꾼다(ァ~ヶ → ぁ~ゖ). 가타카나가 없거나 바꿀 수 없는 글자(ー)가 있으면 nil.
-    static func hiraganaForm(of text: String) -> String? {
-        var scalars = String.UnicodeScalarView()
-        var changed = false
-        for scalar in text.unicodeScalars {
-            if (0x30A1...0x30F6).contains(scalar.value), let hira = Unicode.Scalar(scalar.value - 0x60) {
-                scalars.append(hira)
-                changed = true
-            } else if (0x3041...0x3096).contains(scalar.value) {
-                scalars.append(scalar)
-            } else {
-                return nil
-            }
-        }
-        return changed ? String(scalars) : nil
-    }
 
     /// 번들 안 파일 위치. Xcode가 폴더를 풀어 넣는 경우와 폴더째 넣는 경우를 모두 찾는다.
     static func url(of name: String, in bundle: Bundle = .main) -> URL? {
@@ -137,13 +120,12 @@ enum SpeechStyle {
         kind == .kana ? kanaRepeats : 1
     }
 
-    /// 무엇으로 읽을지 정한다. `fileExists`는 번들에 그 이름의 파일이 있는지 확인한다.
+    /// 무엇으로 읽을지 정한다.
     /// 녹음/내장 음성/소리 없음의 판정은 `KanaVoice`·`WordVoice`가 하고, 여기서는 읽는 횟수만 붙인다.
-    static func plan(for text: String, as kind: SpeechKind, index: VoiceIndex?,
-                     fileExists: (String) -> Bool) -> SpeechPlan {
-        switch kind {
-        case .kana: plan(KanaVoice.resolve(text, index: index, fileExists: fileExists))
-        case .word: plan(WordVoice.resolve(text, index: index, fileExists: fileExists), text: text)
+    static func plan(_ target: SpeakTarget) -> SpeechPlan {
+        switch target.voice {
+        case .kana(let voice): plan(voice)
+        case .word(let voice): plan(voice, text: target.text)
         }
     }
 
@@ -203,7 +185,6 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
 
     private let synthesizer = AVSpeechSynthesizer()
     private lazy var voice: AVSpeechSynthesisVoice? = Self.preferredVoice()
-    private let index = VoiceIndex.bundled
     /// 지금 읽는 소리를 시작한 화면. 그 화면이 사라질 때만 멈춘다.
     private var owner: UUID?
     private var lastUtterance: AVSpeechUtterance?
@@ -230,16 +211,18 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
         }
     }
 
-    func speak(_ text: String, as kind: SpeechKind, owner: UUID? = nil) {
+    /// `target`은 `.kana(kana)`, `.word(word)`, 표기만 있을 때는 `.bundled(text, as:)`로 만든다.
+    func speak(_ target: SpeakTarget, owner: UUID? = nil) {
         #if DEBUG
         traceHalt(reason: "speak")
         #endif
         haltAll()
         self.owner = owner
 
-        let plan = SpeechStyle.plan(for: text, as: kind, index: index, fileExists: VoiceIndex.bundledFileExists)
+        let kind = target.kind
+        let plan = SpeechStyle.plan(target)
         #if DEBUG
-        SoundTrace.begin(text: text, kind: kind, plan: plan, owner: owner)
+        SoundTrace.begin(text: target.text, kind: kind, plan: plan, owner: owner)
         #endif
         switch plan {
         case .silent:
@@ -252,7 +235,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
                 #if DEBUG
                 SoundTrace.emit(.playerFailed)
                 #endif
-                speakSynthesized(SpeechStyle.spokenText(text, as: kind), kind: kind,
+                speakSynthesized(SpeechStyle.spokenText(target.text, as: kind), kind: kind,
                                  repeats: SpeechStyle.repeats(for: kind))
                 return
             }
@@ -283,10 +266,9 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     /// 곧 읽을 글자·단어의 소리 파일을 미리 연다(문항이 나타날 때. 보기를 누르면 바로 정답 소리를 낸다).
     /// 소리를 내지 않고 오디오 세션도 켜지 않는다(켜면 다른 앱 소리가 줄어든다). 세션 종류만 처음 한 번 정해 둔다.
     /// 디코드 준비(prepareToPlay)는 세션을 켜는 일이 될 수 있어 여기서 하지 않고 `speak`의 앞 여백 안에서 한다.
-    func prepare(_ text: String, as kind: SpeechKind) {
+    func prepare(_ target: SpeakTarget) {
         configureSession()
-        let plan = SpeechStyle.plan(for: text, as: kind, index: index, fileExists: VoiceIndex.bundledFileExists)
-        guard case .file(let name, _) = plan, preparedPlayer?.name != name,
+        guard case .file(let name, _) = SpeechStyle.plan(target), preparedPlayer?.name != name,
               let url = VoiceIndex.url(of: name), let player = try? AVAudioPlayer(contentsOf: url) else { return }
         preparedPlayer = (name, player)
     }

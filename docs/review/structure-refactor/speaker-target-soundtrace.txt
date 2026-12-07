@@ -1,0 +1,151 @@
+# Speaker가 SpeakTarget을 받게 바꾼 전후의 소리 추적 (SoundTrace, 디버그 빌드)
+# 2026-12-07, 시뮬레이터 iPhone 17 Pro (iOS 26.5). before = 커밋 2a186c1 빌드, after = 이번 변경 빌드. 같은 시뮬레이터, 같은 조작.
+# 시각(ms)은 speak 호출(보기 탭이면 answerTap) 기준. playStarted = play()가 true를 돌려준 때, synthStarted = 내장 음성이 말하기 시작한 때.
+# owner 값은 화면마다 새로 만드는 UUID라 실행마다 다르다.
+#
+# 요약: 모든 장면에서 재생한 파일·읽기 방식(file/tts)·순서가 전후 같다. preloaded 표시도 같은 자리에 나온다.
+#   글자 퀴즈·듣기·단어 읽기 (자동 답하기 11회): 첫 탭 335.0 → 339.1ms, 그 뒤 10회 중앙값 319.2 → 321.7ms (범위 313~327 → 307~324)
+#   새 글자: ふ 첫 재생 389.0 → 390.3ms, へ 327.4/317.9/318.1 → 331.2/320.3/319.4ms
+#   단어 읽기 カウンター: 칸 328.9 → 334.4, 보기 327.4 → 324.7, 소리 버튼 320.8 → 322.5ms
+#   내장 음성 ぱ: 처음 949.8 → 940.0, 두 번째 444.2 → 444.3ms. は(파일) 316.0 → 322.8ms
+# 차이는 실행마다 나는 흔들림(수 ms) 범위다. 앞 여백 300ms(SpeechStyle.leadIn)는 그대로다.
+
+## 1. 글자 퀴즈 보기 탭(QA) + 듣기 문항 자동 재생(QL) + 단어 읽기 보기 탭(WQ): -debugCourse soba-a -debugChapter kanaQuiz -debugAutoAnswer
+### before
+#1 +0.0ms answerTap(item: "readingChoice そ")
+#1 +4.7ms speak(text: "そ", plan: "file:kana_so kind=kana owner=nil")
+#1 +6.1ms mark("preloaded")
+#1 +335.0ms playStarted(file: "kana_so.m4a", duration: 0.555)
+#2 +0.0ms answerTap(item: "readingChoice そ")
+#2 +0.1ms speak(text: "そ", plan: "file:kana_so kind=kana owner=nil")
+#2 +0.1ms mark("preloaded")
+#2 +313.7ms playStarted(file: "kana_so.m4a", duration: 0.555)
+#3 +0.0ms answerTap(item: "readingChoice う")
+#3 +0.2ms speak(text: "う", plan: "file:kana_u kind=kana owner=nil")
+#3 +0.3ms mark("preloaded")
+#3 +313.3ms playStarted(file: "kana_u.m4a", duration: 0.605)
+#4 +0.0ms answerTap(item: "readingChoice ど")
+#4 +0.1ms speak(text: "ど", plan: "file:kana_do kind=kana owner=nil")
+#4 +0.1ms mark("preloaded")
+#4 +324.9ms playStarted(file: "kana_do.m4a", duration: 0.455)
+#5 +0.0ms speak(text: "う", plan: "file:kana_u kind=kana owner=63B6")
+#5 +0.3ms mark("preloaded")
+#5 +325.1ms playStarted(file: "kana_u.m4a", duration: 0.605)
+#6 +0.0ms answerTap(item: "listenKana う")
+#6 +0.3ms speak(text: "う", plan: "file:kana_u kind=kana owner=nil")
+#6 +318.7ms playStarted(file: "kana_u.m4a", duration: 0.605)
+#7 +0.0ms speak(text: "そ", plan: "file:kana_so kind=kana owner=7382")
+#7 +0.4ms mark("preloaded")
+#7 +319.0ms playStarted(file: "kana_so.m4a", duration: 0.555)
+#8 +0.0ms answerTap(item: "listenKana そ")
+#8 +0.5ms speak(text: "そ", plan: "file:kana_so kind=kana owner=nil")
+#8 +327.1ms playStarted(file: "kana_so.m4a", duration: 0.555)
+#9 +0.0ms answerTap(item: "wordReading うどん")
+#9 +0.5ms speak(text: "うどん", plan: "file:word_udon kind=word owner=nil")
+#9 +0.6ms mark("preloaded")
+#9 +320.9ms playStarted(file: "word_udon.m4a", duration: 0.875)
+#10 +0.0ms answerTap(item: "wordReading うどん")
+#10 +0.3ms speak(text: "うどん", plan: "file:word_udon kind=word owner=nil")
+#10 +0.5ms mark("preloaded")
+#10 +319.3ms playStarted(file: "word_udon.m4a", duration: 0.875)
+#11 +0.0ms answerTap(item: "wordReading そば")
+#11 +0.4ms speak(text: "そば", plan: "file:word_soba kind=word owner=nil")
+#11 +0.6ms mark("preloaded")
+#11 +318.1ms playStarted(file: "word_soba.m4a", duration: 0.695)
+### after
+#1 +0.0ms answerTap(item: "readingChoice そ")
+#1 +5.4ms speak(text: "そ", plan: "file:kana_so kind=kana owner=nil")
+#1 +6.8ms mark("preloaded")
+#1 +339.1ms playStarted(file: "kana_so.m4a", duration: 0.555)
+#2 +0.0ms answerTap(item: "readingChoice そ")
+#2 +0.4ms speak(text: "そ", plan: "file:kana_so kind=kana owner=nil")
+#2 +0.5ms mark("preloaded")
+#2 +320.3ms playStarted(file: "kana_so.m4a", duration: 0.555)
+#3 +0.0ms answerTap(item: "readingChoice う")
+#3 +0.3ms speak(text: "う", plan: "file:kana_u kind=kana owner=nil")
+#3 +0.4ms mark("preloaded")
+#3 +324.0ms playStarted(file: "kana_u.m4a", duration: 0.605)
+#4 +0.0ms answerTap(item: "readingChoice ど")
+#4 +0.1ms speak(text: "ど", plan: "file:kana_do kind=kana owner=nil")
+#4 +0.1ms mark("preloaded")
+#4 +321.0ms playStarted(file: "kana_do.m4a", duration: 0.455)
+#5 +0.0ms speak(text: "う", plan: "file:kana_u kind=kana owner=7C10")
+#5 +0.4ms mark("preloaded")
+#5 +322.8ms playStarted(file: "kana_u.m4a", duration: 0.605)
+#6 +0.0ms answerTap(item: "listenKana う")
+#6 +0.4ms speak(text: "う", plan: "file:kana_u kind=kana owner=nil")
+#6 +318.5ms playStarted(file: "kana_u.m4a", duration: 0.605)
+#7 +0.0ms speak(text: "そ", plan: "file:kana_so kind=kana owner=FBC2")
+#7 +0.3ms mark("preloaded")
+#7 +322.9ms playStarted(file: "kana_so.m4a", duration: 0.555)
+#8 +0.0ms answerTap(item: "listenKana そ")
+#8 +0.4ms speak(text: "そ", plan: "file:kana_so kind=kana owner=nil")
+#8 +323.6ms playStarted(file: "kana_so.m4a", duration: 0.555)
+#9 +0.0ms answerTap(item: "wordReading うどん")
+#9 +0.3ms speak(text: "うどん", plan: "file:word_udon kind=word owner=nil")
+#9 +0.5ms mark("preloaded")
+#9 +307.2ms playStarted(file: "word_udon.m4a", duration: 0.875)
+#10 +0.0ms answerTap(item: "wordReading うどん")
+#10 +0.3ms speak(text: "うどん", plan: "file:word_udon kind=word owner=nil")
+#10 +0.4ms mark("preloaded")
+#10 +322.3ms playStarted(file: "word_udon.m4a", duration: 0.875)
+#11 +0.0ms answerTap(item: "wordReading そば")
+#11 +0.3ms speak(text: "そば", plan: "file:word_soba kind=word owner=nil")
+#11 +0.4ms mark("preloaded")
+#11 +315.7ms playStarted(file: "word_soba.m4a", duration: 0.695)
+
+## 2. 새 글자(N1): ふ 자동 재생, 다음 → へ 자동 재생, 다시 듣기, 로마자 줄 탭: -debugCourse ryokan-b -debugChapter newKana
+### before
+#1 +0.0ms speak(text: "ふ", plan: "file:kana_fu kind=kana owner=EB04")
+#1 +389.0ms playStarted(file: "kana_fu.m4a", duration: 0.455)
+#2 +0.0ms speak(text: "へ", plan: "file:kana_he kind=kana owner=8617")
+#2 +327.4ms playStarted(file: "kana_he.m4a", duration: 0.625)
+#3 +0.0ms speak(text: "へ", plan: "file:kana_he kind=kana owner=8617")
+#3 +317.9ms playStarted(file: "kana_he.m4a", duration: 0.625)
+#4 +0.0ms speak(text: "へ", plan: "file:kana_he kind=kana owner=8617")
+#4 +318.1ms playStarted(file: "kana_he.m4a", duration: 0.625)
+### after
+#1 +0.0ms speak(text: "ふ", plan: "file:kana_fu kind=kana owner=9225")
+#1 +390.3ms playStarted(file: "kana_fu.m4a", duration: 0.455)
+#2 +0.0ms speak(text: "へ", plan: "file:kana_he kind=kana owner=2EAE")
+#2 +331.2ms playStarted(file: "kana_he.m4a", duration: 0.625)
+#3 +0.0ms speak(text: "へ", plan: "file:kana_he kind=kana owner=2EAE")
+#3 +320.3ms playStarted(file: "kana_he.m4a", duration: 0.625)
+#4 +0.0ms speak(text: "へ", plan: "file:kana_he kind=kana owner=2EAE")
+#4 +319.4ms playStarted(file: "kana_he.m4a", duration: 0.625)
+
+## 3. 단어 읽기(WQ) カウンター: 답 전 カ 칸 탭, 정답 보기 탭, 맞힌 뒤 정답 줄(소리 버튼) 탭: -debugCourse airport-b -debugChapter words
+### before
+#1 +0.0ms speak(text: "カ", plan: "file:kana_ka kind=kana owner=561B")
+#1 +328.9ms playStarted(file: "kana_ka.m4a", duration: 0.695)
+#2 +0.0ms answerTap(item: "wordReading カウンター")
+#2 +8.3ms speak(text: "カウンター", plan: "file:word_kaunta kind=word owner=nil")
+#2 +8.4ms mark("preloaded")
+#2 +327.4ms playStarted(file: "word_kaunta.m4a", duration: 1.295)
+#3 +0.0ms speak(text: "カウンター", plan: "file:word_kaunta kind=word owner=EF10")
+#3 +320.8ms playStarted(file: "word_kaunta.m4a", duration: 1.295)
+### after
+#1 +0.0ms speak(text: "カ", plan: "file:kana_ka kind=kana owner=ED92")
+#1 +334.4ms playStarted(file: "kana_ka.m4a", duration: 0.695)
+#2 +0.0ms answerTap(item: "wordReading カウンター")
+#2 +3.1ms speak(text: "カウンター", plan: "file:word_kaunta kind=word owner=nil")
+#2 +3.2ms mark("preloaded")
+#2 +324.7ms playStarted(file: "word_kaunta.m4a", duration: 1.295)
+#3 +0.0ms speak(text: "カウンター", plan: "file:word_kaunta kind=word owner=665F")
+#3 +322.5ms playStarted(file: "word_kaunta.m4a", duration: 1.295)
+
+## 4. 내장 음성 글자: 읽기 규칙 R1 は→ば·ぱ 패널에서 ぱ 두 번, は 한 번: -debugCourse shrine-b -debugChapter rules
+### before
+#1 +0.0ms speak(text: "ぱ", plan: "tts kind=kana owner=6573")
+#1 +949.8ms synthStarted
+#2 +0.0ms speak(text: "ぱ", plan: "tts kind=kana owner=6573")
+#2 +444.2ms synthStarted
+#3 +0.0ms speak(text: "は", plan: "file:kana_ha kind=kana owner=C4B2")
+#3 +316.0ms playStarted(file: "kana_ha.m4a", duration: 0.635)
+### after
+#1 +0.0ms speak(text: "ぱ", plan: "tts kind=kana owner=C36F")
+#1 +940.0ms synthStarted
+#2 +0.0ms speak(text: "ぱ", plan: "tts kind=kana owner=C36F")
+#2 +444.3ms synthStarted
+#3 +0.0ms speak(text: "は", plan: "file:kana_ha kind=kana owner=83E3")
+#3 +322.8ms playStarted(file: "kana_ha.m4a", duration: 0.635)

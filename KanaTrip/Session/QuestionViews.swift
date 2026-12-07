@@ -25,7 +25,7 @@ struct GlyphProblem: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(answered ? Text(KanaText.japanese(char)) : Text(L.questionGlyph))
-        .speaks(kana: char, enabled: answered && store.soundOn)
+        .speaks(.bundled(char, as: .kana), enabled: answered && store.soundOn)
     }
 }
 
@@ -48,7 +48,7 @@ struct RomajiProblem: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(romaji))
-        .speaks(kana: char, enabled: answered && store.soundOn)
+        .speaks(.bundled(char, as: .kana), enabled: answered && store.soundOn)
     }
 }
 
@@ -362,7 +362,7 @@ struct RecallWriteView: View {
                 if store.soundOn { SpeakerBadge() }
             }
             .frame(height: Self.romajiHeight)
-            .speaks(kana: kana.char, enabled: store.soundOn)
+            .speaks(.kana(kana), enabled: store.soundOn)
             .padding(.top, romajiTop)
         }
         .frame(height: Self.blockHeight(lines: lines, typeSize: typeSize, beside: beside), alignment: .top)

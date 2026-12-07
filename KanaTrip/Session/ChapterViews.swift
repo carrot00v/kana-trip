@@ -122,7 +122,7 @@ struct NewKanaView: View {
 
     private func play() {
         guard store.soundOn else { return }
-        Speaker.shared.speak(kana.char, as: .kana, owner: owner)
+        Speaker.shared.speak(.kana(kana), owner: owner)
     }
 }
 
@@ -165,7 +165,7 @@ struct PairCompareView: View {
 
     private func column(_ kana: Kana, side: CGFloat) -> some View {
         Button {
-            if store.soundOn { Speaker.shared.speak(kana.char, as: .kana, owner: owner) }
+            if store.soundOn { Speaker.shared.speak(.kana(kana), owner: owner) }
         } label: {
             VStack(spacing: 8) {
                 KanaGlyphView(kana: kana, side: side)

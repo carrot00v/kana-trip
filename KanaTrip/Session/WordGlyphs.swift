@@ -161,7 +161,7 @@ struct WordBlock: View {
         .frame(width: size.width * places + 4 * (places - 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(KanaText.japanese(unit.kana)) + Text(ruby.map { ", \($0)" } ?? ""))
-        .speaks(kana: unit.kana, enabled: soundOn && !unit.isKanji)
+        .speaks(.bundled(unit.kana, as: .kana), enabled: soundOn && !unit.isKanji)
     }
 
     /// 칸 위의 발음 표기. 읽히는 칸이면 nil.

@@ -136,6 +136,101 @@ struct ContentMediaTests {
         #expect(library.kana("ア")?.voice == KanaVoice.bundled("あ"))
     }
 
+    // MARK: Speaker가 받는 값 (SpeakTarget)
+
+    /// 예전 `Speaker.speak(text, as: kind)`가 안에서 하던 판정(`SpeechStyle.plan(for:as:index:fileExists:)`)을 그대로 적은 것.
+    private func oldPlan(_ text: String, as kind: SpeechKind, index: VoiceIndex) -> SpeechPlan {
+        let fileExists = VoiceIndex.bundledFileExists
+        switch kind {
+        case .kana: return SpeechStyle.plan(KanaVoice.resolve(text, index: index, fileExists: fileExists))
+        case .word: return SpeechStyle.plan(WordVoice.resolve(text, index: index, fileExists: fileExists), text: text)
+        }
+    }
+
+    /// 앱의 모든 칸과 단어에서, 부르는 곳이 넘기는 값의 읽기 계획이 예전과 같다.
+    /// 글자·단어 객체로 만든 값(`.kana(kana)`, `.word(word)`)과 표기로 만든 값(`.bundled`)도 서로 같다.
+    @Test func speakTargetMatchesOldSpeakerPlan() throws {
+        let index = try #require(VoiceIndex.bundled)
+        var chars = Set(library.steps.flatMap(\.kana))
+        chars.formUnion(library.derivedKana.keys)
+        chars.formUnion(allWords.flatMap(\.kanaUnits).map(\.kana))
+        chars.formUnion(["ー", "ッ", "っ"])
+        for char in chars {
+            let target = SpeakTarget.bundled(char, as: .kana)
+            #expect(target.text == char && target.kind == .kana)
+            #expect(SpeechStyle.plan(target) == oldPlan(char, as: .kana, index: index), "\(char)")
+            if let kana = library.strokeKana(char) {
+                #expect(SpeakTarget.kana(kana) == target, "\(char)")
+            }
+        }
+        for word in allWords {
+            let target = SpeakTarget.word(word)
+            #expect(target == .bundled(word.text, as: .word), "\(word.text)")
+            #expect(target.kind == .word)
+            #expect(SpeechStyle.plan(target) == oldPlan(word.text, as: .word, index: index), "\(word.text)")
+        }
+        // 내장 음성으로 읽는 글자(ぶ ぱ 등)와 녹음이 없는 단어도 예전처럼 내장 음성이다.
+        #expect(SpeechStyle.plan(.bundled("ぱ", as: .kana)) == .synthesized(text: "ぱ", repeats: 1))
+        #expect(SpeechStyle.plan(.bundled("ヒレ", as: .word)) == .synthesized(text: "ヒレ", repeats: 1))
+        #expect(SpeechStyle.plan(.bundled("っ", as: .kana)) == .silent)
+    }
+
+    /// 퀴즈 문항은 표기만 든다(저장 형식). 소리 값으로 바꾸는 곳(`QuizItem.sound(as:)`, `answerSound`)이
+    /// 예전 부르는 곳의 식과 같은 표기·종류를 넘긴다.
+    @Test func quizItemSoundMatchesOldCallSites() {
+        func item(_ kind: QuizKind, kana: String?, word: String?) -> QuizItem {
+            QuizItem(id: 1, kind: kind, kana: kana, word: word, answer: "x", wrongs: [], isReview: false)
+        }
+        let items = [
+            item(.readingChoice, kana: "す", word: nil),
+            item(.listenKana, kana: "ド", word: nil),
+            item(.romajiChoice, kana: "ぱ", word: nil),
+            item(.wordReading, kana: nil, word: "すし"),
+            item(.listenWord, kana: nil, word: "カウンター"),
+            item(.recallWrite, kana: "へ", word: nil),
+        ]
+        for item in items {
+            // 예전 ChapterQuizView.playAnswerSound / prepareAnswerSound: 단어가 있으면 단어, 아니면 글자.
+            let oldAnswer: (String, SpeechKind)? = if let word = item.word { (word, .word) }
+                else if let kana = item.kana { (kana, .kana) } else { nil }
+            #expect(item.answerSound == oldAnswer.map { SpeakTarget.bundled($0.0, as: $0.1) })
+            // 예전 ListenQuestionView에 넘기던 값: (isWord ? item.word : item.kana) ?? ""
+            for kind in [SpeechKind.kana, .word] {
+                let oldText = (kind == .word ? item.word : item.kana) ?? ""
+                #expect(item.sound(as: kind) == .bundled(oldText, as: kind))
+            }
+        }
+        #expect(item(.wordReading, kana: nil, word: nil).answerSound == nil)
+    }
+
+    // MARK: 히라가나 ↔ 가타카나
+
+    /// `KanaScript`로 모은 변환이 예전 두 곳(`VoiceIndex.hiraganaForm`, `ChoiceMaker.katakanaForm`)의 규칙과 같다.
+    @Test func kanaScriptConversion() {
+        #expect(KanaScript.hiraganaForm(of: "シャ") == "しゃ")
+        #expect(KanaScript.hiraganaForm(of: "ヲ") == "を")
+        #expect(KanaScript.hiraganaForm(of: "ヴ") == "ゔ")
+        #expect(KanaScript.hiraganaForm(of: "ヵ") == "ゕ")
+        // 바꿀 것이 없거나(히라가나만) 바꿀 수 없는 글자(ー, 한자, 로마자)가 섞이면 nil.
+        #expect(KanaScript.hiraganaForm(of: "す") == nil)
+        #expect(KanaScript.hiraganaForm(of: "ー") == nil)
+        #expect(KanaScript.hiraganaForm(of: "コーヒー") == nil)
+        #expect(KanaScript.hiraganaForm(of: "丼") == nil)
+        #expect(KanaScript.katakanaForm(of: "じゅ") == "ジュ")
+        #expect(KanaScript.katakanaForm(of: "つ") == "ツ")
+        // 히라가나가 아닌 글자는 그대로 둔다.
+        #expect(KanaScript.katakanaForm(of: "ス") == "ス")
+        #expect(KanaScript.katakanaForm(of: "ー") == "ー")
+        #expect(KanaScript.katakanaForm(of: "かつ丼") == "カツ丼")
+        // 앱의 모든 가타카나 칸은 오가도 같다.
+        let katakana = Set(library.steps(.katakana).flatMap(\.kana)).union(library.derivedKana.keys.filter { KanaScript.of($0) == .katakana })
+        #expect(katakana.count > 46)
+        for char in katakana where !char.contains("ー") {
+            let hira = KanaScript.hiraganaForm(of: char)
+            #expect(hira.map(KanaScript.katakanaForm(of:)) == char, "\(char)")
+        }
+    }
+
     // MARK: 장면 그림
 
     @Test func sceneArtAssetNames() {

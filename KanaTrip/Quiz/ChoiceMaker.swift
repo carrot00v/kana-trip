@@ -333,20 +333,13 @@ extension ContentLibrary {
     /// 소리 짝 (13.4): 탁점 유무·반탁점(か–が, ば–ぱ, は–ぱ)과 비슷한 소리(す–つ 등). 배웠는지는 보지 않는다.
     func soundPartners(of char: String) -> Set<String> {
         var result = markPartners(of: char)
-        let hira = VoiceIndex.hiraganaForm(of: char) ?? char
+        let hira = KanaScript.hiraganaForm(of: char) ?? char
         let isKatakana = hira != char
         for (a, b) in Self.similarSoundPairs {
             let other = hira == a ? b : hira == b ? a : nil
             guard let other else { continue }
-            result.insert(isKatakana ? Self.katakanaForm(of: other) : other)
+            result.insert(isKatakana ? KanaScript.katakanaForm(of: other) : other)
         }
         return result
-    }
-
-    /// 히라가나를 같은 소리의 가타카나로 (ぁ~ゖ → ァ~ヶ).
-    static func katakanaForm(of text: String) -> String {
-        String(String.UnicodeScalarView(text.unicodeScalars.map { scalar in
-            (0x3041...0x3096).contains(scalar.value) ? Unicode.Scalar(scalar.value + 0x60)! : scalar
-        }))
     }
 }

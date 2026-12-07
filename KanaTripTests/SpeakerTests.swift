@@ -173,9 +173,9 @@ struct BundledVoiceTests {
     @Test func planUsesFileWhenBundled() throws {
         let index = try sampleIndex()
         let all: (String) -> Bool = { _ in true }
-        #expect(SpeechStyle.plan(for: "す", as: .kana, index: index, fileExists: all) == .file(name: "kana_su", repeats: 1))
-        #expect(SpeechStyle.plan(for: "すし", as: .word, index: index, fileExists: all) == .file(name: "word_sushi", repeats: 1))
-        #expect(SpeechStyle.plan(for: "かつ丼", as: .word, index: index, fileExists: all) == .file(name: "word_katsudon", repeats: 1))
+        #expect(SpeechStyle.plan(.resolve("す", as: .kana, index: index, fileExists: all)) == .file(name: "kana_su", repeats: 1))
+        #expect(SpeechStyle.plan(.resolve("すし", as: .word, index: index, fileExists: all)) == .file(name: "word_sushi", repeats: 1))
+        #expect(SpeechStyle.plan(.resolve("かつ丼", as: .word, index: index, fileExists: all)) == .file(name: "word_katsudon", repeats: 1))
     }
 
     /// 목록에 없거나 파일이 없으면 내장 음성으로 읽는다(へ는 ヘ로 바꿔 읽는 규칙도 그대로).
@@ -183,18 +183,18 @@ struct BundledVoiceTests {
         let index = try sampleIndex()
         let none: (String) -> Bool = { _ in false }
         let all: (String) -> Bool = { _ in true }
-        #expect(SpeechStyle.plan(for: "へ", as: .kana, index: index, fileExists: all) == .synthesized(text: "ヘ", repeats: 1))
-        #expect(SpeechStyle.plan(for: "す", as: .kana, index: index, fileExists: none) == .synthesized(text: "す", repeats: 1))
-        #expect(SpeechStyle.plan(for: "いか", as: .word, index: index, fileExists: all) == .synthesized(text: "いか", repeats: 1))
-        #expect(SpeechStyle.plan(for: "す", as: .kana, index: nil, fileExists: all) == .synthesized(text: "す", repeats: 1))
+        #expect(SpeechStyle.plan(.resolve("へ", as: .kana, index: index, fileExists: all)) == .synthesized(text: "ヘ", repeats: 1))
+        #expect(SpeechStyle.plan(.resolve("す", as: .kana, index: index, fileExists: none)) == .synthesized(text: "す", repeats: 1))
+        #expect(SpeechStyle.plan(.resolve("いか", as: .word, index: index, fileExists: all)) == .synthesized(text: "いか", repeats: 1))
+        #expect(SpeechStyle.plan(.resolve("す", as: .kana, index: nil, fileExists: all)) == .synthesized(text: "す", repeats: 1))
     }
 
     /// っ는 혼자 소리가 없어 아무것도 읽지 않는다. 단어로 넘어온 같은 글자는 해당하지 않는다.
     @Test func planIsSilentForSmallTsu() throws {
         let index = try sampleIndex()
         let all: (String) -> Bool = { _ in true }
-        #expect(SpeechStyle.plan(for: "っ", as: .kana, index: index, fileExists: all) == .silent)
-        #expect(SpeechStyle.plan(for: "っ", as: .word, index: index, fileExists: all) == .synthesized(text: "っ", repeats: 1))
+        #expect(SpeechStyle.plan(.resolve("っ", as: .kana, index: index, fileExists: all)) == .silent)
+        #expect(SpeechStyle.plan(.resolve("っ", as: .word, index: index, fileExists: all)) == .synthesized(text: "っ", repeats: 1))
     }
 
     // MARK: 글자 수
