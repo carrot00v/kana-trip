@@ -157,7 +157,7 @@ struct MapSectionView: View {
             onTapBand(node)
         } label: {
             HStack(spacing: MapShape.bandTextGap) {
-                MapBandArt(sceneID: node.scene ?? node.id, icon: info.icon, state: info.state, side: metrics.bandArt)
+                MapBandArt(art: SceneArt(sceneID: node.scene ?? node.id), icon: info.icon, state: info.state, side: metrics.bandArt)
                 MapBandText(info: info)
                     .mapHalo()
                     .frame(width: textWidth, alignment: .leading)
@@ -194,7 +194,7 @@ struct MapSectionView: View {
 
     private var stickers: some View {
         ForEach(section.stickers, id: \.slot) { sticker in
-            let name = "map_sticker_\(sticker.art)"
+            let name = sticker.assetName
             // 에셋이 없으면 그 자리를 그리지 않는다. 대체 그림을 두지 않는다.
             if UIImage(named: name) != nil {
                 let p = point(sticker.x, sticker.y)
@@ -370,20 +370,17 @@ struct MapBandText: View {
 }
 
 /// 장면 띠 그림 72pt (R2.3). 지금 장면은 `Outline` 2pt, 잠김은 흑백.
-/// 그림 `map_building_{id}` → `SceneThumb-{id}` → 대체 그림 `SceneThumb-placeholder`(여행 가방) → 장면 아이콘 순으로 찾는다
-/// (home-map.md 12.5: 그림이 아직 없는 가타카나 장면).
+/// 지도 건물 → 장면 썸네일 → 대체 그림(여행 가방) → 장면 아이콘 순으로 찾는다 (`SceneArt.mapBandImage`,
+/// home-map.md 12.5: 그림이 아직 없는 가타카나 장면).
 struct MapBandArt: View {
-    let sceneID: String
+    let art: SceneArt
     let icon: String?
     let state: MapBandState
     let side: CGFloat
 
     @Environment(\.mapHalo) private var halo
 
-    private var image: UIImage? {
-        UIImage(named: "map_building_\(sceneID)") ?? UIImage(named: "SceneThumb-\(sceneID)")
-            ?? UIImage(named: TripScene.placeholderThumbnailName)
-    }
+    private var image: UIImage? { art.mapBandImage }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MapShape.bandArtCorner, style: .continuous)

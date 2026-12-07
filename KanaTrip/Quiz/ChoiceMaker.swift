@@ -16,17 +16,10 @@ struct ListenOptions {
 
     /// 번들의 소리 목록(`voice_index.json`)으로 판단한다. 목록에 없으면 기기 내장 음성으로 읽게 되므로 듣기로 내지 않는다.
     static func bundled(enabled: Bool) -> ListenOptions {
-        let index = VoiceIndex.bundled
-        return ListenOptions(
+        ListenOptions(
             enabled: enabled,
-            kanaHasSound: { text in
-                guard let index, !index.isSilent(text, as: .kana), let name = index.fileName(for: text, as: .kana) else { return false }
-                return VoiceIndex.url(of: name) != nil
-            },
-            wordHasSound: { text in
-                guard let name = index?.fileName(for: text, as: .word) else { return false }
-                return VoiceIndex.url(of: name) != nil
-            }
+            kanaHasSound: { KanaVoice.bundled($0).hasRecording },
+            wordHasSound: { WordVoice.bundled($0).hasRecording }
         )
     }
 }

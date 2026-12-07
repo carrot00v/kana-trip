@@ -178,6 +178,9 @@ struct MapSticker: Decodable, Equatable {
     let y: CGFloat
     let rotate: Double
 
+    /// 이미지 에셋 이름 `map_sticker_{art}`.
+    var assetName: String { "map_sticker_\(art)" }
+
     private enum CodingKeys: String, CodingKey {
         case slot, art, x, dx, y, rotate
     }

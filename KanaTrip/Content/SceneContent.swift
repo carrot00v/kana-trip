@@ -69,9 +69,10 @@ struct TripWord: Decodable, Identifiable {
     let note: String?
     /// "읽기 확인" 뒤 기리가 하는 단어 설명. 40자, 2문장 이하 (giri-lines.md 3번).
     let giri: String?
-    /// 단어 그림 이름(`tools/word_art.json`의 name, 예: `tonkatsu`). 그림이 없는 단어는 nil (word-art.md 9.2).
-    /// 다른 단어의 그림을 같이 쓰면 그 이름이다(ひのき → ofuro). 그림이 실제로 있는지는 에셋으로 판단한다 (4.2).
-    let art: String?
+    /// 단어 그림(`tools/word_art.json`의 name, 예: `tonkatsu`). 그림이 없는 단어는 nil (word-art.md 9.2).
+    /// 다른 단어의 그림을 같이 쓰면 그 이름이다(ひのき → ofuro). 에셋 이름과 있는지는 `WordArt`가 정한다 (4.2).
+    /// 소리는 `voice`(ContentVoice.swift).
+    let art: WordArt?
 
     var id: String { text }
 
@@ -185,9 +186,7 @@ struct TripScene: Decodable, Identifiable {
     var words: [TripWord] { steps.flatMap(\.words) }
     var hasContent: Bool { ready != false && steps.contains { $0.hasContent } }
 
-    /// 장면 그림 에셋 이름 (docs/design/scene-art/brief.md 7번).
-    var thumbnailName: String { "SceneThumb-\(id)" }
-    static let placeholderThumbnailName = "SceneThumb-placeholder"
+    // 장면 그림(썸네일·지도 건물)은 `art` (SceneArt.swift).
 }
 
 /// 번들에 든 장면·글자 데이터. 앱이 켜질 때 한 번 읽는다.
@@ -341,6 +340,14 @@ final class ContentLibrary {
     /// 새 글자 화면(N1)의 외우는 힌트 한 줄. 없으면 nil.
     func readHint(_ char: String) -> String? {
         readHints[char]
+    }
+
+    /// 따라 쓰기(L2)의 쓰기 포인트. 획 데이터의 포인트(`Kana.tip`)가 있으면 그것이고,
+    /// 탁음·반탁음 글자처럼 없으면 그 규칙 카드의 탁점 찍는 순서 대사다 (rule-cards.md 1.6).
+    func writingTip(_ char: String) -> String? {
+        if let tip = strokeKana(char)?.tip, !tip.isEmpty { return tip }
+        guard let rule = derivedKana[char]?.rule, let script = KanaScript.of(char) else { return nil }
+        return ruleCards(script).first { $0.rule == rule }?.giri
     }
 
     /// 다른 글자를 쓴 것 같을 때의 말 (`GiriSpeech.writingHint`).

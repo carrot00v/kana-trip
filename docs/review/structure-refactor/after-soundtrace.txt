@@ -1,0 +1,6 @@
+#1 +6.3ms speak(text: "アイス", plan: "file:word_aisu kind=word owner=nil")
+#1 +337.4ms playStarted(file: "word_aisu.m4a", duration: 0.725)
+#1 +6.6ms speak(text: "うどん", plan: "file:word_udon kind=word owner=nil")
+#1 +337.8ms playStarted(file: "word_udon.m4a", duration: 0.875)
+#1 +5.7ms speak(text: "たこ", plan: "file:word_tako kind=word owner=nil")
+#1 +326.4ms playStarted(file: "word_tako.m4a", duration: 0.505)

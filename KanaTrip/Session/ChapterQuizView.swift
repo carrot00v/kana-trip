@@ -148,13 +148,13 @@ struct ChapterQuizView: View {
         SoundTrace.answerTap(item: "\(item.kind) \(item.word ?? item.kana ?? "-")")
         if !answerSoundStore.soundOn || cannotListen || answerVoiceOver {
             SoundTrace.skipped(!answerSoundStore.soundOn ? "soundOff" : cannotListen ? "cannotListen" : "voiceOver")
-        } else if let word = item.word, !VoiceIndex.wordSoundAvailable(word) {
+        } else if let word = item.word, !WordVoice.bundled(word).isAvailable {
             SoundTrace.skipped("noWordFile")
         }
         #endif
         guard answerSoundStore.soundOn, !cannotListen, !answerVoiceOver else { return }
         if let word = item.word {
-            guard VoiceIndex.wordSoundAvailable(word) else { return }
+            guard WordVoice.bundled(word).isAvailable else { return }
             Speaker.shared.speak(word, as: .word)
         } else if let kana = item.kana {
             Speaker.shared.speak(kana, as: .kana)
@@ -236,7 +236,7 @@ struct WordQuestionView: View {
 
                 WordBlock(word: word, learned: learned, soundOn: store.soundOn)
                     .padding(.top, 8)
-                    .speaks(word: word.text, enabled: isCorrect && store.soundOn && VoiceIndex.wordSoundAvailable(word.text))
+                    .speaks(word: word.text, enabled: isCorrect && store.soundOn && word.voice.isAvailable)
                 Text(word.meaning)
                     .font(.body)
                     .foregroundStyle(Color.inkSecondary)
@@ -270,7 +270,7 @@ struct WordQuestionView: View {
 
     /// 맞힌 뒤의 자리: 정답 줄(44) + 그 아래 남는 높이 가운데에 단어 그림 (9번 5).
     private var afterCorrect: some View {
-        let sound = store.soundOn && VoiceIndex.wordSoundAvailable(word.text)
+        let sound = store.soundOn && word.voice.isAvailable
         return VStack(spacing: 8) {
             HStack(spacing: 4) {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.correct)

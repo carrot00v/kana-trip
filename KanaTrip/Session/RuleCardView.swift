@@ -266,7 +266,7 @@ struct RulePanel: View {
     }
 
     private func column(_ chars: String, romaji: Text, isResult: Bool) -> some View {
-        let silent = VoiceIndex.bundled?.isSilent(chars, as: .kana) == true
+        let silent = KanaVoice.bundled(chars).isSilent
         // 두 자리 이상(しゃ)과 っ는 소리가 없다 (1.3 누르기).
         let speaks = soundOn && chars.count == 1 && !silent
         return VStack(spacing: 8) {
@@ -459,7 +459,7 @@ struct RuleExamplePage: View {
 
     private func glyphCell(_ glyph: (chars: String, romaji: String), cell: CGFloat, side: CGFloat, font: CGFloat) -> some View {
         // 두 자리 글자와 소리 없는 글자는 누를 수 없다 (1.3 누르기).
-        let silent = VoiceIndex.bundled?.isSilent(glyph.chars, as: .kana) == true
+        let silent = KanaVoice.bundled(glyph.chars).isSilent
         let speaks = soundOn && glyph.chars.count == 1 && !silent
         return VStack(spacing: 4) {
             KanaText(text: glyph.chars, size: font, weight: .bold)
@@ -482,7 +482,7 @@ struct RuleExamplePage: View {
 
     private func wordRow(_ word: TripWord, library: ContentLibrary) -> some View {
         // 단어 소리 파일이 없으면(missingWords) 소리 버튼을 두지 않는다.
-        let soundOn = soundOn && VoiceIndex.wordSoundAvailable(word.text)
+        let soundOn = soundOn && word.voice.isAvailable
         let glyphs = WordGlyphs(word: word, size: 28) { kana in
             if library.derivedKana[kana]?.rule == card.rule { .current }
             else if readable.contains(kana) { .learned } else { .unlearned }

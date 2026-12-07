@@ -170,17 +170,10 @@ struct CourseView: View {
             }
         case .trace(let char):
             if let kana = library.strokeKana(char) {
-                TraceView(kana: kana, tip: writingTip(char, kana: kana), status: status, nextTitle: nextTitle,
+                TraceView(kana: kana, tip: library.writingTip(char), status: status, nextTitle: nextTitle,
                           onClose: onClose, onNext: onNext)
             }
         }
-    }
-
-    /// 쓰기 포인트. 탁음·반탁음 글자(W)는 그 규칙 카드의 탁점 찍는 순서 대사 (rule-cards.md 1.6).
-    private func writingTip(_ char: String, kana: Kana) -> String? {
-        if let tip = kana.tip, !tip.isEmpty { return tip }
-        guard let rule = library.derivedKana[char]?.rule, let script = KanaScript.of(char) else { return nil }
-        return library.ruleCards(script).first { $0.rule == rule }?.giri
     }
 
     // MARK: - 단어 읽기의 기리

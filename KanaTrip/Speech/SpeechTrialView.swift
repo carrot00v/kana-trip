@@ -102,7 +102,7 @@ struct SpeechTrialView: View {
                     Label("들어 보기", systemImage: "speaker.wave.2.fill")
                 }
                 .buttonStyle(.bordered)
-                .disabled(recognizer.state != .idle || !VoiceIndex.wordSoundAvailable(word.text))
+                .disabled(recognizer.state != .idle || !WordVoice.bundled(word.text).isAvailable)
                 Spacer()
                 micButton(word)
             }

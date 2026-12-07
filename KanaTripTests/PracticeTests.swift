@@ -193,7 +193,7 @@ struct PracticeReviewTests {
         let listen = quiz.parts[0].items.filter { $0.kind == .listenKana }
         #expect(listen.count == 2)
         #expect(listen.allSatisfy { !$0.isReview })
-        #expect(quiz.parts[1].items.last?.kind == .listenWord || !VoiceIndex.wordSoundAvailable(quiz.parts[1].items.last?.word ?? ""))
+        #expect(quiz.parts[1].items.last?.kind == .listenWord || !WordVoice.bundled(quiz.parts[1].items.last?.word ?? "").isAvailable)
     }
 
     /// 4.3: 통과하면 글자 퀴즈에 낸 상자 글자 가운데 맞힌 것은 졸업하고, 틀린 글자는 상자 1로 들어간다. 장면 틀린 글자 기록은 그대로.

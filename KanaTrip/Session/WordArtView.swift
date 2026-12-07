@@ -3,14 +3,14 @@ import SwiftUI
 
 /// W 단어 읽기의 단어 그림 (docs/design/word-art.md).
 ///
-/// 에셋 판정 순서 (4.2): Lottie 파일 `word_{art}.lottie.json` → 이미지 에셋 `WordArt-{art}` → 아무것도 그리지 않음.
+/// 에셋 판정 순서 (4.2): Lottie 파일 → 이미지 에셋 → 아무것도 그리지 않음. 에셋 이름은 `WordArt`가 정한다.
 /// 어느 경우에도 자리(바깥에서 준 프레임)는 그대로라 그림이 있든 없든 위 요소가 움직이지 않는다.
 /// "읽기 확인" 뒤에만 보이고(불투명도는 `revealed`를 같은 애니메이션 트랜잭션으로 따른다), Lottie는 확인 0.25초 뒤 재생한다.
 /// 장식이라 VoiceOver에서 읽지 않는다 (8번).
 /// 다크 모드에서는 그림 뒤에 `Ink` 색(다크 값 크림 `#F7EEDF`)의 둥근 판을 깐다. 그림의 진갈색 외곽선이
 /// 다크 바탕(`#1F1714`)에 묻히지 않게 하기 위해서다 (2.5).
 struct WordArtView: View {
-    let art: String?
+    let art: WordArt?
     let revealed: Bool
     /// 그림 한 변. nil이면 그리지 않는다(자리가 96pt보다 작음).
     let side: CGFloat?
@@ -37,7 +37,7 @@ struct WordArtView: View {
                     WordLottieView(lottie: lottie, revealed: revealed)
                         .frame(width: side, height: side)
                         .background { plate }
-                } else if let image = UIImage(named: "WordArt-\(art)") {
+                } else if let image = art.image {
                     Image(uiImage: image)
                         .resizable()
                         .interpolation(.high)
@@ -106,11 +106,11 @@ private struct WordLottieView: View {
 struct WordLottie {
     static let stillMarker = "still"
 
-    @MainActor private static var cache: [String: WordLottie?] = [:]
+    @MainActor private static var cache: [WordArt: WordLottie?] = [:]
 
-    @MainActor static func load(art: String) -> WordLottie? {
+    @MainActor static func load(art: WordArt) -> WordLottie? {
         if let cached = cache[art] { return cached }
-        let lottie = WordLottie(resource: "word_\(art).lottie")
+        let lottie = WordLottie(url: art.lottieURL())
         cache[art] = lottie
         return lottie
     }
@@ -124,8 +124,8 @@ struct WordLottie {
         let kt: KT?
     }
 
-    private init?(resource: String) {
-        guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
+    private init?(url: URL?) {
+        guard let url,
               let data = try? Data(contentsOf: url),
               let animation = try? LottieAnimation.from(data: data),
               animation.progressTime(forMarker: Self.stillMarker) != nil

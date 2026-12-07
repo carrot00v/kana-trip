@@ -65,7 +65,7 @@ struct SceneContentTests {
     @Test func wordArtNames() {
         let words = library.steps(.hiragana).flatMap(\.words)
         #expect(words.count { $0.art != nil } == 61)
-        let art = Dictionary(uniqueKeysWithValues: words.map { ($0.text, $0.art) })
+        let art = Dictionary(uniqueKeysWithValues: words.map { ($0.text, $0.art?.name) })
         #expect(art["とんかつ"] == "tonkatsu")
         #expect(art["きつね"] == "kitsune")
         #expect(art["くつをぬいでください"] == "kutsuonuide")

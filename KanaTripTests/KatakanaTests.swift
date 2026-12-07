@@ -82,12 +82,12 @@ struct KatakanaDataTests {
                 #expect(unit.isLong == (unit.kana == "ー"))
             }
             // 단어 그림은 그린 단어에만 있다(home-map.md 12.6 C 스티커 후보, word-images.md 6번). 기리 설명은 giri-lines.md 12.4에서 옮겼다.
-            #expect(word.art == Self.wordArt[word.text], "\(word.text) 그림")
+            #expect(word.art?.name == Self.wordArt[word.text], "\(word.text) 그림")
             #expect(!(word.giri ?? "").isEmpty)
         }
         // 그림 이름마다 앱 에셋이 있다(WordArtView가 찾는 이름).
         for art in Self.wordArt.values {
-            #expect(UIImage(named: "WordArt-\(art)") != nil, "WordArt-\(art)")
+            #expect(WordArt(name: art).image != nil, "WordArt-\(art)")
         }
         let toast = try? #require(words.first { $0.text == "トースト" })
         #expect(toast?.units.map(\.romaji) == ["to", "ō", "su", "to"])

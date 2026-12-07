@@ -38,7 +38,7 @@ struct RuleCardTests {
         #expect(word.units.map(\.kana) == ["ま", "ん", "じゅ", "う"])
         #expect(word.units.map(\.isLong) == [false, false, false, true])
         #expect(word.spelledReading == "manjū" && word.reading == "manjū")
-        #expect(word.art == "manjuu")
+        #expect(word.art?.name == "manjuu")
         let readable = library.readableKana(through: step("ryokan-b"))
         #expect(word.units.allSatisfy { readable.contains($0.kana) })
         // 8a까지는 요음 카드 전이라 じゅ가 읽히지 않는다.

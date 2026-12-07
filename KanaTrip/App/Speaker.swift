@@ -54,15 +54,11 @@ struct VoiceIndex: Decodable {
         return text == Self.longMark || silentKana.contains(text) || Self.hiraganaForm(of: text).map(silentKana.contains) == true
     }
 
-    /// 단어 소리 파일이 있는지. 파일이 없는 단어(missingWords)는 소리 버튼을 숨긴다(내장 음성으로 읽지 않는다).
+    /// 단어가 소리 목록에 있는지. 목록에 없는 단어(missingWords)는 소리 버튼을 숨긴다(내장 음성으로 읽지 않는다).
+    /// 화면은 이 값 대신 `WordVoice`(`word.voice.isAvailable`)를 쓴다.
     /// 가타카나 단어 73개는 2026-11-30부터 파일이 있다(`gen_voice_qwen.py kata-words`).
     func hasWordSound(_ text: String) -> Bool {
         word[text] != nil
-    }
-
-    /// 화면이 단어 소리 버튼을 둘지. 소리 목록을 읽지 못하면 예전처럼 둔다(내장 음성).
-    static func wordSoundAvailable(_ text: String) -> Bool {
-        bundled?.hasWordSound(text) ?? true
     }
 
     static let longMark = "ー"
@@ -88,6 +84,17 @@ struct VoiceIndex: Decodable {
     static func url(of name: String, in bundle: Bundle = .main) -> URL? {
         bundle.url(forResource: name, withExtension: fileExtension)
             ?? bundle.url(forResource: name, withExtension: fileExtension, subdirectory: "Voice")
+    }
+
+    /// 앱 번들에 실제로 있는 소리 파일 이름(목록에 적힌 것 가운데). 처음 쓸 때 한 번 찾는다.
+    private static let bundledFiles: Set<String> = {
+        guard let index = bundled else { return [] }
+        return Set((Array(index.kana.values) + Array(index.word.values)).filter { url(of: $0) != nil })
+    }()
+
+    /// 앱 번들에 그 이름의 소리 파일이 있는지 (`url(of:) != nil`과 같다. 목록에 적힌 이름만 묻는다).
+    static func bundledFileExists(_ name: String) -> Bool {
+        bundledFiles.contains(name)
     }
 }
 
@@ -131,16 +138,29 @@ enum SpeechStyle {
     }
 
     /// 무엇으로 읽을지 정한다. `fileExists`는 번들에 그 이름의 파일이 있는지 확인한다.
+    /// 녹음/내장 음성/소리 없음의 판정은 `KanaVoice`·`WordVoice`가 하고, 여기서는 읽는 횟수만 붙인다.
     static func plan(for text: String, as kind: SpeechKind, index: VoiceIndex?,
                      fileExists: (String) -> Bool) -> SpeechPlan {
-        let count = repeats(for: kind)
-        if let index {
-            if index.isSilent(text, as: kind) { return .silent }
-            if let name = index.fileName(for: text, as: kind), fileExists(name) {
-                return .file(name: name, repeats: count)
-            }
+        switch kind {
+        case .kana: plan(KanaVoice.resolve(text, index: index, fileExists: fileExists))
+        case .word: plan(WordVoice.resolve(text, index: index, fileExists: fileExists), text: text)
         }
-        return .synthesized(text: spokenText(text, as: kind), repeats: count)
+    }
+
+    static func plan(_ voice: KanaVoice) -> SpeechPlan {
+        let count = repeats(for: .kana)
+        switch voice {
+        case .silent: return .silent
+        case .recorded(let file): return .file(name: file, repeats: count)
+        case .synthesized(let spoken): return .synthesized(text: spoken, repeats: count)
+        }
+    }
+
+    /// 녹음이 없는 단어(`.none`)도 불리면 내장 음성으로 읽는다. 화면은 그런 단어에 소리 버튼을 두지 않는다.
+    static func plan(_ voice: WordVoice, text: String) -> SpeechPlan {
+        let count = repeats(for: .word)
+        if case .recorded(let file) = voice { return .file(name: file, repeats: count) }
+        return .synthesized(text: spokenText(text, as: .word), repeats: count)
     }
 
     /// 내장 음성에서 혼자 읽으면 다르게 읽히는 글자를 같은 소리의 다른 표기로 바꾼다.
@@ -217,7 +237,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
         haltAll()
         self.owner = owner
 
-        let plan = SpeechStyle.plan(for: text, as: kind, index: index) { VoiceIndex.url(of: $0) != nil }
+        let plan = SpeechStyle.plan(for: text, as: kind, index: index, fileExists: VoiceIndex.bundledFileExists)
         #if DEBUG
         SoundTrace.begin(text: text, kind: kind, plan: plan, owner: owner)
         #endif
@@ -265,7 +285,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     /// 디코드 준비(prepareToPlay)는 세션을 켜는 일이 될 수 있어 여기서 하지 않고 `speak`의 앞 여백 안에서 한다.
     func prepare(_ text: String, as kind: SpeechKind) {
         configureSession()
-        let plan = SpeechStyle.plan(for: text, as: kind, index: index) { VoiceIndex.url(of: $0) != nil }
+        let plan = SpeechStyle.plan(for: text, as: kind, index: index, fileExists: VoiceIndex.bundledFileExists)
         guard case .file(let name, _) = plan, preparedPlayer?.name != name,
               let url = VoiceIndex.url(of: name), let player = try? AVAudioPlayer(contentsOf: url) else { return }
         preparedPlayer = (name, player)
