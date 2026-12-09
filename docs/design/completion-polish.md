@@ -3,6 +3,7 @@
 - 작성일: 2026-12-07
 - 보완일: 2026-12-09. 사용자가 발견한 것(옛 7번)의 남은 두 문제까지 해결안을 넣기로 해서 **건 4(장면 카드 단어 소리, 5번)**와 **보완 1(C2가 375×667에서 넘칠 때, 6번)**을 더했다. 절 번호가 바뀌었다: 옛 5·6·7번(고칠 절, PM이 정할 것, 발견한 것)은 7·8·9번이다. 건 1~4와 보완 1 모두에 375×667 와이어프레임(변경 전·후)을 넣었다
 - 상태: **제안**. 다른 설계 문서(scene-flow.md, reward-flow.md, visual-rules.md, giri-companion.md, rule-cards.md, home-map.md)와 PLAN.md는 고치지 않았다. 채택되면 7번의 "고칠 절"을 따라 PM이 옮긴다
+- 2026-12-10: C2를 두 장으로 나누는 안([scene-done-split.md](scene-done-split.md))이 나왔다. 건 1·2는 그 문서의 1장(끝냄)으로 옮겨 가고, 보완 1(작은 화면 넘침)은 나누기가 채택되면 필요 없어진다. 이 문서의 본문은 고치지 않았다
 - 배경: 다른 학습 앱(Duolingo, Memrise, Drops)의 완료 화면과 비교한 뒤 사용자가 설계안으로 받아 보기로 한 3건과, 그 설계 중 찾은 문제 2건의 해결안. 점수·시간·정확도 카드, 보상 상자, 스트릭은 넣지 않기로 해서 다루지 않는다
 - 기준 문서: [scene-flow.md](scene-flow.md) 2.6·4.1·4.2·4.3·6·12·13, [reward-flow.md](reward-flow.md) 6번, [home-map.md](home-map.md) 3.3, [visual-rules.md](visual-rules.md) 1·2·3·4·6·8, [giri-companion.md](giri-companion.md) 3.9·5.3·5.4, `PLAN.md` 3번("완료 화면의 리워드", "발음 소리", "학습 단계", "학습 범위", "글자 배정", "장면 연결")
 - 확인한 구현: `Session/CompletionViews.swift`(`SceneDoneView`, `GoalWordsBlock`, `CompletionLayout`), `Session/ChapterViews.swift`(`ChapterIntroView`, `NewKanaView`), `Session/CourseView.swift`(`advance`), `Session/ChapterQuizView.swift`, `Session/SessionChrome.swift`(`SessionTopBar`, `ChapterBar`, `SpeakOnTap`), `Session/RuleCardView.swift`(`wordRow`), `Home/Map/SceneCardSheet.swift`, `Content/SceneWords.swift`, `Content/SceneContent.swift`
