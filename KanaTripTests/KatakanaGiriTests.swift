@@ -122,7 +122,7 @@ struct KatakanaParticleTests {
         #expect(L.giriWrongWord(kana: "ン", romaji: "n") == "이 단어의 ン은 n이에요")
         #expect(L.giriWrongWord(kana: "コ", romaji: "ko") == "이 단어의 コ는 ko예요")
         // 완료 화면과 판정 줄.
-        #expect(L.confusedReturnsNextScene(["シ", "ン"]) == "シ, ン은 다음 여행지에서 다시 나와요")
+        #expect(L.giriDoneSceneConfused(["シ", "ン"]) == "シ ン은 다음 여행지에서 또 봐요")
         #expect(L.confusedReturns(["ン", "シ"]) == "ン, シ는 다음에 다시 나와요")
         #expect(L.confusedThisTime(["ン"]) == "ン을 이번에 헷갈렸어요")
         #expect(L.confusedThisTime(["ツ"]) == "ツ를 이번에 헷갈렸어요")

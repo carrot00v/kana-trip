@@ -189,10 +189,12 @@ enum L {
     static func readableWords(_ scene: String) -> String { "이제 읽을 수 있는 \(scene) 단어" }
     static let stopHere = "여기까지 하기"
     static func sceneDone(_ scene: String) -> String { "\(scene) 완료" }
-    static func sceneSummary(_ n: Int, script: String = "히라가나") -> String { "\(script) \(n)자를 읽고 쓸 수 있어요" }
-    static func nextSceneOpened(_ scene: String) -> String {
-        "다음 여행지 '\(scene)'\(hasFinalConsonant(scene) ? "이" : "가") 열렸어요"
-    }
+    /// C2 1장 진행 줄 (scene-done-split.md 4.2, 10.3): "히라가나 46자 중 12자".
+    static func sceneProgress(script: String, total: Int, count: Int) -> String { "\(script) \(total)자 중 \(count)자" }
+    /// 문자의 마지막 장면: "히라가나 46자 모두".
+    static func sceneProgressAll(script: String, total: Int) -> String { "\(script) \(total)자 모두" }
+    /// C2 1장 "다음"의 VoiceOver 힌트.
+    static let sceneRewardsHint = "받은 엔과 아이템을 봐요"
 
     // MARK: 리워드 (docs/design/reward-flow.md 10번)
     /// "1,000엔". 천 단위 쉼표를 붙인다.
@@ -277,7 +279,6 @@ enum L {
     /// C2 열린 아이템 줄 머리 (5.2).
     static func itemsAndBackdropUnlocked(_ n: Int) -> String { "새 아이템 \(n)개와 홈 바탕이 열렸어요" }
     static let backdropUnlocked = "홈 바탕이 열렸어요"
-    static let backdropBundleName = "홈 바탕"
     static func backdropBundleLabel(_ scene: String) -> String { "\(scene) 홈 바탕" }
     /// K 미리보기 VoiceOver 값의 마지막 항목 (5.3).
     static func skinPreviewPart(_ name: String) -> String { "스킨 \(name)" }
@@ -350,9 +351,16 @@ enum L {
     static let giriDoneStepB = "두 번 읽었으니 이제 써 볼 차례예요"
     static let giriDoneStepReplay = "한 번 더 읽으니 눈에 잘 들어와요"
     static let giriDoneWritingReplay = "다시 써 보니 손에 익었어요"
-    static func giriDoneScene(_ scene: String) -> String { "\(scene)에서 본 글자, 이제 다 읽혀요" }
-    static let giriDoneSceneWrong = "헷갈린 글자는 다음 여행지에서 또 봐요"
-    static let giriDoneAll = "가타카나 여행도 다 마쳤어요. 같이 와서 즐거웠어요"
+    // C2 1장 말풍선: 헷갈린 글자가 있을 때만 (scene-done-split.md 4.2, giri-companion.md 3.9).
+    // 가안 문구다(설계 문서의 가안 그대로). planner가 giri-lines.md에 확정 문구를 쓰면 이 두 줄만 바꾼다.
+    // 글자는 데이터 순서, 사이 띄어쓰기. 조사는 마지막 글자로 고른다(ん·ン이면 "은").
+    static func giriDoneSceneConfused(_ kana: [String]) -> String {
+        "\(kana.joined(separator: " "))\(kanaTopic(kana.last ?? "")) 다음 여행지에서 또 봐요"
+    }
+    /// 문자의 마지막 장면(다음 장면이 다른 문자이거나 없음).
+    static func giriDoneSceneConfusedPractice(_ kana: [String]) -> String {
+        "\(kana.joined(separator: " "))\(kanaTopic(kana.last ?? "")) 연습에서 또 봐요"
+    }
 
     // 조사 (한글 낱말)
     private static func copula(_ word: String) -> String { hasFinalConsonant(word) ? "이에요" : "예요" }

@@ -240,6 +240,8 @@ struct RewardGrant: Hashable {
     var milestoneCoins = 0
     /// 이번에 열린 아이템 (장면 완료 때).
     var unlockedItemIDs: [String] = []
+    /// 이번에 처음 끝나 아이템·홈 바탕이 열린 장면. 아이템 데이터가 없는 장면도 들어간다(C2 2장의 홈 바탕, 건너뛰기 판단).
+    var unlockedSceneIDs: [String] = []
     /// 16장면 완료로 받은 아이템.
     var grantedItemIDs: [String] = []
     /// 지급 뒤 잔액.

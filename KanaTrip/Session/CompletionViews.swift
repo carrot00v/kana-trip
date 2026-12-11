@@ -117,158 +117,7 @@ private struct CourseOrderLine: View {
     }
 }
 
-/// C2 장면 완료 (scene-flow.md 12.2). 쓰기 코스를 처음 끝냈을 때만 나온다.
-/// 배운 글자 줄과 다음 장면의 새 글자 줄은 빼고 리워드 묶음을 넣는다 (reward-flow.md 6번).
-struct SceneDoneView: View {
-    let scene: TripScene
-    /// 이 장면 코스 3개에서 틀린 글자. 다음 여행지의 복습에 다시 나온다.
-    let wrong: [String]
-    let grant: RewardGrant
-    let onBackToList: () -> Void
-    let onCustomize: () -> Void
-
-    @Environment(ProgressStore.self) private var store
-    @State private var appearTick = 0
-
-    var body: some View {
-        let library = ContentLibrary.shared
-        let next = library.scene(after: scene)
-        let goalWords = library.goalWords(for: scene)
-        let items = store.rewardCatalog.items(forScene: scene.id)
-        // 이번에 열린 홈 바탕 (home-backdrop.md 5.2, D3 가). 그림이 없는 장면이면 nil.
-        let backdrop = SkinStore.shared.backdrops.newlyUnlocked(bySceneCompletion: scene.id)
-        // 살 수 있는 아이템이 있거나, 이번에 아이템을 받았거나, 홈 바탕이 열렸을 때만 "기리 꾸미기"를 둔다.
-        let showsCustomize = store.canBuyAnyItem || !grant.grantedItemIDs.isEmpty || backdrop != nil
-        let confused = wrong.filter { !BoxRules.notBoxed.contains($0) }
-        let giriLine = GiriSpeech.completion(.scene(scene: scene.speechName, hadWrong: !confused.isEmpty, isLastScene: next == nil))
-        CompletionLayout(giriLine: giriLine, level: .strong) {
-            Text(L.sceneDone(scene.name)).font(.title2.bold())
-            Text(L.sceneSummary(scene.kana.count, script: library.title(of: scene.script))).font(.body).foregroundStyle(Color.inkSecondary)
-            // 헷갈린 글자 줄 (scene-flow.md 12.2). 문자의 마지막 장면이면 연습에서 다시 본다.
-            if !confused.isEmpty {
-                Text(next?.script == scene.script ? L.confusedReturnsNextScene(confused) : L.confusedInPractice(confused))
-                    .font(.subheadline)
-                    .foregroundStyle(Color.ink)
-                    .padding(.top, -4)
-            }
-        } detail: {
-            if !goalWords.isEmpty {
-                GoalWordsBlock(title: L.readableWords(scene.name), words: goalWords)
-            }
-            if grant.coins > 0 || !items.isEmpty || backdrop != nil {
-                rewards(items: items, backdrop: backdrop)
-            }
-            if let next {
-                Text(L.nextSceneOpened(next.name)).font(.body)
-            }
-        } buttons: {
-            PrimaryButton(title: L.backToSceneList, action: onBackToList)
-            if showsCustomize {
-                Button(action: onCustomize) {
-                    Text(L.customize)
-                        .font(.headline)
-                        .foregroundStyle(SkinColor.accentText)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .sensoryFeedback(.success, trigger: appearTick)
-        .onAppear { appearTick += 1 }
-    }
-
-    /// 받은 엔 줄, 마일스톤 줄, 열린 아이템 (reward-flow.md 6.2의 6번).
-    private func rewards(items: [RewardItem], backdrop: Backdrop?) -> some View {
-        let learned = ContentLibrary.shared.kana(before: scene).union(scene.kana)
-        let header: String = {
-            if !grant.grantedItemIDs.isEmpty { return L.itemsGranted(grant.grantedItemIDs.count) }
-            guard backdrop != nil else { return L.itemsUnlocked(items.count) }
-            return items.isEmpty ? L.backdropUnlocked : L.itemsAndBackdropUnlocked(items.count)
-        }()
-        return VStack(spacing: 0) {
-            if grant.coins > 0 {
-                CoinsReceivedLine(received: grant.coins, balance: grant.balance)
-            }
-            if grant.milestoneCoins > 0 {
-                Text(L.hiraganaMilestone(grant.milestoneCoins))
-                    .font(.subheadline)
-                    .foregroundStyle(Color.inkSecondary)
-                    .padding(.top, 4)
-            }
-            if !items.isEmpty || backdrop != nil {
-                VStack(spacing: 8) {
-                    Text(header)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.inkSecondary)
-                    CenteredFlow(spacing: 16, lineSpacing: 8) {
-                        ForEach(items) { item in
-                            VStack(spacing: 2) {
-                                ItemThumbnail(item: item, size: 44)
-                                    .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 10))
-                                    .cardOutline(cornerRadius: 10)
-                                ItemNameRuby(item: item, learned: learned)
-                            }
-                        }
-                        // 홈 바탕 묶음은 맨 끝 (home-backdrop.md 5.2): 썸네일 칸 88×44 / 2 / 발음 줄 12 비움 / "홈 바탕" 20.
-                        if let backdrop {
-                            VStack(spacing: 2) {
-                                Image(backdrop.thumbAssetName)
-                                    .resizable()
-                                    .interpolation(.high)
-                                    .frame(width: 84, height: 42)
-                                    .frame(width: 88, height: 44)
-                                    .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 10))
-                                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                                    .cardOutline(cornerRadius: 10)
-                                VStack(spacing: 0) {
-                                    Color.clear.frame(height: 12)
-                                    Text(L.backdropBundleName)
-                                        .font(.system(size: 15))
-                                        .frame(height: 20)
-                                }
-                            }
-                        }
-                    }
-                }
-                .padding(.top, 8)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(itemsLabel(header: header, items: items, backdrop: backdrop)))
-            }
-        }
-    }
-
-    private func itemsLabel(header: String, items: [RewardItem], backdrop: Backdrop?) -> AttributedString {
-        let label = items.reduce(AttributedString(header)) { label, item in
-            label + AttributedString(", ") + KanaText.japanese(item.kana ?? "") + AttributedString(" \(item.nameKo)")
-        }
-        guard backdrop != nil else { return label }
-        return label + AttributedString(", " + L.backdropBundleLabel(scene.name))
-    }
-}
-
-/// "이제 읽을 수 있는 단어"와 단어 묶음(22pt, 굵게). 넘치면 줄을 바꾼다. 누를 수 없다.
-private struct GoalWordsBlock: View {
-    let title: String
-    let words: [TripWord]
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(Color.inkSecondary)
-            CenteredFlow(spacing: 16, lineSpacing: 8) {
-                ForEach(words) { word in
-                    KanaText(text: word.text, size: 22, weight: .bold)
-                        .foregroundStyle(Color.ink)
-                }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(AttributedString("\(title), ") + KanaText.japanese(words.map(\.text).joined(separator: ", "))))
-    }
-}
+// C2 장면 완료는 SceneDoneViews.swift (scene-done-split.md).
 
 /// 완료 화면의 배치. 캐릭터 아래 끝이 내용 영역 높이의 위에서 3분의 1에 오고 버튼은 아래에 고정된다.
 struct CompletionLayout<Texts: View, Detail: View, Buttons: View>: View {
@@ -333,8 +182,10 @@ struct CompletionLayout<Texts: View, Detail: View, Buttons: View>: View {
 /// 완료 화면의 웃는 캐릭터와 체크 배지. 장식이라 VoiceOver에서 읽지 않는다.
 /// 나타날 때 한 번 나온다: 크기와 팔은 Lottie `appear` 마커, 불투명도는 SwiftUI 0 → 1(0.2초 easeOut) (giri-companion.md 5.2.7).
 /// "동작 줄이기"가 켜져 있으면 처음부터 제 모습이다 (visual-rules.md 6.2, 7.2).
-private struct CelebrationCharacter: View {
+/// C2 1장은 체크 배지가 없다 (scene-done-split.md 4.2, giri-companion.md 3.9).
+struct CelebrationCharacter: View {
     let side: CGFloat
+    var showsBadge = true
 
     @Environment(ProgressStore.self) private var store
 
@@ -350,13 +201,7 @@ private struct CelebrationCharacter: View {
         let shown = appeared || reduceMotion
         GiriView(pose: .happy, outfit: store.giriOutfit, side: side, entrance: true)
             .overlay {
-                Image(systemName: "checkmark.circle.fill")
-                    .resizable()
-                    .frame(width: Self.badgeSize, height: Self.badgeSize)
-                    .foregroundStyle(Color.correct)
-                    .padding(Self.badgeRing)
-                    .background(SkinColor.background, in: Circle())
-                    .position(x: side - Self.badgeInset, y: side - Self.badgeInset)
+                if showsBadge { badge }
             }
             .opacity(shown ? 1 : 0)
             .accessibilityHidden(true)
@@ -364,6 +209,16 @@ private struct CelebrationCharacter: View {
                 guard !reduceMotion else { return }
                 withAnimation(.easeOut(duration: 0.2)) { appeared = true }
             }
+    }
+
+    private var badge: some View {
+                Image(systemName: "checkmark.circle.fill")
+                    .resizable()
+                    .frame(width: Self.badgeSize, height: Self.badgeSize)
+                    .foregroundStyle(Color.correct)
+                    .padding(Self.badgeRing)
+                    .background(SkinColor.background, in: Circle())
+                    .position(x: side - Self.badgeInset, y: side - Self.badgeInset)
     }
 }
 

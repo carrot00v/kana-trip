@@ -266,8 +266,9 @@ enum GiriSpeech {
         case stepReplay
         /// 끝낸 쓰기 코스를 다시 함.
         case writingReplay
-        /// 장면 완료(C2).
-        case scene(scene: String, hadWrong: Bool, isLastScene: Bool)
+        /// 장면 완료(C2 1장)의 헷갈린 글자. 글자가 없으면 말풍선을 띄우지 않으므로 `sceneDoneLine`을 쓴다.
+        /// `lastOfScript`: 문자의 마지막 장면이라 다음 여행지가 아니라 연습에서 다시 본다.
+        case sceneConfused(kana: [String], lastOfScript: Bool)
     }
 
     static func completion(_ c: Completion) -> String {
@@ -276,8 +277,13 @@ enum GiriSpeech {
         case .stepB: L.giriDoneStepB
         case .stepReplay: L.giriDoneStepReplay
         case .writingReplay: L.giriDoneWritingReplay
-        case .scene(let scene, let wrong, let last):
-            if last { L.giriDoneAll } else if wrong { L.giriDoneSceneWrong } else { L.giriDoneScene(scene) }
+        case .sceneConfused(let kana, let last):
+            last ? L.giriDoneSceneConfusedPractice(kana) : L.giriDoneSceneConfused(kana)
         }
+    }
+
+    /// C2 1장 말풍선 (scene-done-split.md 4.2, giri-companion.md 3.9). 헷갈린 글자가 없으면 nil(말풍선 없이 기리만 가운데).
+    static func sceneDoneLine(confused: [String], lastOfScript: Bool) -> String? {
+        confused.isEmpty ? nil : completion(.sceneConfused(kana: confused, lastOfScript: lastOfScript))
     }
 }

@@ -70,8 +70,13 @@ struct SessionTopBar: View {
 }
 
 /// 진행 막대 하나. 높이 4pt, 모서리 2pt.
-private struct ChapterBar: View {
+/// 진행 막대. 빈 곳 `InkSecondary` 0.2, 찬 곳 `AccentText`, 캡슐 모양.
+/// 상단 바는 높이 4, C2 1장 진행 줄은 높이 8 (scene-done-split.md 4.2). 폭은 바깥 프레임이 정한다.
+struct ChapterBar: View {
     let fill: Double
+    var height: CGFloat = 4
+    /// 값이 바뀔 때의 움직임. nil이면 바깥 트랜잭션(`withAnimation`)을 따른다.
+    var animation: Animation? = .easeInOut(duration: 0.2)
 
     var body: some View {
         GeometryReader { geo in
@@ -81,8 +86,21 @@ private struct ChapterBar: View {
                     .frame(width: geo.size.width * fill)
             }
         }
-        .frame(height: 4)
-        .animation(.easeInOut(duration: 0.2), value: fill)
+        .frame(height: height)
+        .modifier(BarAnimation(animation: animation, fill: fill))
+    }
+
+    private struct BarAnimation: ViewModifier {
+        let animation: Animation?
+        let fill: Double
+
+        func body(content: Content) -> some View {
+            if let animation {
+                content.animation(animation, value: fill)
+            } else {
+                content
+            }
+        }
     }
 }
 

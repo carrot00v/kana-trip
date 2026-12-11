@@ -8,13 +8,15 @@ struct CourseRoute: Identifiable, Hashable {
 }
 
 /// fullScreenCover 하나 안에서 코스 하나를 챕터 순서대로 보여 준다 (scene-flow.md 1번, 2.1).
-/// 챕터마다 챕터 시작 화면(CS) → 항목들. 끝나면 C1(코스 완료) 또는 C2(장면 완료).
+/// 챕터마다 챕터 시작 화면(CS) → 항목들. 끝나면 C1(코스 완료) 또는 C2(장면 완료, 두 장).
 /// C1에서 다음 코스로 넘어갈 때도 같은 덮개 안에서 내용만 바꾼다.
 struct CourseView: View {
     let initialCourse: TripCourse
     /// 덮개를 닫고 지도로 돌아간다. 어디서 열었든 지도다 (home-map.md 3.4).
     let onClose: () -> Void
     /// 덮개를 닫고 지도 위에 기리 꾸미기를 띄운다 (reward-flow.md 2.2, home-map.md 3.4).
+    /// 2026-12-11부터 C2에 "기리 꾸미기" 글자 버튼이 없어 지금은 부르는 곳이 없다(scene-done-split.md 11번 PM 1).
+    /// 되살릴 때(reward-flow.md 6.5)를 위해 연결은 남겨 둔다.
     let onCustomize: () -> Void
 
     @Environment(ProgressStore.self) private var store
@@ -69,8 +71,8 @@ struct CourseView: View {
         case .courseDone(let grant):
             CourseDoneView(run: run, grant: grant, onContinue: start, onClose: onClose)
         case .sceneDone(let grant):
-            SceneDoneView(scene: run.scene, wrong: store.wrongKana(sceneID: run.scene.id), grant: grant,
-                          onBackToList: onClose, onCustomize: onCustomize)
+            // 두 장(끝냄 → 받은 것)은 SceneDoneFlow 안에서 바꾼다. C2에는 꾸미기 길이 없다 (scene-done-split.md 3.2).
+            SceneDoneFlow(scene: run.scene, wrong: store.wrongKana(sceneID: run.scene.id), grant: grant, onClose: onClose)
         }
     }
 

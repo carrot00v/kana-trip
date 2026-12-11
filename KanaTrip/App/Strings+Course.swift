@@ -98,12 +98,6 @@ extension L {
     static func confusedReturns(_ kana: [String]) -> String {
         "\(kana.joined(separator: ", "))\(kanaHasFinalConsonant(kana.last ?? "") ? "은" : "는") 다음에 다시 나와요"
     }
-    static func confusedReturnsNextScene(_ kana: [String]) -> String {
-        "\(kana.joined(separator: ", "))\(kanaHasFinalConsonant(kana.last ?? "") ? "은" : "는") 다음 여행지에서 다시 나와요"
-    }
-    static func confusedInPractice(_ kana: [String]) -> String {
-        "헷갈린 글자 \(kana.joined(separator: ", "))\(kanaHasFinalConsonant(kana.last ?? "") ? "은" : "는") 연습에서 다시 볼 수 있어요"
-    }
     static func courseOrderLabel(_ names: [String], doneCount: Int) -> String {
         names.enumerated().map { $0.offset < doneCount ? "\($0.element) 완료" : $0.element }.joined(separator: ", ")
     }

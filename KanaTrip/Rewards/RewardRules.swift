@@ -45,6 +45,7 @@ enum RewardRules {
             let unlockKey = sceneUnlockKey(sceneID)
             if !sessions.isEmpty, sessions.allSatisfy(completedSessions.contains), !state.paid.contains(unlockKey) {
                 state.paid.append(unlockKey)
+                grant.unlockedSceneIDs.append(sceneID)
                 grant.unlockedItemIDs += catalog.items(forScene: sceneID).map(\.id)
             }
         }

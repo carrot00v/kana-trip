@@ -98,11 +98,23 @@ struct DebugCoursePreview: View {
     }
 }
 
-/// `-debugSceneDone <장면 id>`: 그 장면의 쓰기 코스를 방금 처음 끝낸 C2 화면 (home-backdrop.md 6.6의 05 스크린샷용).
+/// `-debugSceneDone <장면 id>`: 그 장면의 쓰기 코스를 방금 처음 끝낸 C2 화면 (home-backdrop.md 6.6의 05 스크린샷용,
+/// scene-done-split.md의 두 장 스크린샷용). 앞 코스는 메모리 진도로 모두 끝낸다.
+///   -debugSceneDonePage 2          2장(받은 것)부터 띄운다. 받은 것이 없으면 1장.
+///   -debugSceneDoneWrong し,こ      헷갈린 글자(1장 말풍선). 쉼표로 나눈다.
+///   -debugSceneDoneEmpty           받은 것이 없는 경우(7.2): 1장 주 버튼이 "지도로 돌아가기"
+///   xcrun simctl launch <기기> com.carrotlab.kanatrip -debugSceneDone ryokan -debugSceneDoneWrong よ,て
 enum DebugSceneDone {
-    static var sceneID: String? {
+    static var sceneID: String? { value("-debugSceneDone") }
+    static var startsWithRewards: Bool { value("-debugSceneDonePage") == "2" }
+    static var wrong: [String] {
+        value("-debugSceneDoneWrong").map { $0.split(separator: ",").map(String.init) } ?? []
+    }
+    static var empty: Bool { ProcessInfo.processInfo.arguments.contains("-debugSceneDoneEmpty") }
+
+    private static func value(_ name: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
-        guard let at = args.firstIndex(of: "-debugSceneDone"), at + 1 < args.count else { return nil }
+        guard let at = args.firstIndex(of: name), at + 1 < args.count else { return nil }
         return args[at + 1]
     }
 }
@@ -111,6 +123,7 @@ struct DebugSceneDonePreview: View {
     @State private var store: ProgressStore
     private let scene: TripScene?
     private let grant: RewardGrant
+    @State private var closed = false
 
     init(sceneID: String, library: ContentLibrary = .shared) {
         let store = ProgressStore(storage: DebugMemoryStorage())
@@ -124,13 +137,17 @@ struct DebugSceneDonePreview: View {
         }
         _store = State(initialValue: store)
         self.scene = scene
-        self.grant = grant
+        self.grant = DebugSceneDone.empty ? RewardGrant(balance: grant.balance) : grant
         SkinStore.shared.progress = store
     }
 
     var body: some View {
-        if let scene {
-            SceneDoneView(scene: scene, wrong: [], grant: grant, onBackToList: {}, onCustomize: {})
+        if closed {
+            // 닫으면 같은 메모리 진도로 홈을 보인다(실제 앱에서 지도로 돌아가는 것과 같게).
+            HomeView().environment(store)
+        } else if let scene {
+            SceneDoneFlow(scene: scene, wrong: DebugSceneDone.wrong, grant: grant, onClose: { closed = true },
+                          startsWithRewards: DebugSceneDone.startsWithRewards)
                 .environment(store)
         } else {
             Text("장면 id가 없다")
