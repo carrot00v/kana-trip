@@ -239,10 +239,6 @@ final class ProgressStore {
         return course
     }
 
-    func wrongKana(sceneID: String) -> [String] {
-        state.wrongKana[sceneID] ?? []
-    }
-
     /// 장면 카드의 단어 묶음에서 굵게 쓸 글자 (home-map.md 3.3): 끝낸 코스까지 읽히는 칸.
     func readableKana(in scene: TripScene) -> Set<String> {
         let done = scene.steps.filter { progress(for: $0.id).completed }

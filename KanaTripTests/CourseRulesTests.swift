@@ -226,7 +226,7 @@ struct BoxTests {
         _ = w.complete()
         for c in ["す", "し", "い", "か", "た"] { #expect(store.state.boxes[c]?.box == 2 && store.state.boxes[c]?.due == 4, "\(c)") }
         #expect(store.state.boxes["こ"]?.box == 1 && store.state.boxes["こ"]?.due == 4 && store.state.boxes["こ"]?.writeMark == true)
-        #expect(store.wrongKana(sceneID: "sushi") == ["こ"])
+        #expect(store.state.wrongKana["sushi"] == ["こ"])
 
         // 코스 4(돈카츠 간판 읽기): 복습 6자, こ(틀린 글자) 먼저.
         let tonkatsu = library.courses(in: try #require(library.scene(id: "tonkatsu")))

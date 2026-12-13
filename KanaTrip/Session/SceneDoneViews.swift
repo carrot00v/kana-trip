@@ -1,7 +1,7 @@
 import SwiftUI
 
 // C2 장면 완료: 두 장 (docs/design/scene-done-split.md). 쓰기 코스를 처음 끝냈을 때만 나온다.
-// 1장 "끝냄"(기리, 제목, 진행 줄, 이제 읽을 수 있는 단어) → 2장 "받은 것"(동전, 받은 엔, 열린 것) → 지도.
+// 1장 "끝냄"(기리, 제목, 진행 줄) → 2장 "받은 것"(동전, 받은 엔, 열린 것) → 지도.
 // 두 장에는 화면 설계 조건(PLAN.md 3번)을 적용한다: 포인트 색 = 스킨 강조색 하나 + 무채색, 글자 크기 22·17·15, 간격 8의 배수.
 
 /// 두 장의 공통 치수 (3.4).
@@ -17,27 +17,26 @@ enum SceneDoneMetrics {
     static let giriSideLargeType: CGFloat = 80
     /// 1장 위 여백의 최소값.
     static let minTop: CGFloat = 24
-    /// 2장 덩어리를 가운데 두는 자리(내용 영역 높이의 비율).
-    static let rewardsCenter: CGFloat = 0.42
+    /// 덩어리를 가운데 두는 자리(내용 영역 높이의 비율). 1장·2장 같은 값 (4.2의 4, 5.2의 6).
+    static let blockCenter: CGFloat = 0.42
     /// 진행 막대.
     static let barWidth: CGFloat = 120
     static let barWidthWrapped: CGFloat = 240
     static let barHeight: CGFloat = 8
-    /// 단어 칸(누르는 영역).
-    static let wordCell: CGFloat = 44
     /// 2장 썸네일.
     static let thumb: CGFloat = 64
     static let thumbCorner: CGFloat = 16
 
-    /// 1장 위 여백: 기리 아래 끝을 내용 영역 위에서 3분의 1에 두되, 모자라면 위 여백부터 줄인다. 8의 배수로 내림, 최소 24 (4.2, 4.5).
-    static func pageOneTop(contentArea: CGFloat, content: CGFloat, giriSide: CGFloat) -> CGFloat {
-        let raw = min(contentArea / 3 - giriSide, contentArea - content)
+    /// 1장 위 여백: 덩어리(기리 + 제목 + 진행 줄) 가운데를 내용 영역의 42%에. 8의 배수로 내림, 최소 24 (4.2의 4, 4.5).
+    /// 375×667(내용 567, 덩어리 202)에서 136. 넘치면 최소 24에서 내용만 스크롤한다.
+    static func pageOneTop(contentArea: CGFloat, content: CGFloat) -> CGFloat {
+        let raw = contentArea * blockCenter - content / 2
         return max((raw / 8).rounded(.down) * 8, minTop)
     }
 
     /// 2장 위 여백: 덩어리 가운데를 내용 영역의 42%에. 넘치면 위에서부터 (5.2의 6번).
     static func pageTwoTop(contentArea: CGFloat, block: CGFloat) -> CGFloat {
-        max(min(contentArea * rewardsCenter - block / 2, contentArea - block), 0)
+        max(min(contentArea * blockCenter - block / 2, contentArea - block), 0)
     }
 }
 
@@ -45,8 +44,6 @@ enum SceneDoneMetrics {
 /// 2장에서 1장으로 돌아가는 길은 없다 (7.3).
 struct SceneDoneFlow: View {
     let scene: TripScene
-    /// 이 장면 코스 3개에서 틀린 글자.
-    let wrong: [String]
     let grant: RewardGrant
     let onClose: () -> Void
     /// 개발용 미리 보기에서 2장부터 띄운다.
@@ -61,7 +58,7 @@ struct SceneDoneFlow: View {
             if showsRewards || (startsWithRewards && !summary.isEmpty) {
                 SceneRewardsView(scene: scene, summary: summary, onClose: onClose)
             } else {
-                SceneDoneView(scene: scene, wrong: wrong, isLastPage: summary.isEmpty) {
+                SceneDoneView(scene: scene, isLastPage: summary.isEmpty) {
                     if summary.isEmpty { onClose() } else { showsRewards = true }
                 }
             }
@@ -78,10 +75,10 @@ struct SceneDoneFlow: View {
 
 // MARK: - 1장 끝냄
 
-/// C2 1장 (4번). 핵심 행동: 이 여행지에서 읽게 된 단어를 확인하고(눌러 들어 보고) 넘어간다.
+/// C2 1장 (4번). 핵심 행동: 이 여행지를 끝낸 것을 확인하고 넘어간다.
+/// 기리(말풍선 없음), 제목, 누적 진행 줄, 주 버튼. 헷갈린 글자와 이제 읽을 수 있는 단어는 2026-12-14에 뺐다(이슈 #14, 나중에 다른 기능으로).
 struct SceneDoneView: View {
     let scene: TripScene
-    let wrong: [String]
     /// 받은 것이 없어 이 장이 마지막이다. 주 버튼이 "지도로 돌아가기"가 된다 (7.2).
     let isLastPage: Bool
     let onNext: () -> Void
@@ -89,19 +86,17 @@ struct SceneDoneView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var appearTick = 0
     @State private var contentHeight: CGFloat = 0
-    /// 단어 소리의 주인. 이 장이 사라지면 그 소리를 멈춘다.
-    @State private var speechOwner = UUID()
 
     var body: some View {
         let library = ContentLibrary.shared
         let giriSide = typeSize.isAccessibilitySize ? SceneDoneMetrics.giriSideLargeType : SceneDoneMetrics.giriSide
-        let line = GiriSpeech.sceneDoneLine(confused: library.sceneConfused(wrong), lastOfScript: library.isLastScene(ofScript: scene))
-        let goalWords = library.goalWords(for: scene)
         VStack(spacing: 0) {
             GeometryReader { geo in
                 ScrollView {
                     VStack(spacing: 0) {
-                        giri(line: line, side: giriSide)
+                        // 기리만 가운데 (4.2). 접근성 글자 크기에서는 80 (4.4). VoiceOver는 읽지 않는다: 제목 → 진행 줄 → 주 버튼.
+                        CelebrationCharacter(side: giriSide, showsBadge: false)
+                            .frame(maxWidth: .infinity)
                         VStack(spacing: 0) {
                             Text(L.sceneDone(scene.name))
                                 .font(.title2.bold())
@@ -109,53 +104,25 @@ struct SceneDoneView: View {
                                 .multilineTextAlignment(.center)
                             SceneProgressLine(progress: library.sceneProgress(for: scene))
                                 .padding(.top, 8)
-                            if !goalWords.isEmpty {
-                                GoalWordsBlock(title: L.readableWords(scene.name), words: goalWords, owner: speechOwner)
-                                    .padding(.top, 24)
-                            }
                         }
                         .padding(.horizontal, SceneDoneMetrics.textMargin)
                         .padding(.top, 24)
                     }
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-                    .padding(.top, SceneDoneMetrics.pageOneTop(contentArea: geo.size.height, content: contentHeight, giriSide: giriSide))
+                    .padding(.top, SceneDoneMetrics.pageOneTop(contentArea: geo.size.height, content: contentHeight))
                     .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
-            PrimaryButton(title: isLastPage ? L.backToSceneList : L.next) {
-                Speaker.shared.stop(owner: speechOwner)
-                onNext()
-            }
-            .accessibilityHint(isLastPage ? "" : L.sceneRewardsHint)
-            .padding(.horizontal, SceneDoneMetrics.buttonSide)
-            .padding(.top, SceneDoneMetrics.buttonTop)
-            .padding(.bottom, SceneDoneMetrics.buttonBottom)
+            PrimaryButton(title: isLastPage ? L.backToSceneList : L.next, action: onNext)
+                .accessibilityHint(isLastPage ? "" : L.sceneRewardsHint)
+                .padding(.horizontal, SceneDoneMetrics.buttonSide)
+                .padding(.top, SceneDoneMetrics.buttonTop)
+                .padding(.bottom, SceneDoneMetrics.buttonBottom)
         }
         .skinBackground(.strong)
         .sensoryFeedback(.success, trigger: appearTick)
         .onAppear { appearTick += 1 }
-        .onDisappear { Speaker.shared.stop(owner: speechOwner) }
-    }
-
-    /// 말풍선이 없으면 기리만 가운데, 있으면 기리 왼쪽(여백 16) + 말풍선(최대 3줄, 0.15초 뒤) (4.2).
-    /// 접근성 글자 크기에서는 기리 80을 가운데 두고 말풍선을 그 아래 8에 전체 폭으로 둔다 (4.4).
-    @ViewBuilder
-    private func giri(line: String?, side: CGFloat) -> some View {
-        if let line {
-            if typeSize.isAccessibilitySize {
-                VStack(spacing: 8) {
-                    CelebrationCharacter(side: side, showsBadge: false)
-                    GiriSpeechRow(pose: .happy, text: line, size: side, maxLines: 3, breathes: false)
-                }
-            } else {
-                GiriSpeechRow(pose: .happy, text: line, size: side, maxLines: 3, breathes: false, bubbleDelay: 0.15,
-                              customFigure: AnyView(CelebrationCharacter(side: side, showsBadge: false)))
-            }
-        } else {
-            CelebrationCharacter(side: side, showsBadge: false)
-                .frame(maxWidth: .infinity)
-        }
     }
 }
 
@@ -204,60 +171,6 @@ struct SceneProgressLine: View {
     private func bar(_ value: Double) -> some View {
         ChapterBar(fill: value, height: SceneDoneMetrics.barHeight, animation: nil)
             .accessibilityHidden(true)
-    }
-}
-
-/// "이제 읽을 수 있는 {장면} 단어" + 스피커 아이콘, 단어 칸 44 (4.2, completion-polish.md 2.3).
-/// 칸을 누르면 그 단어 소리. 다른 단어를 누르면 앞 소리를 끊는다. 햅틱 없음, 자동 재생 없음.
-/// 소리가 꺼져 있거나 소리 파일이 없는 단어는 모양 그대로 누를 수 없다. 아이콘은 들을 수 있는 단어가 하나라도 있을 때만.
-private struct GoalWordsBlock: View {
-    let title: String
-    let words: [TripWord]
-    let owner: UUID
-
-    @Environment(ProgressStore.self) private var store
-
-    var body: some View {
-        let playable = Set(words.filter { store.soundOn && $0.voice.isAvailable }.map(\.text))
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text(title)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.inkSecondary)
-                    .multilineTextAlignment(.center)
-                if !playable.isEmpty { SpeakerBadge() }
-            }
-            .accessibilityElement(children: .combine)
-            CenteredFlow(spacing: 16, lineSpacing: 8) {
-                ForEach(words) { word in
-                    cell(word, playable: playable.contains(word.text))
-                }
-            }
-        }
-        // 마지막 줄 칸의 아래 8(글자 아래 빈칸)을 다음 간격과 겹친다.
-        .padding(.bottom, -8)
-    }
-
-    @ViewBuilder
-    private func cell(_ word: TripWord, playable: Bool) -> some View {
-        let label = KanaText(text: word.text, size: 22, weight: .bold)
-            .foregroundStyle(Color.ink)
-            .frame(minWidth: SceneDoneMetrics.wordCell, minHeight: SceneDoneMetrics.wordCell)
-            .contentShape(Rectangle())
-        if playable {
-            Button {
-                Speaker.shared.speak(.word(word), owner: owner)
-            } label: {
-                label
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(KanaText.japanese(word.text)))
-            .accessibilityHint(L.listenPlay)
-        } else {
-            label
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(KanaText.japanese(word.text)))
-        }
     }
 }
 

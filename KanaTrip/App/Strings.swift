@@ -186,7 +186,6 @@ enum L {
     }
 
     // MARK: 완료
-    static func readableWords(_ scene: String) -> String { "이제 읽을 수 있는 \(scene) 단어" }
     static let stopHere = "여기까지 하기"
     static func sceneDone(_ scene: String) -> String { "\(scene) 완료" }
     /// C2 1장 진행 줄 (scene-done-split.md 4.2, 10.3): "히라가나 46자 중 12자".
@@ -351,16 +350,6 @@ enum L {
     static let giriDoneStepB = "두 번 읽었으니 이제 써 볼 차례예요"
     static let giriDoneStepReplay = "한 번 더 읽으니 눈에 잘 들어와요"
     static let giriDoneWritingReplay = "다시 써 보니 손에 익었어요"
-    // C2 1장 말풍선: 헷갈린 글자가 있을 때만 (scene-done-split.md 4.2, giri-companion.md 3.9).
-    // 가안 문구다(설계 문서의 가안 그대로). planner가 giri-lines.md에 확정 문구를 쓰면 이 두 줄만 바꾼다.
-    // 글자는 데이터 순서, 사이 띄어쓰기. 조사는 마지막 글자로 고른다(ん·ン이면 "은").
-    static func giriDoneSceneConfused(_ kana: [String]) -> String {
-        "\(kana.joined(separator: " "))\(kanaTopic(kana.last ?? "")) 다음 여행지에서 또 봐요"
-    }
-    /// 문자의 마지막 장면(다음 장면이 다른 문자이거나 없음).
-    static func giriDoneSceneConfusedPractice(_ kana: [String]) -> String {
-        "\(kana.joined(separator: " "))\(kanaTopic(kana.last ?? "")) 연습에서 또 봐요"
-    }
 
     // 조사 (한글 낱말)
     private static func copula(_ word: String) -> String { hasFinalConsonant(word) ? "이에요" : "예요" }

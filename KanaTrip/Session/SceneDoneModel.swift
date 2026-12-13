@@ -31,22 +31,6 @@ extension ContentLibrary {
         return SceneProgress(script: title(of: scene.script), total: total, before: before.count,
                              count: before.union(scene.kana).count)
     }
-
-    /// 문자의 마지막 장면인지(다음 장면이 없거나 다른 문자). 말풍선이 "연습에서 또 봐요"가 된다 (4.2).
-    func isLastScene(ofScript scene: TripScene) -> Bool {
-        self.scene(after: scene)?.script != scene.script
-    }
-
-    /// 말풍선에 넣을 헷갈린 글자: 상자에 넣지 않는 글자(っ ッ ー)를 빼고 데이터 순서(글자를 새로 배우는 순서)로 (4.2).
-    /// 데이터에 없는 글자(탁음 등)는 원래 순서대로 뒤에 둔다. 같은 글자는 한 번만.
-    func sceneConfused(_ wrong: [String]) -> [String] {
-        let order = Dictionary(steps.flatMap(\.kana).enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        var seen = Set<String>()
-        return wrong.enumerated()
-            .filter { !BoxRules.notBoxed.contains($0.element) && seen.insert($0.element).inserted }
-            .sorted { (order[$0.element] ?? Int.max, $0.offset) < (order[$1.element] ?? Int.max, $1.offset) }
-            .map(\.element)
-    }
 }
 
 /// 2장 "받은 것"에 보일 것 (5.2, 5.3, 7.2).

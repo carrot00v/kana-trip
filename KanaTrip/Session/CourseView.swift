@@ -72,7 +72,7 @@ struct CourseView: View {
             CourseDoneView(run: run, grant: grant, onContinue: start, onClose: onClose)
         case .sceneDone(let grant):
             // 두 장(끝냄 → 받은 것)은 SceneDoneFlow 안에서 바꾼다. C2에는 꾸미기 길이 없다 (scene-done-split.md 3.2).
-            SceneDoneFlow(scene: run.scene, wrong: store.wrongKana(sceneID: run.scene.id), grant: grant, onClose: onClose)
+            SceneDoneFlow(scene: run.scene, grant: grant, onClose: onClose)
         }
     }
 

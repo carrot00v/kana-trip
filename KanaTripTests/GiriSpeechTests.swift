@@ -82,8 +82,7 @@ struct GiriDataTests {
 
     /// 고정 대사(Strings.swift)를 실제 데이터로 채워 상한 안인지 센다 (giri-lines.md 맨 위 표, 12.3).
     /// 히라가나·가타카나 16장면 모두. 장면·단계 이름은 대사용 이름(`speechName`, 12.1)으로 채운다.
-    /// 자리별 상한은 모두 지킨다. 한 문장 22자는 C2 1장 헷갈린 글자 말풍선(가안, 2026-12-11)이 넘어
-    /// 알려진 문제로 남겨 둔다. 문구를 고치면 이 표시가 실패로 바뀐다.
+    /// 자리별 상한과 한 문장 22자를 모두 지킨다.
     @Test func fixedLinesFitLimits() {
         var over: [String] = []
         var longSentences: [String] = []
@@ -107,12 +106,6 @@ struct GiriDataTests {
             if let intro = scene.giriIntro { check(intro, 20) }
             check(L.giriReread(a), 28)
             check(L.giriDoneStepA(step: a, next: b), 30)
-        }
-        // C2 1장 말풍선(가안): 장면 글자 전부(최대 6자)를 헷갈렸을 때도 30자 이하 (scene-done-split.md 4.2).
-        // 글자 사이를 띄어 써서 "다음 여행지에서" 꼴은 한 문장이 22자를 넘는다(6자면 26자). 아래 알려진 문제에 잡힌다.
-        for scene in library.scenes {
-            check(L.giriDoneSceneConfused(scene.kana), 30)
-            check(L.giriDoneSceneConfusedPractice(scene.kana), 30)
         }
         for text in [L.giriHomeLineWriting, L.giriHomeLineResume, L.giriComingSoon, L.giriAllDone] { check(text, 20) }
         for text in [L.giriReadAloud, L.giriKanjiWord, L.giriFirstRuby] { check(text, 28) }
@@ -158,9 +151,7 @@ struct GiriDataTests {
             }
         }
         #expect(over.isEmpty, "\(over)")
-        withKnownIssue("C2 1장 헷갈린 글자 말풍선(가안)이 한 문장 22자를 넘음. planner 확정 문구 대기 (scene-done-split.md 12번 1)") {
-            #expect(longSentences.isEmpty, "\(longSentences)")
-        }
+        #expect(longSentences.isEmpty, "\(longSentences)")
     }
 }
 
@@ -282,10 +273,6 @@ struct GiriSpeechTests {
     }
 
     @Test func completionLines() {
-        // C2 1장: 헷갈린 글자가 있을 때만 말풍선 (scene-done-split.md 4.2, 가안 문구).
-        #expect(GiriSpeech.sceneDoneLine(confused: [], lastOfScript: false) == nil)
-        #expect(GiriSpeech.sceneDoneLine(confused: ["し", "こ"], lastOfScript: false) == "し こ는 다음 여행지에서 또 봐요")
-        #expect(GiriSpeech.sceneDoneLine(confused: ["よ", "ん"], lastOfScript: true) == "よ ん은 연습에서 또 봐요")
         #expect(GiriSpeech.completion(.stepB) == "두 번 읽었으니 이제 써 볼 차례예요")
         #expect(GiriSpeech.completion(.writingReplay) == "다시 써 보니 손에 익었어요")
     }

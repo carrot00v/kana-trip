@@ -44,9 +44,4 @@ extension ContentLibrary {
         let goal = Set(shownGoalWords(for: step).map(\.text))
         return step.words.filter { !goal.contains($0.text) }
     }
-
-    /// 장면의 목표 단어: 두 단계의 목표 단어를 단계 순서대로 이은 것 (C2).
-    func goalWords(for scene: TripScene) -> [TripWord] {
-        scene.steps.flatMap { shownGoalWords(for: $0) }
-    }
 }

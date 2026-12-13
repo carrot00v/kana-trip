@@ -50,23 +50,14 @@ struct SceneDoneTests {
         #expect(progress.fill == 0 && progress.fillBefore == 0 && !progress.isComplete)
     }
 
-    // MARK: 1장 말풍선
+    // MARK: 1장 배치
 
-    @Test func lastSceneOfScript() throws {
-        let hiragana = library.scenes(.hiragana), katakana = library.scenes(.katakana)
-        #expect(!library.isLastScene(ofScript: try #require(hiragana.first)))
-        #expect(library.isLastScene(ofScript: try #require(hiragana.last)))
-        #expect(library.isLastScene(ofScript: try #require(katakana.last)))
-    }
-
-    /// 상자에 넣지 않는 글자를 빼고, 글자를 새로 배우는 순서로, 한 번씩.
-    @Test func confusedKanaOrder() throws {
-        let sushi = try #require(library.scene(id: "sushi"))
-        let reversed = Array(sushi.kana.reversed())
-        #expect(library.sceneConfused(reversed + ["っ", reversed[0]]) == sushi.kana)
-        // 데이터에 없는 글자(탁음)는 원래 순서대로 뒤에.
-        #expect(library.sceneConfused(["ぱ", sushi.kana[1], "ご", sushi.kana[0]]) == [sushi.kana[0], sushi.kana[1], "ぱ", "ご"])
-        #expect(library.sceneConfused(["っ", "ー"]).isEmpty)
+    /// 덩어리 가운데를 내용 영역 42%에, 8의 배수로 내림, 최소 24 (scene-done-split.md 4.5의 표).
+    @Test func pageOneTopCentersBlockAt42Percent() {
+        #expect(SceneDoneMetrics.pageOneTop(contentArea: 567, content: 202) == 136)
+        #expect(SceneDoneMetrics.pageOneTop(contentArea: 698, content: 202) == 192)
+        // 넘치면 최소 24 (접근성 크기에서는 내용만 스크롤).
+        #expect(SceneDoneMetrics.pageOneTop(contentArea: 400, content: 500) == 24)
     }
 
     // MARK: 2장과 건너뛰기
