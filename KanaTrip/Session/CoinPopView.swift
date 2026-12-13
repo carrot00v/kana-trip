@@ -52,15 +52,28 @@ struct CoinPopView: View {
                 playing = false
                 return
             }
+            #if DEBUG
+            SoundTrace.emit(.mark("coinPop appear reduceMotion=\(reduceMotion) soundOn=\(soundOn)"))
+            #endif
             try? await Task.sleep(for: Self.startDelay)
             guard !Task.isCancelled else { return }
             if reduceMotion {
+                Self.trace(soundOn ? "coinPop play (reduceMotion)" : "coinPop skipped soundOff (reduceMotion)")
                 if soundOn { CoinPopSound.play() }
                 return
             }
             playing = true
+            Self.trace("coinPop start")
             try? await Task.sleep(for: Self.popDelay)
-            guard !Task.isCancelled, soundOn else { return }
+            guard !Task.isCancelled else {
+                Self.trace("coinPop cancelled before pop")
+                return
+            }
+            guard soundOn else {
+                Self.trace("coinPop skipped soundOff")
+                return
+            }
+            Self.trace("coinPop play")
             CoinPopSound.play()
         }
     }
@@ -70,6 +83,13 @@ struct CoinPopView: View {
         if playing && active { return .playing(.fromProgress(0, toProgress: 1, loopMode: .playOnce)) }
         // 재생 전: 프레임 0(보이지 않음). 주 버튼을 눌러 멈춘 뒤에는 끝 모습으로 둔다(덮개가 닫히는 동안 빈칸이 되지 않게).
         return .paused(at: playing ? .marker(CoinPopAsset.stillMarker) : .progress(0))
+    }
+
+    /// 뿅 소리 경로 계측(디버그 빌드 전용). SoundTrace 로그로 읽는다(docs/review/sound-check/README.md).
+    private static func trace(_ text: String) {
+        #if DEBUG
+        SoundTrace.emit(.mark(text))
+        #endif
     }
 
     private func lottieColor(_ rgb: SkinRGB) -> LottieColor {
@@ -119,7 +139,15 @@ enum CoinPopSound {
     static var isAvailable: Bool { soundID != nil }
 
     static func play() {
-        guard let soundID else { return }
+        guard let soundID else {
+            #if DEBUG
+            SoundTrace.emit(.mark("coinPop sound file missing"))
+            #endif
+            return
+        }
+        #if DEBUG
+        SoundTrace.emit(.mark("coinPop AudioServicesPlaySystemSound id=\(soundID)"))
+        #endif
         AudioServicesPlaySystemSound(soundID)
     }
 }

@@ -6,6 +6,9 @@ struct KanaTripApp: App {
 
     init() {
         AppStyle.configureNavigationBar()
+        #if DEBUG
+        DebugAXDump.startIfEnabled()
+        #endif
     }
 
     private static func makeStore() -> ProgressStore {
@@ -87,13 +90,37 @@ struct KanaTripApp: App {
 
 #if DEBUG
 /// `-mapDebugCompleted N`: 앞에서부터 N개 코스를 다 맞힌 것으로 끝낸 진도를 메모리에만 만든다(저장 파일을 건드리지 않음).
+///   -mapDebugAdvance <챕터 종류> [-debugItem <번호>] [-debugSeed <n>]
+///       N+1번째 코스(다음 코스)를 그 챕터의 항목 앞까지 다 맞힌 것으로 진행해 둔다. 홈은 그대로 뜨고,
+///       시작 버튼으로 코스를 열면 그 자리부터 이어 한다(장면 완료 C2 → 지도 연출을 실제 경로로 보려고 둔다).
+///       예: -mapDebugCompleted 2 -mapDebugAdvance recall -debugItem 5   스시집 쓰기 코스의 마지막 안 보고 쓰기 앞
 enum MapDebugProgress {
     static func store(completed n: Int) -> ProgressStore {
         let store = ProgressStore(storage: DebugMemoryStorage())
-        for course in ContentLibrary.shared.courses.prefix(max(0, n)) {
+        let courses = ContentLibrary.shared.courses
+        for course in courses.prefix(max(0, n)) {
             DebugCourse.complete(course, store: store)
         }
+        if let kind = advanceChapter, courses.indices.contains(n) {
+            let run = CourseRun(course: courses[n], store: store)
+            if let seed = DebugCourse.seed {
+                var rng = SeededGenerator(seed: seed)
+                run.prepare(using: &rng)
+            } else {
+                run.prepare()
+            }
+            if let part = run.chapters.first(where: { $0.kind == kind })?.quiz {
+                print("mapDebugAdvance \(courses[n].id) \(kind) items:", part.items.compactMap { $0.kana ?? $0.word }.joined(separator: " "))
+            }
+            DebugCourse.advance(run, toChapter: kind, item: DebugCourse.item)
+        }
         return store
+    }
+
+    private static var advanceChapter: ChapterKind? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let at = args.firstIndex(of: "-mapDebugAdvance"), at + 1 < args.count else { return nil }
+        return ChapterKind(rawValue: args[at + 1])
     }
 }
 #endif
