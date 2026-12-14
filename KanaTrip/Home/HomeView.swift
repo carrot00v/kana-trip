@@ -49,13 +49,18 @@ struct HomeView: View {
     #if DEBUG
     @State private var showsSpike = false
     #endif
-    /// 말하기 시험(인식률을 재는 시험 화면). TestFlight 빌드에서도 연다.
-    @State private var showsSpeechTrial = false
+    #if DEBUG || TESTFLIGHT_MENU
+    /// 시험용 메뉴(실기기 확인 화면 모음, App/TestBuild.swift). TestFlight 빌드에서도 연다. 프로덕션에서는 빠진다.
+    @State private var showsTestMenu = false
+    /// 시험용 메뉴 안에서 메모리 진도로 띄운 홈이면 닫는 길(왼쪽 위 "시험 끝내기"). 실제 홈에서는 nil.
+    var onTestClose: (() -> Void)? = nil
+    #endif
 
     private let library = ContentLibrary.shared
 
-    private static func makeModel() -> MapScreenModel? {
+    private static func makeModel(shownStore: MapShownStore? = nil) -> MapScreenModel? {
         guard let definition = MapDefinition.bundled, !definition.regions.isEmpty else { return nil }
+        if let shownStore { return MapScreenModel(definition: definition, shownStore: shownStore) }
         #if DEBUG
         if let shown = MapDebug.shown {
             return MapScreenModel(definition: definition, shownStore: MapShownStore(override: .some(shown)))
@@ -92,6 +97,14 @@ struct HomeView: View {
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) { barTitle }
+                #if DEBUG || TESTFLIGHT_MENU
+                if let onTestClose {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(TestMenuText.endTest, action: onTestClose)
+                            .foregroundStyle(SkinStore.shared.current.dynamicColor(.accentText))
+                    }
+                }
+                #endif
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Toggle(L.soundToggle, isOn: $store.soundOn)
@@ -102,7 +115,11 @@ struct HomeView: View {
                         Button("개발용: 지금 칸 끝내기") { debugCompleteCurrent() }
                         Button("개발용: 모두 잠금 풀기") { debugUnlockAll() }
                         #endif
-                        Button("시험용: 말하기 시험", systemImage: "mic") { showsSpeechTrial = true }
+                        #if DEBUG || TESTFLIGHT_MENU
+                        if TestBuild.shared.isEnabled && onTestClose == nil {
+                            Button(TestMenuText.title, systemImage: "checklist") { showsTestMenu = true }
+                        }
+                        #endif
                     } label: {
                         Image(systemName: "ellipsis.circle")
                             // 툴바 안에서는 사용자 ShapeStyle이 다르게 합성되어 Color로 준다(홈은 늘 저장된 스킨).
@@ -190,9 +207,14 @@ struct HomeView: View {
             .appStyle()
         }
         #endif
-        .fullScreenCover(isPresented: $showsSpeechTrial) {
-            SpeechTrialView(onClose: { showsSpeechTrial = false }).appStyle()
+        #if DEBUG || TESTFLIGHT_MENU
+        .fullScreenCover(isPresented: $showsTestMenu) {
+            TestMenuView(onClose: { showsTestMenu = false })
+                .environment(store)
+                .appStyle()
         }
+        .task { await TestBuild.shared.refresh() }
+        #endif
     }
 
     // MARK: 문구
@@ -407,3 +429,15 @@ struct HomeView: View {
     }
     #endif
 }
+
+#if DEBUG || TESTFLIGHT_MENU
+extension HomeView {
+    /// 시험용 메뉴의 "장면 완료 실제 흐름": 메모리 진도(environment로 넘김)로 띄우는 홈.
+    /// 지도가 마지막으로 보여 준 칸도 메모리에만 두어 기기의 `map.lastShownNodeID`를 건드리지 않는다.
+    init(testShownNodeID: String?, onTestClose: @escaping () -> Void) {
+        self.init()
+        self.onTestClose = onTestClose
+        _model = State(initialValue: HomeView.makeModel(shownStore: MapShownStore(override: .some(testShownNodeID))))
+    }
+}
+#endif

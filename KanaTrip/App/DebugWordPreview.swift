@@ -1,7 +1,7 @@
-#if DEBUG
+#if DEBUG || TESTFLIGHT_MENU
 import SwiftUI
 
-// 디버그 빌드 전용 실행 인자. 화면 검수 스크린샷을 찍으려고 둔다(릴리스 빌드에는 들어가지 않는다).
+// 메모리 진도와 코스 건너뛰기. 디버그 실행 인자와 시험용 메뉴(App/TestBuild.swift)가 같이 쓴다.
 // 진도는 메모리에만 두어 기기의 progress.json을 읽거나 쓰지 않는다.
 
 final class DebugMemoryStorage: ProgressStorage {
@@ -35,6 +35,41 @@ enum DebugCourse {
         }
     }
 
+    /// 코스의 마지막 챕터 마지막 항목 앞까지 다 맞힌 것으로 진행한다(시험용 메뉴의 "장면 완료 실제 흐름").
+    static func advanceToLastItem(_ run: CourseRun) {
+        while let index = run.currentChapterIndex {
+            let chapter = run.chapters[index]
+            if index == run.chapters.count - 1 && chapter.done >= chapter.total - 1 { return }
+            if chapter.isScored {
+                run.answer(chapter: index, correct: true, wrongKana: nil)
+            } else {
+                run.finishItem(chapter: index)
+            }
+        }
+    }
+}
+
+/// 장면 완료(C2) 미리 보기의 재료: 그 장면까지의 코스를 메모리 진도로 모두 끝내고, 마지막 코스의 지급 결과를 돌려준다.
+enum SceneDoneFixture {
+    static func make(sceneID: String, library: ContentLibrary = .shared) -> (store: ProgressStore, scene: TripScene?, grant: RewardGrant) {
+        let store = ProgressStore(storage: DebugMemoryStorage())
+        let scene = library.scene(id: sceneID)
+        var grant = RewardGrant()
+        if let scene {
+            let last = library.courses(in: scene).last?.globalIndex ?? -1
+            for course in library.courses where course.globalIndex <= last {
+                grant = DebugCourse.complete(course, store: store, library: library)
+            }
+        }
+        return (store, scene, grant)
+    }
+}
+#endif
+
+#if DEBUG
+// 디버그 빌드 전용 실행 인자. 화면 검수 스크린샷을 찍으려고 둔다(릴리스 빌드에는 들어가지 않는다).
+
+extension DebugCourse {
     /// `-debugCourse <코스 id> [-debugChapter <챕터 종류> [-debugItem <번호>]]`: 그 코스 앞의 코스를 메모리 진도로 끝내고,
     /// 그 코스를 지정한 챕터의 항목 앞까지 진행한 뒤 띄운다.
     ///   xcrun simctl launch <기기> com.carrotlab.kanatrip -debugCourse soba-a -debugChapter rules
@@ -122,15 +157,7 @@ struct DebugSceneDonePreview: View {
     @State private var closed = false
 
     init(sceneID: String, library: ContentLibrary = .shared) {
-        let store = ProgressStore(storage: DebugMemoryStorage())
-        let scene = library.scene(id: sceneID)
-        var grant = RewardGrant()
-        if let scene {
-            let last = library.courses(in: scene).last?.globalIndex ?? -1
-            for course in library.courses where course.globalIndex <= last {
-                grant = DebugCourse.complete(course, store: store, library: library)
-            }
-        }
+        let (store, scene, grant) = SceneDoneFixture.make(sceneID: sceneID, library: library)
         _store = State(initialValue: store)
         self.scene = scene
         self.grant = DebugSceneDone.empty ? RewardGrant(balance: grant.balance) : grant

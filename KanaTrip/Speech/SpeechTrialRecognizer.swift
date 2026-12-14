@@ -1,3 +1,5 @@
+// 말하기 시험은 시험용 메뉴의 한 항목이라 같은 플래그 뒤에 둔다(App/TestBuild.swift). 프로덕션 바이너리에는 들어가지 않는다.
+#if DEBUG || TESTFLIGHT_MENU
 import AVFoundation
 import Observation
 import os
@@ -235,3 +237,4 @@ final class SpeechTrialRecognizer {
         try? session.setCategory(.playback, mode: .default, options: [.duckOthers])
     }
 }
+#endif

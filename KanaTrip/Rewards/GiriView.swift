@@ -40,14 +40,74 @@ enum GiriPose: Hashable {
     var hasSparkles: Bool { self == .happy }
 }
 
+/// 소개 그림을 칸에 놓는 법.
+enum ItemArtFraming {
+    /// 소개 그림을 그대로 칸에 채운다. 슬롯별 viewBox라 모자와 토핑의 크기 차이가 보인다 (꾸미기 칸, reward-flow.md 8.4).
+    case slotView
+    /// 그림의 불투명한 부분만 잘라 칸 가운데에 맞춘다 (장면 완료 2장, 이슈 #14).
+    case centered
+}
+
 enum RewardArt {
-    /// 기리 위에 겹치는 머리·속재료·배경 그림. 표정과 상관없이 한 장이다.
-    static func layerAsset(_ id: String) -> String { "Item-\(id)" }
-
-    static func thumbnailAsset(_ id: String) -> String { "ItemThumb-\(id)" }
-
     static func hasAsset(_ name: String) -> Bool {
         UIImage(named: name) != nil
+    }
+
+    /// 아이템을 소개하는 칸의 그림. 소개 그림(`introArtName`)을 쓰고, 없으면 착용 그림(`wornArtName`)의
+    /// 불투명한 부분을 잘라 가운데에 쓴다(착용 그림은 1080 정사각형 안의 슬롯 자리에 작게 있어 그대로 쓰면 칸 구석에 작게 보인다).
+    /// 둘 다 없으면 nil(임시 표시).
+    @MainActor
+    static func introImage(for item: RewardItem, framing: ItemArtFraming) -> UIImage? {
+        if let intro = UIImage(named: item.introArtName) {
+            return framing == .centered ? trimmed(item.introArtName, intro) : intro
+        }
+        if let worn = UIImage(named: item.wornArtName) {
+            return trimmed(item.wornArtName, worn)
+        }
+        return nil
+    }
+
+    @MainActor private static var trimCache: [String: UIImage] = [:]
+
+    /// 투명한 가장자리를 잘라 낸 그림. 에셋 이름으로 한 번만 만든다.
+    @MainActor
+    private static func trimmed(_ name: String, _ image: UIImage) -> UIImage {
+        if let cached = trimCache[name] { return cached }
+        let result = opaqueCrop(image) ?? image
+        trimCache[name] = result
+        return result
+    }
+
+    /// 알파가 작은 값(가장자리 번짐) 넘는 픽셀의 외곽 상자로 자른다. SVG 에셋도 같이 다루려고 한 번 그려서 잰다.
+    private static func opaqueCrop(_ image: UIImage) -> UIImage? {
+        let scale: CGFloat = 3
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = false
+        guard let cg = UIGraphicsImageRenderer(size: image.size, format: format)
+            .image(actions: { _ in image.draw(in: CGRect(origin: .zero, size: image.size)) }).cgImage
+        else { return nil }
+        let w = cg.width, h = cg.height
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8,
+                                      bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard drawn else { return nil }
+        var minX = w, minY = h, maxX = -1, maxY = -1
+        for y in 0..<h {
+            for x in 0..<w where pixels[(y * w + x) * 4 + 3] > 8 {
+                minX = min(minX, x); maxX = max(maxX, x)
+                minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        guard maxX >= minX, maxY >= minY,
+              let cropped = cg.cropping(to: CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1))
+        else { return nil }
+        return UIImage(cgImage: cropped, scale: scale, orientation: .up)
     }
 
     /// 임시 표시를 놓는 자리 (360 좌표계, reward-flow.md 8.2): 머리는 기준점 P (150, 110) 위, 속재료는 왼쪽 옆구리 E (54, 189) 바깥.
@@ -139,7 +199,7 @@ struct GiriView: View {
 
     @ViewBuilder
     private func background(_ id: String) -> some View {
-        let asset = RewardArt.layerAsset(id)
+        let asset = RewardItem.wornArtName(id: id)
         if RewardArt.hasAsset(asset) {
             Image(asset).resizable().frame(width: side, height: side)
         } else {
@@ -163,22 +223,32 @@ struct GiriView: View {
     }
 }
 
-/// 아이템 썸네일. 아이템만 그리고 기리는 넣지 않는다 (reward-system.md 5.2).
+/// 아이템 썸네일: 아이템의 소개 그림(`RewardItem.introArtName`). 아이템만 그리고 기리는 넣지 않는다 (reward-system.md 5.2).
 /// 잠긴 아이템은 같은 그림의 실루엣으로 그린다 (reward-flow.md 8.4).
 struct ItemThumbnail: View {
     let item: RewardItem
     let size: CGFloat
     var silhouette = false
+    var framing: ItemArtFraming = .slotView
+
+    /// 가운데 맞춤일 때 칸 가장자리와 그림 사이 (64pt 칸에서 그림 상자 48pt).
+    static let centeredInset: CGFloat = 8
 
     var body: some View {
-        let asset = RewardArt.thumbnailAsset(item.id)
         Group {
-            if RewardArt.hasAsset(asset) {
-                if silhouette {
-                    Image(asset).resizable().renderingMode(.template)
-                        .foregroundStyle(Color.inkSecondary.opacity(0.3))
+            if let image = RewardArt.introImage(for: item, framing: framing) {
+                let base = Image(uiImage: image).resizable().interpolation(.high)
+                let shaped = Group {
+                    if silhouette {
+                        base.renderingMode(.template).foregroundStyle(Color.inkSecondary.opacity(0.3))
+                    } else {
+                        base
+                    }
+                }
+                if framing == .centered || !RewardArt.hasAsset(item.introArtName) {
+                    shaped.aspectRatio(contentMode: .fit).padding(Self.centeredInset)
                 } else {
-                    Image(asset).resizable()
+                    shaped
                 }
             } else {
                 ItemPlaceholderMark(label: ItemPlaceholderMark.label(for: item), diameter: size * 0.7,

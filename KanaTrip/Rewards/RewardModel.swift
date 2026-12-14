@@ -85,6 +85,22 @@ struct RewardItem: Decodable, Identifiable, Equatable {
     /// 속재료를 그리는 자리. 속재료가 아니면 nil.
     let layer: FillingLayer?
 
+    // MARK: 그림 두 가지 (이슈 #14, 2026-12-13)
+    // 아이템 그림을 쓰는 화면은 모두 이 두 접근자로 이름을 얻는다. 에셋 이름 규칙은 여기에만 둔다.
+
+    /// 착용 그림: 기리 위에 겹치는 그림. 기리 360 좌표계 정사각형에 슬롯 자리대로 놓여 있다
+    /// (item-art/brief.md 4번, `tools/place_item_art.py`). 밥은 본체 색을 바꾸므로 이 에셋이 없다.
+    var wornArtName: String { Self.wornArtName(id: id) }
+
+    /// 소개 그림: 아이템만 그린 그림. 꾸미기 칸과 장면 완료 2장 "받은 것"처럼 아이템을 소개하는 곳에 쓴다
+    /// (reward-flow.md 8.4). 슬롯별 viewBox로 잘라 낸 것이라 그림이 칸 가운데에 있지는 않다.
+    var introArtName: String { Self.introArtName(id: id) }
+
+    /// 차림(`GiriOutfit`)처럼 아이템 id만 있는 곳에서 쓰는 착용 그림 이름.
+    static func wornArtName(id: String) -> String { "Item-\(id)" }
+
+    static func introArtName(id: String) -> String { "ItemThumb-\(id)" }
+
     /// 그림이 아직 없을 때 임시 표시에 넣는 글자: 가나 이름의 첫 칸(요음은 한 칸). 가나 이름이 없으면 한국어 이름 첫 글자.
     var placeholderLabel: String {
         units.first?.kana ?? kana.map { String($0.prefix(1)) } ?? String(nameKo.prefix(1))

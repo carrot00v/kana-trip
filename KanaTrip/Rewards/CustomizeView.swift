@@ -336,7 +336,7 @@ struct CustomizeView: View {
             let state = itemState(item)
             let isTrying = trying?.id == item.id
             cellFrame(wearing: state == .wearing, trying: isTrying) {
-                ItemThumbnail(item: item, size: 60, silhouette: state == .locked)
+                ItemThumbnail(item: item, size: 60, silhouette: state == .locked, framing: .slotView)
             } name: {
                 if state == .locked {
                     VStack(spacing: 0) {

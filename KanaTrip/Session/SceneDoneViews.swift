@@ -258,7 +258,7 @@ struct SceneRewardsView: View {
             if !items.isEmpty || backdrop != nil {
                 CenteredFlow(spacing: 16, lineSpacing: 16) {
                     ForEach(items) { item in
-                        ItemThumbnail(item: item, size: SceneDoneMetrics.thumb)
+                        ItemThumbnail(item: item, size: SceneDoneMetrics.thumb, framing: .centered)
                             .background(Color.cardBackground, in: corner)
                             .cardOutline(cornerRadius: SceneDoneMetrics.thumbCorner)
                     }

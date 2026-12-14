@@ -1,8 +1,10 @@
+// 말하기 시험은 시험용 메뉴의 한 항목이라 같은 플래그 뒤에 둔다(App/TestBuild.swift). 프로덕션 바이너리에는 들어가지 않는다.
+#if DEBUG || TESTFLIGHT_MENU
 import SwiftUI
 import UIKit
 
 /// 말하기 시험 화면(개발용 스파이크). iPhone 내장 일본어 인식기가 우리 단어를 그 단어로 알아듣는지 잰다.
-/// 학습 흐름과 이어지지 않는다. 들어가는 길: 홈 ⋯ 메뉴 "시험용: 말하기 시험"(TestFlight 빌드에도 있음), 실행 인자 `-debugSpeech`.
+/// 학습 흐름과 이어지지 않는다. 들어가는 길: 홈 ⋯ 메뉴 → 시험용 메뉴 → 말하기 시험(TestFlight 빌드에도 있음), 실행 인자 `-debugSpeech`.
 struct SpeechTrialView: View {
     var onClose: (() -> Void)?
 
@@ -297,3 +299,4 @@ private struct SpeechTrialSummary: View {
         .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 12))
     }
 }
+#endif

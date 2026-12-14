@@ -96,7 +96,7 @@ final class GiriLottieAsset {
     }
 }
 
-/// 기리에 꽂는 머리·속재료 그림. 아이템 그림 에셋(`Item-{id}`)을 1080px 정사각형(360 좌표 × 3)으로 한 번 그려 기억한다 (5.7).
+/// 기리에 꽂는 머리·속재료 그림. 아이템의 착용 그림(`RewardItem.wornArtName`, `Item-{id}`)을 1080px 정사각형(360 좌표 × 3)으로 한 번 그려 기억한다 (5.7).
 /// 그림이 없는 아이템은 임시 표시(`ItemPlaceholderMark`)를 같은 정사각형의 지금 자리에 그린다.
 @MainActor
 enum GiriItemImages {
@@ -107,7 +107,7 @@ enum GiriItemImages {
         let key = "\(id)|\(label ?? "")"
         if let cached = cache[key] { return cached }
         let image: CGImage?
-        if let item = UIImage(named: RewardArt.layerAsset(id)) {
+        if let item = UIImage(named: RewardItem.wornArtName(id: id)) {
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
             format.opaque = false

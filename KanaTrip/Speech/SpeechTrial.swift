@@ -1,3 +1,5 @@
+// 말하기 시험은 시험용 메뉴의 한 항목이라 같은 플래그 뒤에 둔다(App/TestBuild.swift). 프로덕션 바이너리에는 들어가지 않는다.
+#if DEBUG || TESTFLIGHT_MENU
 import Foundation
 
 // 말하기 시험(개발용 스파이크)의 단어 목록과 기록. 화면과 인식기와 떼어 둔다.
@@ -103,3 +105,4 @@ enum SpeechTrialReport {
         return lines.joined(separator: "\n")
     }
 }
+#endif

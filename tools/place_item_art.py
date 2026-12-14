@@ -13,7 +13,7 @@
    - 속재료(filling): 안쪽 끝 맞추기. 그림의 안쪽 끝을 E (54, 189)에서 몸 안쪽으로 depth만큼 들어간 자리에 맞추고
      긴 축을 length로 줄여 direction만큼 왼쪽 위로 돌린다 (brief.md 2.3.5, 2.3.6).
    - 배경(background): 360×360에 채우고 items.json의 kanaBoxes 자리에 KanjiVG 획으로 가나를 합성한다.
-   - 썸네일: {id}-thumb.png (종류별 viewBox로 잘라 냄, brief.md 2.6)
+   - 썸네일: {id}-thumb.png (종류별 viewBox로 잘라 냄, brief.md 2.6). items.json `keepThumb`면 쓰지 않는다(소개 그림 유지).
    밥(rice)은 그림을 생성하지 않는다. tools/make_onigiri_svg.py가 본체 변형과 썸네일을 만든다.
 2. iOS: KanaTrip/Assets.xcassets에 Item-{id}, ItemThumb-{id} 이미지 세트로 복사한다.
    안드로이드를 만들면 1의 결과를 res/drawable로 옮기는 단계만 더하면 된다.
@@ -1374,6 +1374,8 @@ def main() -> int:
         svg_drawn = bool(item.get("drawnBy"))
         if not check_only:
             for file, img in results.items():
+                if item.get("keepThumb") and file.endswith("-thumb"):
+                    continue          # 소개 그림은 지금 에셋 그대로 (items.json `keepThumb`)
                 img.save(NEUTRAL / f"{file}.png")
                 if not svg_drawn:     # SVG 에셋은 make_onigiri_svg.py가 쓴다
                     write_imageset(ios_name(file), img)

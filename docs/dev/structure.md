@@ -72,7 +72,7 @@
 
 | 대상 | 정하는 곳 |
 |---|---|
-| 리워드 아이템 그림 | `RewardArt.layerAsset` = `Item-{id}`, `thumbnailAsset` = `ItemThumb-{id}` (Rewards/GiriView.swift) |
+| 리워드 아이템 그림 | 착용 그림 `RewardItem.wornArtName` = `Item-{id}`, 소개 그림 `introArtName` = `ItemThumb-{id}` (Rewards/RewardModel.swift). 소개 칸에 놓는 법(꾸미기 `.slotView`, 장면 완료 2장 `.centered`, 소개 그림이 없을 때 착용 그림을 잘라 대체)은 `RewardArt.introImage` (Rewards/GiriView.swift) |
 | 기리 움직임 | Resources/giri.lottie.json (Giri/GiriLottie.swift) |
 | 색 스킨 | skins.json, `SkinToken.assetName` |
 
@@ -100,8 +100,8 @@
 | `QuizItem`이 단어·글자 객체를 들기 | `QuizItem`은 저장되는 진도(`Codable`)라 형식을 바꾸면 진도 옮기기가 필요하다. |
 | `VoiceIndex`를 App/Speaker.swift에서 Content로 옮기기 | 파일 이동만이라 이득이 작다. `SpeakTarget` 작업(2차)은 API만 바꾸고 파일은 옮기지 않았다. |
 | 글자 재료를 한 값(`KanaProfile` 등)으로 묶기 | 힌트·짝·쓰기 힌트는 각각 한 화면에서만 쓴다. 묶으면 부르는 곳보다 타입이 늘어난다. |
-| 말하기 판정의 가타카나 → 히라가나(`SpeechJudge.toHiragana`) | 한 글자씩 바꾸고 바꿀 수 없는 글자는 그대로 두는 규칙이라 `KanaScript.hiraganaForm`(하나라도 못 바꾸면 nil)과 다르다. 디버그 전용 말하기 시험 쪽이라 그대로 두었다. |
-| 말하기 연습 단어(`SpeechTrialWord`) | 디버그 전용 화면의 따로 된 단어 타입이다. `WordVoice.bundled(text)`, `SpeakTarget.bundled(text, as: .word)`로 소리만 맞췄다. |
+| 말하기 판정의 가타카나 → 히라가나(`SpeechJudge.toHiragana`) | 한 글자씩 바꾸고 바꿀 수 없는 글자는 그대로 두는 규칙이라 `KanaScript.hiraganaForm`(하나라도 못 바꾸면 nil)과 다르다. 시험용 메뉴 전용 말하기 시험 쪽이라 그대로 두었다. |
+| 말하기 연습 단어(`SpeechTrialWord`) | 시험용 메뉴 전용 화면의 따로 된 단어 타입이다. `WordVoice.bundled(text)`, `SpeakTarget.bundled(text, as: .word)`로 소리만 맞췄다. |
 | `KanaStrokeStore`가 획 JSON을 여러 번 읽음 | 구조가 아니라 성능 문제다(앱 시작 때 `ContentLibrary`와 `rivalTable`이 따로 읽는다). |
 | MapTests의 `map_sticker_` 이름 | 테스트가 이름을 직접 적어 두는 것은 독립 확인이라 그대로 두었다. |
 
@@ -115,3 +115,23 @@
 | 소리 파일 이름(`kana_*`, `word_*`)과 voice_index.json | voice_index.json + `VoiceIndex.url(of:)` | gen_voice.py, gen_voice_qwen.py, verify_voice.py, check_hiragana_scenes.py, build_kana_read_hints.py 등 |
 | `SceneThumb-{id}`, `map_building_{id}`, `map_sticker_{art}` | `SceneArt`, `MapSticker.assetName` | build_map_art.py, compose_scene_thumb.py, place_scene_thumbs.py |
 | `Item-{id}`, `ItemThumb-{id}`, `Backdrop-{id}`, `BackdropThumb-{id}` | `RewardArt`, `Backdrop` | place_item_art.py, make_backdrop_art.py |
+
+## 4. 시험용 메뉴 (실기기 확인 항목)
+
+TestFlight 빌드에서 실기기로만 확인할 수 있는 화면을 모아 바로 띄우는 메뉴다(이슈 #14, 2026-12-13 사용자 지시). 홈 ⋯ 메뉴의 "시험용 메뉴" 한 줄로 들어간다.
+
+| 무엇 | 어디 |
+|---|---|
+| 켜고 끄는 곳 | `KanaTrip.xcodeproj/project.pbxproj`의 KanaTrip 타깃 **Release** 설정 한 줄 `SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) TESTFLIGHT_MENU";`. 설명은 `App/TestBuild.swift` 머리말 |
+| 코드 조건 | 메뉴에 딸린 코드는 모두 `#if DEBUG \|\| TESTFLIGHT_MENU`로 감싼다. 위 한 줄을 지우면 Release 바이너리에서 빠진다. Debug는 늘 켜짐 |
+| 실행 중 안전장치 | `TestBuild.shared.isEnabled` = `TestMenuGate.shows`: AppTransaction이 `.production`이면 숨기고, 검증된 다른 환경이면 보인다. AppTransaction이 실패(오류·미검증)했을 때만 영수증 파일 이름이 `sandboxReceipt`(TestFlight)이면 보인다 |
+| 항목 목록 | `TestMenu/TestMenuView.swift`의 `TestMenuItem.all` 한 배열 |
+| 항목이 띄우는 화면 | `TestMenu/TestMenuScreens.swift` |
+| 메모리 진도·코스 건너뛰기 | `App/DebugWordPreview.swift` 앞부분(`DebugMemoryStorage`, `DebugCourse.complete/advance/advanceToLastItem`, `SceneDoneFixture`). 디버그 실행 인자와 같이 쓴다 |
+
+**실기기 확인 항목을 더하는 규칙**
+1. 실기기에서만 확인할 수 있는 것(소리, 햅틱, 무음 스위치, VoiceOver, 실제 크기·색 인상, 마이크 등)이 생기면 `TestMenuItem.all`에 한 항목을 더한다. 제목, "무엇을 확인하는지" 한두 줄, 화면을 만드는 클로저(닫기 동작을 받음).
+2. 화면은 기기의 저장 상태를 바꾸면 안 된다. 진도는 `ProgressStore(storage: DebugMemoryStorage())`, 지도 연출 상태는 `MapShownStore(override:)`를 쓰고, 착용 그림처럼 보기만 하는 화면은 진도의 착용 상태를 읽지 않고 차림(`GiriOutfit`)을 직접 만든다. 스킨이 메모리 진도를 따르게 `SkinStore.shared.progress`를 바꿨다면 메뉴가 닫을 때 기기 진도로 되돌린다(`TestMenuView.restoreRealProgress`).
+3. 새 파일도 `#if DEBUG || TESTFLIGHT_MENU`로 감싼다. 프로덕션 빌드에서 쓰는 코드가 시험용 코드에 기대지 않게 한다.
+4. 확인이 끝나 더 볼 필요가 없는 항목은 지운다.
+5. 프로덕션 출시 전: 위 Release 설정 한 줄을 지우고, Release 바이너리에 "시험용 메뉴" 문자열이 없는지 확인한다(예: 바이너리에서 UTF-8 바이트 검색).
