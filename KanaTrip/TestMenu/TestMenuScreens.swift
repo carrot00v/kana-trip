@@ -70,54 +70,112 @@ struct SceneDoneFlowTestScreen: View {
     }
 }
 
-/// 착용 그림 크게 보기: 그 아이템만 바꾼 차림을 그린다. 진도의 소유·착용은 읽지도 바꾸지도 않는다.
-struct GiriWornTestScreen: View {
-    let itemID: String
+/// 머리 아이템 착용 (docs/design/item-wear.md A1·A2·A4): 머리 아이템을 하나씩 입혀 착용 움직임 `wear`와 눌림(밥 부풂)·접점 그늘을 크게 본다.
+/// 차림은 이 화면 안에서만 만든다. 진도의 소유·착용은 읽지도 바꾸지도 않는다(아이템 목록만 읽는다).
+struct GiriHeadWearTestScreen: View {
     let onClose: () -> Void
 
-    /// 아이템 목록만 읽는다(기기 진도의 착용 상태는 쓰지 않는다).
     @Environment(ProgressStore.self) private var store
+    @State private var outfit = GiriOutfit(top: nil)
     @State private var pose: GiriPose = .normal
+    @State private var slow = false
+    @State private var cycling: Task<Void, Never>?
+
+    private var topItems: [RewardItem] {
+        store.rewardCatalog.items.filter { $0.slot == .top }
+    }
+
+    private var rices: [RewardItem] {
+        store.rewardCatalog.items.filter { $0.slot == .rice }
+    }
 
     var body: some View {
-        let item = store.rewardCatalog.item(id: itemID)
-        let outfit = item.map(Self.outfit(wearing:)) ?? .standard
         VStack(spacing: 0) {
-            TestScreenBar(title: item?.nameKo ?? itemID, onClose: onClose)
+            TestScreenBar(title: "머리 아이템 착용", onClose: onClose)
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: 16) {
                     GiriView(pose: pose, outfit: outfit, side: 280)
-                    GiriView(pose: pose, outfit: outfit, side: SceneDoneMetrics.giriSide)
+                        .padding(.top, 48)
+                    HStack(alignment: .bottom, spacing: 24) {
+                        GiriView(pose: pose, outfit: outfit, side: 120)
+                        GiriView(pose: pose, outfit: outfit, side: 72)
+                    }
+                    .padding(.top, 24)
+                    Text("오른쪽 작은 기리 72pt = 홈 지도 크기")
+                        .font(.footnote)
+                        .foregroundStyle(Color.inkSecondary)
+                    itemButtons
+                    HStack(spacing: 16) {
+                        Button(cycling == nil ? "차례로 입히기" : "멈추기", action: toggleCycle)
+                            .buttonStyle(.bordered)
+                        Toggle("4배 느리게", isOn: $slow)
+                            .fixedSize()
+                    }
                     Picker("표정", selection: $pose) {
                         Text("기본").tag(GiriPose.normal)
                         Text("웃음").tag(GiriPose.happy)
+                        Text("말하기").tag(GiriPose.talk)
                         Text("생각").tag(GiriPose.think)
+                        Text("아쉬움").tag(GiriPose.sorry)
                     }
                     .pickerStyle(.segmented)
-                    .padding(.horizontal, 16)
+                    Picker("밥", selection: $outfit.rice) {
+                        ForEach(rices) { Text($0.nameKo).tag($0.id) }
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .padding(.vertical, 24)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
             }
         }
         .skinBackground(.strong)
-    }
-}
-
-extension GiriWornTestScreen {
-    /// 기본 차림에서 그 아이템의 슬롯만 바꾼다.
-    static func outfit(wearing item: RewardItem) -> GiriOutfit {
-        var outfit = GiriOutfit.standard
-        switch item.slot {
-        case .top: outfit.top = item.id
-        case .filling:
-            outfit.filling = item.id
-            outfit.fillingLayer = item.layer ?? .back
-        case .rice: outfit.rice = item.id
-        case .background: outfit.background = item.id
+        .onChange(of: slow) { _, on in GiriRendering.slow = on ? 4 : 1 }
+        .onDisappear {
+            cycling?.cancel()
+            GiriRendering.slow = 1
         }
-        outfit.labels[item.id] = item.placeholderLabel
-        return outfit
+    }
+
+    private var itemButtons: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip("없음", selected: outfit.top == nil) { wear(nil) }
+                ForEach(topItems) { item in
+                    chip(item.nameKo, selected: outfit.top == item.id) { wear(item.id) }
+                }
+            }
+        }
+    }
+
+    private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(.bordered)
+            .tint(selected ? Color.accentColor : Color.inkSecondary)
+    }
+
+    private func wear(_ id: String?) {
+        cycling?.cancel()
+        cycling = nil
+        outfit.top = id
+    }
+
+    /// 없음 → 머리 아이템 하나씩 → 없음을 되풀이한다. 한 아이템 1.5초(느리게면 3초).
+    private func toggleCycle() {
+        if let task = cycling {
+            task.cancel()
+            cycling = nil
+            return
+        }
+        let ids: [String?] = [nil] + topItems.map(\.id)
+        cycling = Task { @MainActor in
+            var index = (ids.firstIndex(of: outfit.top) ?? 0) + 1
+            while !Task.isCancelled {
+                outfit.top = ids[index % ids.count]
+                index += 1
+                try? await Task.sleep(for: .seconds(slow ? 3 : 1.5))
+            }
+        }
     }
 }
 

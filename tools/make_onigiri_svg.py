@@ -150,19 +150,46 @@ def head_inner_path():
 HAT_TRANSFORM = "translate(-8 0) rotate(-6 150 138)"
 
 
-def hat(clip=True):
+HAT_BAND = "M80 131 Q150 145 220 131 L220 113 Q150 127 80 113Z"
+# 머리 아이템 접점 그늘 (docs/design/item-wear.md A2): 외곽선 아래 7, 진갈색 16%. 띠 경로(채움)를 외곽선 반 굵기 3만큼
+# 더 내려(10) 띠 외곽선 바깥 가장자리 아래로 7이 보이게 한다(PNG 아이템은 외곽선 포함 알파를 7 내린다. 같은 결과).
+WEAR_SHADE_OFFSET = 7
+WEAR_SHADE_OPACITY = 0.16
+
+
+def hat(clip=True, shade=False, band=True):
     """기본 요리사 모자 (head-fit.md 3.1, 맞춤 방식 swallow). 띠는 웃는 모양 곡선으로 머리보다 넓게 그리고
     머리 안쪽(headInner)에서 자른다. 관은 아래가 좁은 사다리꼴, 뭉게구름은 머리 어깨와 12 이상 떨어진다.
-    clip=False는 자르기 전 띠 길이를 재는 검사용이다(place_item_art.py)."""
+    clip=False는 자르기 전 띠 길이를 재는 검사용이다(place_item_art.py).
+    shade=True는 착용 그림(Item-chef_hat)에만 넣는 접점 그늘(item-wear.md A2)이다. 소개 그림·앱 아이콘·확인용 완성 그림에는 넣지 않는다.
+    band=False는 착용 움직임 `wear`에서 내려오는 동안 쓰는 그림(ItemFall-chef_hat, 관만)이다. 머리 모양으로 잘린 띠가
+    공중에 떠 보이지 않게 띠는 내려앉으며 나타난다(build_giri_lottie.py `wear`)."""
     # 구름은 문서 3.1의 값((112, 64) r28, (150, 48) r32, (188, 64) r28)에서 낮추고 줄였다. 문서 값이면 전체 높이 133,
     # 왼쪽 끝 x 62로 크기 상한(높이 120)과 범위(x 64)를 넘는다.
     puffs = [(114, 72, 26), (150, 58, 29), (186, 72, 26)]
     outline = "".join(f'<circle cx="{x}" cy="{y}" r="{r}"/>' for x, y, r in puffs)
     # 관 윗변을 문서의 y 84에서 76으로 올려 가운데 구름(아래 끝 80)과의 틈을 메운다. 보이는 옆선 기울기는 같다.
     outline += '<polygon points="100.4,76 199.6,76 176,128 124,128"/>'
+    shade_svg = ""
+    if shade:
+        drop = WEAR_SHADE_OFFSET + SW / 2
+        shade_svg = f'''
+  <!-- 접점 그늘 (item-wear.md A2): 띠를 아래로 옮긴 모양을 머리 안쪽에서 자른다. 띠가 위를 덮는다 -->
+  <g clip-path="url(#headInner)"><g transform="translate(0 {fmt(drop)})"><g transform="{HAT_TRANSFORM}">
+    <path d="{HAT_BAND}" fill="{LINE}" fill-opacity="{WEAR_SHADE_OPACITY}"/>
+  </g></g></g>'''
+    band_svg = ""
+    if band:  # band=True, shade=False이면 바꾸기 전 hat()과 같은 글자다 (소개 그림·앱 아이콘이 그대로)
+        band_svg = f'''
+  <!-- 모자 띠: clipPath는 기리 좌표(변환 바깥)에 건다. 문서의 86~214보다 양쪽 6 길게 그려 오른쪽 끝도 외곽선 밖 4 이상 나간다 -->
+  <g{' clip-path="url(#headInner)"' if clip else ''}>
+    <g transform="{HAT_TRANSFORM}">
+      <path d="{HAT_BAND}" fill="{RED}" stroke="{LINE}" stroke-width="{SW}" stroke-linejoin="round"/>
+    </g>
+  </g>'''
     return f'''
   <!-- 요리사 모자: 띠가 머리를 가로지르고 머리 안쪽에서 잘린다 (head-fit.md 3.1) -->
-  <defs><clipPath id="headInner"><path d="{head_inner_path()}"/></clipPath></defs>
+  <defs><clipPath id="headInner"><path d="{head_inner_path()}"/></clipPath></defs>{shade_svg}
   <g transform="{HAT_TRANSFORM}">
     <g fill="{LINE}" stroke="{LINE}" stroke-width="{SW * 2}" stroke-linejoin="round">{outline}</g>
     <g fill="{RICE}">{outline}</g>
@@ -170,13 +197,7 @@ def hat(clip=True):
     <!-- 모자 앞의 오니기리 표시 -->
     <path d="M150 84 Q153 84 167 108 Q168 112 164 112 L136 112 Q132 112 133 108 Q147 84 150 84Z" fill="{RICE}" stroke="{LINE}" stroke-width="4.5" stroke-linejoin="round"/>
     <rect x="145" y="99" width="10" height="13" fill="{NORI}"/>
-  </g>
-  <!-- 모자 띠: clipPath는 기리 좌표(변환 바깥)에 건다. 문서의 86~214보다 양쪽 6 길게 그려 오른쪽 끝도 외곽선 밖 4 이상 나간다 -->
-  <g{' clip-path="url(#headInner)"' if clip else ''}>
-    <g transform="{HAT_TRANSFORM}">
-      <path d="M80 131 Q150 145 220 131 L220 113 Q150 127 80 113Z" fill="{RED}" stroke="{LINE}" stroke-width="{SW}" stroke-linejoin="round"/>
-    </g>
-  </g>'''
+  </g>{band_svg}'''
 
 
 def scarf():
@@ -599,8 +620,10 @@ THUMB_VIEWBOX = {
 }
 
 # 기본 차림의 머리 아이템. 지금 그림의 함수를 그대로 레이어로 쓴다. 다른 머리·속재료·배경 그림은 place_item_art.py가 만든다.
+# (슬롯, 착용 그림, 소개 그림, 내려오는 그림). 착용 그림에만 접점 그늘을 넣는다(item-wear.md A2).
+# 내려오는 그림(ItemFall-{id})은 착용 움직임 `wear`에서 내려오는 동안만 쓴다. 없는 아이템은 앱이 착용 그림을 쓴다.
 DEFAULT_ITEMS = {
-    "chef_hat": ("top", hat),
+    "chef_hat": ("top", lambda: hat(shade=True), hat, lambda: hat(band=False)),
 }
 # Lottie 이미지 슬롯에 꽂는 아이템 그림의 한 변 (360 좌표 × 3, giri-companion.md 5.7).
 ITEM_PNG_SIDE = 1080
@@ -642,9 +665,10 @@ def item_files():
     for rice in RICES:
         files.append((f"items/{rice}-thumb.svg", f"ItemThumb-{rice}",
                       wrap(rice_thumb(rice), THUMB_VIEWBOX["rice"], defs=clip)))
-    for item_id, (slot, draw) in DEFAULT_ITEMS.items():
+    for item_id, (slot, draw, thumb, fall) in DEFAULT_ITEMS.items():
         files.append((f"items/{item_id}.svg", f"Item-{item_id}", wrap(draw())))
-        files.append((f"items/{item_id}-thumb.svg", f"ItemThumb-{item_id}", wrap(draw(), THUMB_VIEWBOX[slot])))
+        files.append((f"items/{item_id}-thumb.svg", f"ItemThumb-{item_id}", wrap(thumb(), THUMB_VIEWBOX[slot])))
+        files.append((f"items/{item_id}-fall.svg", f"ItemFall-{item_id}", wrap(fall())))
     return files
 
 
@@ -878,7 +902,7 @@ def write_item_pngs():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         exe = svg_renderer(tmp)
-        for item_id, (_, draw) in DEFAULT_ITEMS.items():
+        for item_id, (_, draw, _thumb, _fall) in DEFAULT_ITEMS.items():
             png = render_png(exe, tmp, item_id, wrap(draw()), ITEM_PNG_SIDE, alpha=True)
             dest = OUT / "items" / f"{item_id}.png"
             shutil.copyfile(png, dest)

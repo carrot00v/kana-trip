@@ -17,6 +17,8 @@
    밥(rice)은 그림을 생성하지 않는다. tools/make_onigiri_svg.py가 본체 변형과 썸네일을 만든다.
 2. iOS: KanaTrip/Assets.xcassets에 Item-{id}, ItemThumb-{id} 이미지 세트로 복사한다.
    안드로이드를 만들면 1의 결과를 res/drawable로 옮기는 단계만 더하면 된다.
+   - 머리 아이템 착용 표현 (docs/design/item-wear.md A1·A2): 착용 그림 Item-{id}에 접점 그늘을 굽고(소개 그림은 그늘 없음),
+     밥 부풂 경로를 docs/design/item-art/wear.json에 낸다(build_giri_lottie.py가 읽음).
 3. 검사해 출력한다. 머리: 2.1.3 범위 밖 픽셀, 기본 모자 대비 면적, 채움 색 수(근사), 떨어진 조각 수, 금지 색.
    속재료: 2.3.2 범위 밖 픽셀, 보이는 면적(모자 대비), 보이는 비율(뒤), 빨강 계열이면 보이는 부분 아래 끝 y, 채움 색 수,
    떨어진 조각 수, 금지 색. 기준을 넘으면 줄 끝에 "← 확인"을 붙이고 종료 코드 1을 돌려준다(에셋은 쓴다).
@@ -1128,13 +1130,16 @@ def build(item: dict, info: dict | None = None, src: Image.Image | None = None) 
     slot, iid = item["slot"], item["id"]
     info = {} if info is None else info
     if item.get("drawnBy"):
-        # 기본 요리사 모자: SVG가 띠를 자른다. 검사만 같은 함수로 한다 (head-fit.md 5번).
-        layer = svg_item_layer(getattr(giri, item["drawnBy"]))
+        # 기본 요리사 모자: SVG가 띠를 자르고 그늘을 그린다(에셋은 make_onigiri_svg.py가 쓴다). 검사만 같은 함수로 한다 (head-fit.md 5번).
+        draw = getattr(giri, item["drawnBy"])
+        layer = svg_item_layer(draw)
         unclipped = svg_item_layer(lambda: giri.hat(clip=False))
         cx = head_point(item["dx"])[0]
-        info.update(fit=item["fit"], contact_x=cx,
+        _, low, clipped = wear_shade(layer)
+        info.update(fit=item["fit"], contact_x=cx, plain=layer, shade_low=low, shade_clipped=clipped,
                     overshoot=band_overshoot(alpha_mask(unclipped), alpha_mask(layer), cx))
-        return {iid: layer, f"{iid}-thumb": crop_view(layer, THUMB_VIEW[slot])}
+        worn = svg_item_layer_alpha(draw(shade=True))
+        return {iid: worn, f"{iid}-thumb": crop_view(layer, THUMB_VIEW[slot])}
     src = (src or Image.open(SOURCE / f"{item['id']}.png")).convert("RGBA")
     if slot == "background":
         side = min(src.size)
@@ -1151,7 +1156,199 @@ def build(item: dict, info: dict | None = None, src: Image.Image | None = None) 
         layer = place_filling(src, item)
     else:
         raise ValueError(f"{iid}: 그림을 놓을 수 없는 종류 {slot} (밥은 make_onigiri_svg.py)")
-    return {iid: layer, f"{iid}-thumb": crop_view(layer, THUMB_VIEW[slot])}
+    worn = layer
+    if slot == "top":
+        # 접점 그늘은 착용 그림에만 굽는다. 소개 그림과 검사는 그늘 없는 레이어(info["plain"])로 한다.
+        worn, low, clipped = with_shade(layer)
+        info.update(plain=layer, shade_low=low, shade_clipped=clipped)
+    return {iid: worn, f"{iid}-thumb": crop_view(layer, THUMB_VIEW[slot])}
+
+
+# ---- 착용 표현: 접점 그늘(A2)과 밥 부풂(A1) (docs/design/item-wear.md, 2026-12-15 확정) ----
+# 그늘은 머리 아이템 착용 그림(Item-{id})에 굽는다. 소개 그림(ItemThumb-{id})은 그늘 없는 레이어에서 잘라 그대로 둔다.
+# 부풂은 본체 위에 얹는 벡터라 wear.json으로 내고, build_giri_lottie.py가 아이템마다 `top_bulge_{id}` 레이어로 넣는다.
+
+WEAR_JSON = ART / "wear.json"
+SHADE_OFFSET = giri.WEAR_SHADE_OFFSET      # 7: 아이템 알파(외곽선 포함)를 아래로 옮기는 거리
+SHADE_OPACITY = giri.WEAR_SHADE_OPACITY    # 16%, 색은 외곽선 #4A2219
+SHADE_FACE_MAX_Y = 152                     # 얼굴 띠(x 96~204)에서 그늘의 가장 낮은 y
+BULGE = {                                  # 아이템 → (구간 길이 L, 높이 h). 해당 없는 아이템은 지금 윤곽 그대로 (A1, A5)
+    "tamago": (24, 6), "tonkatsu_slice": (24, 6), "chikuwa": (24, 6), "manjuu": (24, 6),
+    "chef_hat": (16, 4),
+}
+BULGE_LEFT_END_MAX_Y = 156                 # 왼쪽 부풂 끝 y 상한 (속재료 자리, 3.2)
+BULGE_BACK = 9                             # 면을 닫는 선: 외곽선 가운데에서 안쪽으로 (원래 외곽선 안쪽 반 3을 덮음)
+
+
+class Outline:
+    """닫힌 다각형(360 좌표)을 호 길이로 다룬다. 몸 외곽선 가운데 선을 촘촘히 편 것에 쓴다."""
+
+    def __init__(self, pts):
+        if pts[0] == pts[-1]:
+            pts = pts[:-1]
+        self.pts = pts
+        self.cum = [0.0]
+        for i in range(len(pts)):
+            a, b = pts[i], pts[(i + 1) % len(pts)]
+            self.cum.append(self.cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        self.total = self.cum[-1]
+        area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1]
+                   for i in range(len(pts)))
+        self.sign = 1 if area > 0 else -1
+
+    def _seg(self, s):
+        s %= self.total
+        lo, hi = 0, len(self.pts)
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if self.cum[mid] <= s:
+                lo = mid
+            else:
+                hi = mid
+        return lo, s - self.cum[lo]
+
+    def at(self, s):
+        i, r = self._seg(s)
+        a, b = self.pts[i], self.pts[(i + 1) % len(self.pts)]
+        seg = self.cum[i + 1] - self.cum[i]
+        f = r / seg if seg else 0
+        return a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+
+    def normal(self, s, span=3.0):
+        """바깥 법선. 앞뒤 span 거리의 점으로 접선을 잡아 밥알 혹의 꺾임을 고른다."""
+        a, b = self.at(s - span), self.at(s + span)
+        tx, ty = b[0] - a[0], b[1] - a[1]
+        n = math.hypot(tx, ty) or 1
+        return ty / n * self.sign, -tx / n * self.sign
+
+    def nearest(self, p):
+        best, bs = 1e9, 0.0
+        for i in range(len(self.pts)):
+            a, b = self.pts[i], self.pts[(i + 1) % len(self.pts)]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            l2 = dx * dx + dy * dy
+            t = 0 if not l2 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2))
+            d = math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+            if d < best:
+                best, bs = d, self.cum[i] + t * math.sqrt(l2)
+        return bs
+
+
+@lru_cache(maxsize=1)
+def body_outline() -> Outline:
+    return Outline(giri.body_polygon(8))
+
+
+def shift_mask(mask: Image.Image, units: float) -> Image.Image:
+    out = Image.new("L", mask.size)
+    out.paste(mask, (0, px(units)))
+    return out
+
+
+def mask_bottom(mask: Image.Image, x0: float, x1: float) -> tuple[float, float] | None:
+    """360 좌표 x0~x1 열 사이에서 마스크의 가장 낮은 점 (그 줄의 가운데, 360 좌표)."""
+    c = mask.crop((gx(x0), 0, gx(x1), SIDE))
+    box = c.getbbox()
+    if not box:
+        return None
+    yb = box[3] - 1
+    row = c.crop((0, yb, c.width, yb + 1)).getbbox()
+    return ((row[0] + row[2]) / 2 + gx(x0)) / SCALE - 30, yb / SCALE
+
+
+def wear_shade(layer: Image.Image) -> tuple[Image.Image, float | None, bool]:
+    """A2 접점 그늘: (아이템 알파를 아래로 7 옮긴 것 − 아이템 알파) ∩ 몸 외곽선 안쪽 가장자리 안.
+    얼굴 띠(x 96~204)에서는 y 152까지만 둔다. 가장자리는 1px 흐림(안티에일리어싱)만.
+    (그늘 레이어, 얼굴 띠 안 가장 낮은 y, 152에서 잘랐는지)."""
+    a = alpha_mask(layer)
+    m = mask_and(mask_sub(shift_mask(a, SHADE_OFFSET), a), body_inner())
+    face = Image.new("L", m.size, 255)
+    ImageDraw.Draw(face).rectangle((gx(FACE_BAND[0]), px(SHADE_FACE_MAX_Y), gx(FACE_BAND[1]), SIDE), fill=0)
+    cut = mask_and(m, face)
+    clipped = count(mask_sub(m, face)) > 0
+    low = mask_bottom(cut, FACE_BAND[0], FACE_BAND[1])
+    soft = cut.filter(ImageFilter.GaussianBlur(0.8))
+    shade = Image.new("RGBA", m.size, LINE_RGB + (0,))
+    shade.putalpha(soft.point(lambda v: round(v * SHADE_OPACITY)))
+    return shade, (low[1] if low else None), clipped
+
+
+def with_shade(layer: Image.Image) -> tuple[Image.Image, float | None, bool]:
+    """그늘을 아이템 아래에 굽는다. 아이템이 그늘 위를 덮는다."""
+    shade, low, clipped = wear_shade(layer)
+    out = Image.new("RGBA", layer.size)
+    out.alpha_composite(shade)
+    out.alpha_composite(layer)
+    return out, low, clipped
+
+
+def contact_ends(layer: Image.Image) -> list[tuple[float, float] | None]:
+    """A1의 접점 끝 C (왼쪽, 오른쪽): 아이템에 덮인 몸 외곽선 픽셀 가운데 가장 낮은 점.
+    띠를 머리 안쪽에서 자른 요리사 모자는 외곽선을 덮지 않으므로 아이템을 4 늘려 잰다."""
+    item = alpha_mask(layer)
+    ring = body_ring()
+    out = []
+    for x0, x1 in ((40, 150), (150, 260)):
+        c = mask_bottom(mask_and(item, ring), x0, x1)
+        if c is None:
+            c = mask_bottom(mask_and(dilate(item, 4), ring), x0, x1)
+        out.append(c)
+    return out
+
+
+def bulge_shapes(layer: Image.Image, length: float, height: float) -> list[dict]:
+    """A1 부풂 둘. 외곽선 위 호 길이 t로 C에서 아래쪽으로: 3차 곡선 P0 = 외곽선(−2), P1 = 외곽선(0.2L) + 1.6h·n,
+    P2 = 외곽선(0.75L) + 0.6h·n, P3 = 외곽선(L). 면은 그 곡선과, 외곽선을 9 안쪽으로 줄인 선(t = L → −2)으로 닫는다.
+    왼쪽은 끝 y가 156을 넘지 않게 L을 0.5씩 줄인다."""
+    o = body_outline()
+    out = []
+    for side, c in zip(("left", "right"), contact_ends(layer)):
+        if c is None:
+            raise ValueError("아이템이 몸 외곽선에 닿지 않아 접점 끝을 잴 수 없다")
+        sc = o.nearest(c)
+        down = 1 if o.at(sc + 4)[1] > o.at(sc - 4)[1] else -1
+        L = float(length)
+        if side == "left":
+            while o.at(sc + down * L)[1] > BULGE_LEFT_END_MAX_Y and L > 4:
+                L -= 0.5
+
+        def off(t, k):
+            s = sc + down * t
+            p, n = o.at(s), o.normal(s)
+            return p[0] + n[0] * k, p[1] + n[1] * k
+        p0, p1, p2, p3 = off(-2, 0), off(0.2 * L, 1.6 * height), off(0.75 * L, 0.6 * height), off(L, 0)
+        back = [off(L - (L + 2) * k / 16, -BULGE_BACK) for k in range(17)]
+        f = giri.fmt
+        curve = (f"M{f(p0[0])} {f(p0[1])} C{f(p1[0])} {f(p1[1])} {f(p2[0])} {f(p2[1])} {f(p3[0])} {f(p3[1])}")
+        face = curve + " L" + " L".join(f"{f(x)} {f(y)}" for x, y in back) + "Z"
+        end = o.at(sc + down * L)
+        out.append({"side": side, "C": [round(c[0], 2), round(c[1], 2)], "L": L,
+                    "end": [round(end[0], 2), round(end[1], 2)], "face": face, "curve": curve})
+    return out
+
+
+def write_wear_json(bulges: dict[str, dict]) -> None:
+    """wear.json의 아이템별 부풂을 고친다. 이번에 돌리지 않은 아이템은 그대로 둔다."""
+    data = json.loads(WEAR_JSON.read_text()) if WEAR_JSON.exists() else {}
+    items = data.get("bulges", {})
+    items.update(bulges)
+    doc = {
+        "about": "머리 아이템 착용 표현 A1 밥 부풂 (docs/design/item-wear.md). tools/place_item_art.py가 만들고 "
+                 "tools/build_giri_lottie.py가 아이템마다 top_bulge_{id} 레이어로 넣는다. 손으로 고치지 않는다. 좌표는 기리 360 좌표.",
+        "bulges": {k: items[k] for k in sorted(items)},
+    }
+    WEAR_JSON.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("wrote", WEAR_JSON)
+
+
+def svg_item_layer_alpha(content: str) -> Image.Image:
+    """SVG(기리 좌표 조각)를 투명 바탕 레이어로 (반투명 그늘을 그대로 남김)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        src, out = Path(tmp) / "in.svg", Path(tmp) / "out.png"
+        src.write_text(giri.wrap(content), encoding="utf-8")
+        subprocess.run([str(converter()), str(src), str(out), str(SIDE), "alpha"], check=True)
+        return Image.open(out).convert("RGBA")
+
 
 
 # ---- 검사 ----
@@ -1347,6 +1544,23 @@ def check_filling(item: dict, layer: Image.Image) -> list[tuple[str, bool]]:
     return result
 
 
+def check_wear(iid: str, plain: Image.Image, info: dict, bulges: dict) -> list[tuple[str, bool]]:
+    """착용 표현 검사 (item-wear.md A1·A2). 부풂이 있는 아이템은 bulges에 경로를 담는다."""
+    low = info.get("shade_low")
+    result = [(f"접점 그늘 얼굴 띠 최저 y {low:.0f} ({SHADE_FACE_MAX_Y} 이하"
+               + (", 넘는 열은 잘라 냄)" if info.get("shade_clipped") else ")") if low is not None
+               else "접점 그늘 얼굴 띠 안에 없음", low is None or low <= SHADE_FACE_MAX_Y + 0.5)]
+    if iid in BULGE:
+        L0, h = BULGE[iid]
+        shapes = bulge_shapes(plain, L0, h)
+        bulges[iid] = {"L": L0, "h": h, "parts": shapes}
+        left, right = shapes
+        result.append((f"부풂 h {h}: 왼 C ({left['C'][0]:.0f}, {left['C'][1]:.0f}) L {left['L']:g} 끝 y {left['end'][1]:.0f} "
+                       f"({BULGE_LEFT_END_MAX_Y} 이하), 오 C ({right['C'][0]:.0f}, {right['C'][1]:.0f}) L {right['L']:g} "
+                       f"끝 y {right['end'][1]:.0f}", left["end"][1] <= BULGE_LEFT_END_MAX_Y + 0.5))
+    return result
+
+
 def ios_name(file: str) -> str:
     return f"ItemThumb-{file[:-6]}" if file.endswith("-thumb") else f"Item-{file}"
 
@@ -1367,6 +1581,7 @@ def main() -> int:
         return 2
     NEUTRAL.mkdir(parents=True, exist_ok=True)
     failed = False
+    bulges: dict[str, dict] = {}
     for iid in ids:
         item = items[iid]
         info: dict = {}
@@ -1379,12 +1594,15 @@ def main() -> int:
                 img.save(NEUTRAL / f"{file}.png")
                 if not svg_drawn:     # SVG 에셋은 make_onigiri_svg.py가 쓴다
                     write_imageset(ios_name(file), img)
-        g, pr = forbidden_ratio(results[iid] if svg_drawn else Image.open(SOURCE / f"{iid}.png"))
+        plain = info.get("plain", results[iid])
+        g, pr = forbidden_ratio(plain if svg_drawn else Image.open(SOURCE / f"{iid}.png"))
         checks = [(f"초록 {g:.0%}, 분홍빨강 {pr:.0%}", max(g, pr) <= 0.10)]
         if item["slot"] == "top" and info.get("fit"):
-            checks = check_top(item, results[iid]) + check_head_fit(item, results[iid], info) + checks
+            checks = check_top(item, plain) + check_head_fit(item, plain, info) + checks
         elif item["slot"] == "top":
-            checks = check_top(item, results[iid]) + checks
+            checks = check_top(item, plain) + checks
+        if item["slot"] == "top":
+            checks += check_wear(iid, plain, info, bulges)
         elif item["slot"] == "filling":
             checks = check_filling(item, results[iid]) + checks
         waive = item.get("waive") or {}
@@ -1399,6 +1617,8 @@ def main() -> int:
                 print(f"    {text}  ← 면제: {waive.get('reason', '사유 없음')}")
             else:
                 print(f"    {text}  ← 확인")
+    if bulges and not check_only:
+        write_wear_json(bulges)
     return 1 if failed else 0
 
 

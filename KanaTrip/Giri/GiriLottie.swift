@@ -14,6 +14,8 @@ enum GiriMarker: String {
     case raise, lower, hop
     case hopMove = "hop_move"
     case appear, dress
+    /// 머리 아이템 착용 (docs/design/item-wear.md A4): 아이템이 위에서 내려앉고 기리가 눌렸다 편다. 0.3초.
+    case wear
 
     static func still(armUp: Bool) -> GiriMarker { armUp ? .stillUp : .stillDown }
     static func idle(armUp: Bool) -> GiriMarker { armUp ? .idleUp : .idleDown }
@@ -23,14 +25,14 @@ enum GiriMarker: String {
     var endsArmUp: Bool? {
         switch self {
         case .stillUp, .idleUp, .reactUp, .raise, .hop, .hopMove, .appear: true
-        case .stillDown, .idleDown, .reactDown, .lower, .dress: false
+        case .stillDown, .idleDown, .reactDown, .lower, .dress, .wear: false
         }
     }
 
     /// 시작 자세가 정해진 마커의 시작 오른팔.
     var startsArmUp: Bool? {
         switch self {
-        case .raise, .hop, .hopMove, .appear, .dress: false
+        case .raise, .hop, .hopMove, .appear, .dress, .wear: false
         case .lower: true
         default: endsArmUp
         }
@@ -59,12 +61,15 @@ final class GiriLottieAsset {
     /// 밥 id → (밥 색, 볼 색).
     let rices: [String: (rice: LottieColor, cheek: LottieColor)]
     let faces: [String]
+    /// 밥 부풂 레이어(`top_bulge_{id}`)가 있는 머리 아이템 (item-wear.md A1).
+    let bulges: Set<String>
 
     private struct Meta: Decodable {
         struct KT: Decodable {
             struct Rice: Decodable { let rice: String; let cheek: String }
             let rices: [String: Rice]
             let faces: [String]
+            let bulges: [String]?
         }
         let kt: KT
     }
@@ -75,12 +80,14 @@ final class GiriLottieAsset {
             animation = nil
             rices = [:]
             faces = []
+            bulges = []
             return
         }
         animation = try? LottieAnimation.from(data: data)
         let meta = try? JSONDecoder().decode(Meta.self, from: data)
         rices = (meta?.kt.rices ?? [:]).mapValues { (Self.color($0.rice), Self.color($0.cheek)) }
         faces = meta?.kt.faces ?? []
+        bulges = Set(meta?.kt.bulges ?? [])
     }
 
     static func color(_ hex: String) -> LottieColor {
@@ -98,12 +105,23 @@ final class GiriLottieAsset {
 
 /// 기리에 꽂는 머리·속재료 그림. 아이템의 착용 그림(`RewardItem.wornArtName`, `Item-{id}`)을 1080px 정사각형(360 좌표 × 3)으로 한 번 그려 기억한다 (5.7).
 /// 그림이 없는 아이템은 임시 표시(`ItemPlaceholderMark`)를 같은 정사각형의 지금 자리에 그린다.
+/// `falling`은 착용 움직임에서 내려오는 동안의 그림(`RewardItem.fallArtName`)이다. 없는 아이템은 착용 그림과 같은 것을 쓴다.
 @MainActor
 enum GiriItemImages {
     static let side: CGFloat = 1080
     private static var cache: [String: CGImage] = [:]
 
-    static func image(id: String, slot: RewardSlot, label: String?) -> CGImage? {
+    static func image(id: String, slot: RewardSlot, label: String?, falling: Bool = false) -> CGImage? {
+        if falling {
+            guard let fall = UIImage(named: RewardItem.fallArtName(id: id)) else {
+                return image(id: id, slot: slot, label: label)
+            }
+            let key = "fall|\(id)"
+            if let cached = cache[key] { return cached }
+            let image = draw(fall)
+            cache[key] = image
+            return image
+        }
         let key = "\(id)|\(label ?? "")"
         if let cached = cache[key] { return cached }
         let image: CGImage?
@@ -111,9 +129,7 @@ enum GiriItemImages {
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
             format.opaque = false
-            image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
-                item.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
-            }.cgImage
+            image = draw(item)
         } else {
             let anchor = RewardArt.placeholderAnchor(slot)
             let diameter = side * RewardArt.placeholderScale(slot)
@@ -128,9 +144,18 @@ enum GiriItemImages {
         cache[key] = image
         return image
     }
+
+    private static func draw(_ item: UIImage) -> CGImage? {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            item.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+        }.cgImage
+    }
 }
 
-/// 이미지 슬롯 id(`top`, `filling_back`, `filling_front`) → 그림.
+/// 이미지 슬롯 id(`top`, `top_fall`, `filling_back`, `filling_front`) → 그림. 없는 슬롯은 투명 그림.
 private final class GiriSlotImages: AnimationImageProvider {
     let images: [String: CGImage]
 
@@ -192,12 +217,17 @@ enum GiriRendering {
     static let engine: RenderingEngineOption = .automatic
     /// 마지막으로 만든 기리 뷰가 실제로 쓰는 엔진 (디버그 확인용).
     @MainActor static var engineLabel = "?"
-    #if DEBUG
-    /// `-debugGiriSlow N`: 한 번 마커를 N배 느리게 재생한다(중간 프레임 확인용).
-    static let slow: Double = {
+    #if DEBUG || TESTFLIGHT_MENU
+    /// 한 번 마커를 N배 느리게 재생한다(중간 프레임 확인용). 디버그 실행 인자 `-debugGiriSlow N`, 또는 시험용 메뉴
+    /// "머리 아이템 착용" 화면의 느리게 보기가 바꾼다(닫을 때 되돌림).
+    @MainActor static var slow: Double = {
+        #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         guard let at = args.firstIndex(of: "-debugGiriSlow"), at + 1 < args.count else { return 1 }
         return Double(args[at + 1]) ?? 1
+        #else
+        return 1
+        #endif
     }()
     #else
     static let slow: Double = 1
@@ -300,8 +330,12 @@ final class GiriPlayerView: UIView {
             poseChanged(from: previous.look.pose, to: next.look)
         } else if !next.look.sameOutfit(previous.look) {
             // 차림 바꾸기 (K, 5.2.8). 연달아 바뀌면 그때마다 처음부터 다시 재생한다. 팔을 든 자세에는 `dress`가 없어 바로 바꾼다.
-            if oneShot == .dress || (oneShot == nil && !armUp) {
-                play(.dress, look: next.look, speed: 1)
+            // 새 머리 아이템을 쓰면 `wear`(아이템이 내려앉고 눌림, item-wear.md A4), 속재료·밥만 바뀌거나 머리 아이템을 벗으면 `dress`.
+            let marker: GiriMarker = next.look.top != nil && next.look.top != previous.look.top ? .wear : .dress
+            if oneShot == .dress || oneShot == .wear || (oneShot == nil && !armUp) {
+                // 기다리는 마커(예: 착용 중에 바뀐 표정의 react)가 있으면 새 차림을 함께 넣는다. 아니면 끝난 뒤 옛 차림으로 돌아간다.
+                if let waiting = pending { pending = (waiting.marker, next.look, waiting.speed) }
+                play(marker, look: next.look, speed: 1)
             } else if oneShot != nil {
                 if let waiting = pending { pending = (waiting.marker, next.look, waiting.speed) } else { pendingLookOnly = next.look }
             } else {
@@ -476,12 +510,18 @@ final class GiriPlayerView: UIView {
         for rice in asset.rices.keys {
             opacities["pattern_\(rice)"] = rice == look.rice ? 100 : 0
         }
+        // 머리 아이템의 밥 부풂 (item-wear.md A1): 쓰는 아이템의 레이어만 켠다. 부풂이 없는 아이템이나 머리 아이템이 없으면 모두 끈다.
+        for id in asset.bulges {
+            opacities["top_bulge_\(id)"] = id == look.top ? 100 : 0
+        }
         let back = look.fillingLayer == .back ? look.filling : nil
         let front = look.fillingLayer == .front ? look.filling : nil
-        let slots: [String: (String?, RewardSlot)] = ["top": (look.top, .top), "filling_back": (back, .filling),
-                                                     "filling_front": (front, .filling)]
-        for (slot, (id, _)) in slots {
-            opacities[slot] = id == nil ? 0 : 100
+        let slots: [String: (String?, RewardSlot)] = ["top": (look.top, .top), "top_fall": (look.top, .top),
+                                                     "filling_back": (back, .filling), "filling_front": (front, .filling)]
+        // 머리 슬롯(`top`, `top_fall`)의 불투명도는 Lottie 키프레임이 정한다(`wear`에서 내려앉으며 나타남).
+        // 머리 아이템이 없으면 투명 그림을 꽂는다. 속재료 슬롯만 켜고 끈다.
+        for slot in ["filling_back", "filling_front"] {
+            opacities[slot] = slots[slot]?.0 == nil ? 0 : 100
         }
         for (layer, value) in opacities where appliedProviders[layer] != value {
             animationView.setValueProvider(FloatValueProvider(value),
@@ -500,7 +540,8 @@ final class GiriPlayerView: UIView {
         if keys != appliedImages {
             var images: [String: CGImage] = [:]
             for (slot, (id, kind)) in slots {
-                if let id, let image = GiriItemImages.image(id: id, slot: kind, label: look.labels[id]) {
+                if let id, let image = GiriItemImages.image(id: id, slot: kind, label: look.labels[id],
+                                                            falling: slot == "top_fall") {
                     images[slot] = image
                 }
             }

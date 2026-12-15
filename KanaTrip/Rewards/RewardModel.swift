@@ -101,6 +101,10 @@ struct RewardItem: Decodable, Identifiable, Equatable {
 
     static func introArtName(id: String) -> String { "ItemThumb-\(id)" }
 
+    /// 머리 아이템이 착용 움직임(`wear`)에서 내려오는 동안의 그림. 없으면 착용 그림을 쓴다(docs/design/item-wear.md A4).
+    /// 지금은 띠를 머리 모양으로 자른 요리사 모자만 있다(띠 없이 관만, 띠는 내려앉으며 나타남).
+    static func fallArtName(id: String) -> String { "ItemFall-\(id)" }
+
     /// 그림이 아직 없을 때 임시 표시에 넣는 글자: 가나 이름의 첫 칸(요음은 한 칸). 가나 이름이 없으면 한국어 이름 첫 글자.
     var placeholderLabel: String {
         units.first?.kana ?? kana.map { String($0.prefix(1)) } ?? String(nameKo.prefix(1))

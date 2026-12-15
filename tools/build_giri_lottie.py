@@ -3,8 +3,12 @@
 
   .venv/bin/python tools/build_giri_lottie.py
 
-- 출력: KanaTrip/Resources/giri.lottie.json. 420 × 432, 60fps, 마커 12개, 앱용 값 "kt" (5.6).
+- 출력: KanaTrip/Resources/giri.lottie.json. 420 × 432, 60fps, 마커 13개, 앱용 값 "kt" (5.6).
 - 입력: tools/make_onigiri_svg.py를 모듈로 불러 부위 함수와 RICES·FACES·ARMS·MARKS 값을 그대로 쓴다.
+  머리 아이템 밥 부풂(docs/design/item-wear.md A1)은 tools/place_item_art.py가 낸 docs/design/item-art/wear.json을 읽어
+  아이템마다 벡터 레이어 `top_bulge_{id}`(불투명도 0, 앱이 쓰는 아이템 것만 켠다)로 넣는다.
+- 착용 움직임 `wear`(A4): 머리 슬롯 `top`과 내려오는 동안만 보이는 `top_fall`이 위에서 12 내려앉고, 기리가 눌렸다 편다.
+  `top`의 불투명도는 키프레임이 정한다(앱은 머리 아이템이 없으면 투명 그림을 꽂는다).
   SVG 파일을 다시 읽지 않는다(값의 출처를 하나로, 5.9.2). 부위 함수가 내는 SVG 조각을 메모리에서 Lottie 모양으로 옮긴다.
 - 좌표: 360 좌표 (x, y)는 캔버스 (x + 60, y + 72)다 (5.6).
 - 레이어 이름은 4.4.1 표 그대로다. 색을 바꿀 선·면 항목은 `rice`, `cheek`. 얼굴 안 묶음은 `eyes`, `eyes_fixed`, `mouth`.
@@ -324,6 +328,22 @@ def hop_pos(y):
     return [HOP_PIVOT[0], r4(HOP_PIVOT[1] + y), 0]
 
 
+SLOT_ORIGIN = P(-30, 0)   # 이미지 슬롯 레이어의 위치(360 좌표 왼쪽 위)
+
+
+def slot_pos(dy):
+    return [SLOT_ORIGIN[0], r4(SLOT_ORIGIN[1] + dy), 0]
+
+
+# 착용 움직임 `wear` (docs/design/item-wear.md A4, 2026-12-15 확정). 18프레임 = 0.3초.
+WEAR_FRAMES = 18
+WEAR_DROP = 12            # 머리 아이템이 내려오는 거리 (0 → 7프레임, easeIn)
+WEAR_LAND = 7             # 내려앉는 프레임
+WEAR_FADE_IN = 4          # 내려오는 그림이 0 → 100%가 되는 프레임
+WEAR_SWAP_FROM = 5        # 착용 그림(`top`)이 0 → 100%로 나타나기 시작하는 프레임. 내려오는 그림(`top_fall`) 밑에서
+                          # 나타나므로 같은 그림인 아이템에는 보이는 변화가 없고, 띠만 따로인 요리사 모자는 띠가 내려앉으며 나타난다
+
+
 # 움직이는 값(트랙)과 쉼 값. arm은 "down"/"up".
 TRACKS = {
     "hop.p": lambda arm: hop_pos(0),
@@ -336,6 +356,11 @@ TRACKS = {
     "arm_r.path": lambda arm: R_DOWN if arm == "down" else R_UP,
     "sparkles.s": lambda arm: S(100),
     **{f"face_{k}.eyes.s": (lambda arm: [100, 100]) for k in giri.BLINKING_FACES},
+    "top.p": lambda arm: slot_pos(0),
+    "top.o": lambda arm: 100,
+    "top_fall.p": lambda arm: slot_pos(0),
+    "top_fall.o": lambda arm: 0,
+    "bulge.s": lambda arm: [100, 100],
 }
 
 # 마커: (이름, 길이 프레임, 시작 팔, 끝 팔, 반복)
@@ -352,6 +377,7 @@ MARKERS = [
     ("hop_move", f(0.35), "down", "up", False),
     ("appear", f(0.35), "down", "up", False),
     ("dress", 13, "down", "down", False),    # 0.217초
+    ("wear", WEAR_FRAMES, "down", "down", False),   # 0.3초 (item-wear.md A4)
 ]
 
 
@@ -432,6 +458,16 @@ def segment_keys(name):
     if name == "dress":
         return {"squash.s": [(0, S(100), "out"), (f(0.083), S(96, 104), "inout"), (f(0.167), S(102, 99), "in"),
                              (13, S(100), HOLD)]}
+    if name == "wear":
+        end = WEAR_FRAMES
+        drop = [(0, slot_pos(-WEAR_DROP), "in"), (WEAR_LAND, slot_pos(0), HOLD), (end, slot_pos(0), HOLD)]
+        return {"top.p": drop, "top_fall.p": drop,
+                "top_fall.o": [(0, 0, "linear"), (WEAR_FADE_IN, 100, HOLD), (WEAR_LAND, 0, HOLD), (end, 0, HOLD)],
+                "top.o": [(0, 0, HOLD), (WEAR_SWAP_FROM, 0, "linear"), (WEAR_LAND, 100, HOLD), (end, 100, HOLD)],
+                "squash.s": [(0, S(100), HOLD), (WEAR_LAND, S(100), "out"), (11, S(94, 105), "inout"),
+                             (15, S(101.5, 99.5), "in"), (end, S(100), HOLD)],
+                "bulge.s": [(0, [0, 0], HOLD), (WEAR_LAND, [0, 0], "out"), (11, [115, 115], "inout"),
+                            (15, [100, 100], HOLD), (end, [100, 100], HOLD)]}
     raise KeyError(name)
 
 
@@ -562,7 +598,16 @@ def transparent_png():
 
 
 # 이미지 슬롯의 그려도 되는 범위 (360 좌표, item-art/brief.md 2.1.3·2.3.2, visual-rules.md 7.2)
-SLOT_BOX = {"top": (64, 10, 236, 144), "filling_back": (-26, 152, 90, 218), "filling_front": (-26, 152, 90, 218)}
+SLOT_BOX = {"top": (64, 10, 236, 144), "top_fall": (64, 10, 236, 144),
+            "filling_back": (-26, 152, 90, 218), "filling_front": (-26, 152, 90, 218)}
+WEAR_JSON = ROOT / "docs" / "design" / "item-art" / "wear.json"
+
+
+def bulge_items():
+    """wear.json의 아이템별 부풂 (아이템 id → 부풂 둘). 파일이 없으면 부풂 레이어를 만들지 않는다."""
+    if not WEAR_JSON.exists():
+        return {}
+    return {iid: b["parts"] for iid, b in json.loads(WEAR_JSON.read_text())["bulges"].items()}
 
 
 def arm_layer(ind, name, track, rest, tracks):
@@ -597,12 +642,12 @@ def build():
     ind = iter(range(10, 100))
     assets = []
 
-    def slot(name):
+    def slot(name, ks=None):
         assets.append({"id": name, "w": SLOT_SIDE, "h": SLOT_SIDE, "u": "", "p": transparent_png(), "e": 1})
         scale = round(360 / SLOT_SIDE * 100, 3)
-        layers.append(Layer(next(ind), name, 2, parent=BREATH, ref=name, box=SLOT_BOX[name],
-                            ks_over={"p": static(P(-30, 0) + [0]), "a": static([0, 0, 0]),
-                                     "s": static([scale, scale, 100])}))
+        over = {"p": static(P(-30, 0) + [0]), "a": static([0, 0, 0]), "s": static([scale, scale, 100])}
+        over.update(ks or {})
+        layers.append(Layer(next(ind), name, 2, parent=BREATH, ref=name, box=SLOT_BOX[name], ks_over=over))
 
     def shape(name, fragment, parent=BREATH, anchor=(0, 0), ks_over=None, opacity=100):
         shapes, box = shapes_of(fragment)
@@ -623,7 +668,25 @@ def build():
         shape(f"pattern_{rice}", giri.pattern(rice), opacity=100 if rice == "plain_rice" else 0)
     shape("body_front", giri.body_front())
     slot("filling_front")
-    slot("top")
+    # 머리 아이템 밥 부풂 (item-wear.md A1): 아이템마다 한 레이어, 부풂 둘. 면은 `rice`라 밥 색을 따른다.
+    # 각 부풂은 접점 끝 C를 축으로 `wear`에서 0 → 115 → 100%로 커진다.
+    bulges = bulge_items()
+    for iid, parts in bulges.items():
+        groups, boxes = [], []
+        for k, part in enumerate(parts):
+            drawn = convert(f'<path class="rice" d="{part["face"]}" fill="{giri.RICE}"/>'
+                            f'<path d="{part["curve"]}" fill="none" stroke="{giri.LINE}" stroke-width="{giri.SW}" '
+                            f'stroke-linecap="round" stroke-linejoin="round"/>')
+            groups.append(group_of(f"bulge_{part['side']}", drawn,
+                                   tr=shape_tr(P(*part["C"]), animated(tracks["bulge.s"]))))
+            box = union([d.box for d in drawn])
+            c = part["C"]
+            # 115%까지 커지는 것을 상자에 넣는다
+            boxes.append(tuple(c[i % 2] + (v - c[i % 2]) * 1.15 for i, v in enumerate(box)))
+        layers.append(Layer(next(ind), f"top_bulge_{iid}", 4, parent=BREATH, box=union(boxes),
+                            shapes=list(reversed(groups)), ks_over={"o": static(0)}))
+    slot("top", {"p": animated(tracks["top.p"]), "o": animated(tracks["top.o"])})
+    slot("top_fall", {"p": animated(tracks["top_fall.p"]), "o": animated(tracks["top_fall.o"])})
     for kind in giri.FACES:
         drawn = convert(giri.face(kind))
         groups = []
@@ -645,7 +708,8 @@ def build():
         "layers": [layer.json(total) for layer in reversed(layers)] + [n.json(total) for n in nulls],
         "markers": [{"tm": start, "cm": name, "dr": dur} for name, start, dur, *_ in placed],
         "kt": {"rices": {rid: {"rice": r["fill"], "cheek": r["cheek"]} for rid, r in giri.RICES.items()},
-               "faces": list(giri.FACES), "slots": ["top", "filling_back", "filling_front"]},
+               "faces": list(giri.FACES), "slots": ["top", "top_fall", "filling_back", "filling_front"],
+               "bulges": sorted(bulges)},
     }
     return doc, placed, tracks, all_layers
 
@@ -664,7 +728,10 @@ def check_markers(placed, tracks):
             if loop and not same(first, last):
                 fails.append(f"② {name} {k}")
             # 예외: 등장은 85%에서 시작하고(5.2.7), 반짝임은 켜지는 마커에서 0부터 커져 나온다(시작 표정에는 꺼져 있음).
-            skip_first = (name == "appear" and k == "squash.s") or (k == "sparkles.s" and name in ("hop", "hop_move", "raise", "appear"))
+            # 착용은 머리 아이템이 위에서 투명하게 시작하고 부풂이 0에서 커진다(item-wear.md A4).
+            skip_first = ((name == "appear" and k == "squash.s")
+                          or (k == "sparkles.s" and name in ("hop", "hop_move", "raise", "appear"))
+                          or (name == "wear" and k in ("top.p", "top.o", "top_fall.p", "bulge.s")))
             if not skip_first and not same(first, evaluate(kfs, still[arm0])):
                 fails.append(f"③ {name} 첫 프레임 {k}")
             if not same(last, evaluate(kfs, still[arm1])):
@@ -791,6 +858,9 @@ def check_bounds(placed, tracks, layers):
             return matrix(SHADOW_PIVOT, SHADOW_PIVOT, evaluate(tracks["shadow.s"], frame), 0)
         if layer.name == "sparkles":
             return matrix(SPARKLE_PIVOT, SPARKLE_PIVOT, evaluate(tracks["sparkles.s"], frame), 0)
+        if layer.name in ("top", "top_fall"):
+            pos = evaluate(tracks[f"{layer.name}.p"], frame)
+            return (1, 0, pos[0] - SLOT_ORIGIN[0], 0, 1, pos[1] - SLOT_ORIGIN[1])
         return (1, 0, 0, 0, 1, 0)
 
     def world(layer, frame):

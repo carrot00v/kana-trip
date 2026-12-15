@@ -158,7 +158,8 @@ struct ItemPlaceholderMark: View {
 /// 자리는 지금처럼 G × G이고, Lottie 뷰는 가로 7/6 G, 세로 6/5 G로 아래 끝·가로 가운데를 맞춰 겹친다(배치에 영향 없음).
 /// 깡충·머리 아이템이 위로 넘쳐 그린다 (giri-companion.md 5.6).
 /// 움직임 (5.2, 5.8): 표정이 바뀌면 마커를 고른다(내림 → 웃음 `hop`, 내림 → 손 들기 `raise`, 듦 → 내림은 0.2초 뒤 `lower`,
-/// 팔이 그대로면 `react_*`). 차림이 바뀌면 `dress`. 동작 줄이기면 정지 마커에 멈추고 모습만 바로 바뀐다.
+/// 팔이 그대로면 `react_*`). 차림이 바뀌면 `dress`, 새 머리 아이템을 쓰면 `wear`(docs/design/item-wear.md A4). 동작 줄이기면 정지 마커에 멈추고 모습만 바로 바뀐다.
+/// 머리 아이템을 쓰면 본체 윤곽이 아이템 끝에서 부풀고(A1) 아이템 밑에 그늘(A2, 착용 그림에 구움)이 생긴다.
 struct GiriView: View {
     let pose: GiriPose
     let outfit: GiriOutfit

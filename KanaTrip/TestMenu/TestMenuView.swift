@@ -43,10 +43,10 @@ extension TestMenuItem {
             checks: "시작을 눌러 마지막 안 보고 쓰기 한 글자를 쓰면 장면 완료 두 장을 지나 지도 복귀 연출까지 이어지는지. 왼쪽 위 \"시험 끝내기\"로 나온다."
         ) { close in AnyView(SceneDoneFlowTestScreen(onClose: close)) },
         TestMenuItem(
-            id: "giri-tamago",
-            title: "달걀말이 착용 그림",
-            checks: "달걀말이를 쓴 기리를 크게 본다. 머리 위에 재료만 얹힌 모양이 자연스러운지. 실제 소유·착용은 바뀌지 않는다."
-        ) { close in AnyView(GiriWornTestScreen(itemID: "tamago", onClose: close)) },
+            id: "giri-head-wear",
+            title: "머리 아이템 착용",
+            checks: "머리 아이템을 하나씩 입혀 본다. 내려앉는 움직임이 자연스러운지, 머리가 눌린 느낌(아이템 끝에서 밥이 밀려 나옴)과 아래 그늘이 보이는지, 요리사 모자가 어색하지 않은지. 실제 소유·착용은 바뀌지 않는다."
+        ) { close in AnyView(GiriHeadWearTestScreen(onClose: close)) },
         TestMenuItem(
             id: "speech-trial",
             title: "말하기 시험",
